@@ -50,7 +50,8 @@ import java.util.Objects;
  * see. The {@code <lang_code>} column is human-owned. Reconciliation therefore <strong>never writes the language
  * column of an existing row</strong> - it only ever refreshes {@code en}, and reports how many translations were
  * left pointing at English text that has since changed. Only a downloaded translation update writes that column, and
- * only where it still holds the recorded translation ({@link #applyPendingUpdate}).
+ * only where it still holds the recorded translation, or holds blank or English text where none is recorded
+ * ({@link #applyPendingUpdate}).
  */
 public class TranslationsConfigFields {
 
@@ -300,9 +301,12 @@ public class TranslationsConfigFields {
      * Merges a translation update downloaded by {@link TranslationUpdater} into the live file, before any key registers.
      * <p>
      * A row takes the published translation while it still holds the translation recorded in the baseline, which is
-     * what was last shipped for it. A row with no baseline was never registered on this server and takes it too. A
-     * translation edited since it was recorded is kept and counted. The {@code en} cell follows the translation it was
-     * published with, unless it was edited by hand; registration then reconciles it with the English this build ships.
+     * what was last shipped for it. A translation edited since it was recorded is kept and counted. A row with no
+     * recorded translation, such as text for content this server never loads, takes it only while it is blank or still
+     * its English: anything else may be a translator's work, and nothing here can tell it apart from an older download,
+     * so it is kept. Every translation the merge writes or finds already current is recorded, so an edit made after
+     * this merge is kept by the next one. The {@code en} cell follows the translation it was published with, unless it
+     * was edited by hand; registration then reconciles it with the English this build ships.
      * Rows missing here are added, except the field-key copies of content lines, which {@link #moveLegacyRow} would
      * remove again.
      * <p>
@@ -345,6 +349,7 @@ public class TranslationsConfigFields {
         int updated = 0;
         int added = 0;
         int kept = 0;
+        int unrecordedKept = 0;
         boolean recorded = false;
         List<String> keptSample = new ArrayList<>();
         for (String key : published.getKeys()) {
@@ -357,6 +362,7 @@ public class TranslationsConfigFields {
                         && Objects.equals(contentTranslations.get(publishedEnglish), publishedTranslation)) continue;
                 if (publishedEnglish != null) translationData.set(key, ENGLISH_COLUMN, publishedEnglish);
                 translationData.set(key, languageCode, publishedTranslation);
+                recordDownloaded(key, publishedTranslation);
                 added++;
                 continue;
             }
@@ -372,32 +378,43 @@ public class TranslationsConfigFields {
 
             if (csvValuesEqual(liveTranslation, publishedTranslation, width)) {
                 //Already current, perhaps because someone wrote the same fix. It now counts as shipped.
-                if (recordedTranslation != null && !csvValuesEqual(recordedTranslation, publishedTranslation, width)) {
-                    baselineData.set(key, languageCode, liveTranslation);
+                if (recordedTranslation == null || !csvValuesEqual(recordedTranslation, publishedTranslation, width)) {
+                    recordDownloaded(key, liveTranslation);
                     recorded = true;
                 }
                 continue;
             }
-            if (recordedTranslation != null && !csvValuesEqual(liveTranslation, recordedTranslation, width)) {
-                kept++;
-                recordSample(keptSample, key);
+            if (recordedTranslation != null) {
+                if (!csvValuesEqual(liveTranslation, recordedTranslation, width)) {
+                    kept++;
+                    recordSample(keptSample, key);
+                    continue;
+                }
+            } else if (!isMissingTranslation(liveTranslation) && !csvValuesEqual(liveTranslation, liveEnglish, width)) {
+                //Nothing records where this translation came from. Left unrecorded, so a later registration adopts it
+                //as it stands, the same as before this merge.
+                unrecordedKept++;
                 continue;
             }
 
             translationData.set(key, languageCode, publishedTranslation);
-            if (baselineData.hasKey(key)) baselineData.set(key, languageCode, publishedTranslation);
             Object recordedEnglish = baselineData.get(key, ENGLISH_COLUMN);
             if (publishedEnglish != null
                     && (recordedEnglish == null || csvValuesEqual(liveEnglish, recordedEnglish, width))) {
                 translationData.set(key, ENGLISH_COLUMN, publishedEnglish);
                 if (recordedEnglish != null) baselineData.set(key, ENGLISH_COLUMN, publishedEnglish);
             }
+            recordDownloaded(key, publishedTranslation);
             updated++;
         }
 
         if (kept > 0)
             Logger.info(kept + " translations you edited in " + languageName + ".csv were kept instead of the downloaded"
                     + " update (e.g. " + String.join(", ", keptSample) + ").");
+        if (unrecordedKept > 0)
+            Logger.info(unrecordedKept + " translations in " + languageName + ".csv that differ from the downloaded"
+                    + " update were kept, because EliteMobs has no record of where they came from (usually text for"
+                    + " content this server doesn't load).");
         if (updated == 0 && added == 0 && !recorded) {
             deleteAppliedUpdate(applying);
             return;
@@ -413,9 +430,22 @@ public class TranslationsConfigFields {
                 + " added." + (updated > 0 ? " The previous file is kept as translations/" + languageName + BEFORE_UPDATE_SUFFIX + "." : ""));
         appliedUpdate = applying;
         if (updated > 0 || added > 0) dirty = true;
-        if (updated > 0 || recorded) baselineDirty = true;
+        if (updated > 0 || added > 0 || recorded) baselineDirty = true;
         changeGeneration++;
         scheduleSave();
+    }
+
+    /**
+     * Records a translation from the published file as the shipped one, so the next merge keeps an edit made after
+     * this one. A row with no recorded English also takes the live {@code en} cell, which is what registration would
+     * adopt, so the baseline row is complete either way.
+     */
+    private void recordDownloaded(String key, Object translation) {
+        if (baselineData.get(key, ENGLISH_COLUMN) == null) {
+            Object english = translationData.get(key, ENGLISH_COLUMN);
+            if (english != null) baselineData.set(key, ENGLISH_COLUMN, english);
+        }
+        baselineData.set(key, languageCode, translation);
     }
 
     private static boolean mixesShapes(TranslationCsvParser.TranslationData data, String key, Object value) {
