@@ -27,6 +27,8 @@ public class EventsPackage extends EMPackage {
                 allFilesDownloaded = false;
             }
         }
+        // Sets isInstalled and isDownloaded now, so a bulk download run before the setup menu opens skips an installed package.
+        getContentState();
     }
 
     @Override
@@ -43,10 +45,12 @@ public class EventsPackage extends EMPackage {
 
         if (allInstalled) {
             isInstalled = true;
+            isDownloaded = true;
             return ContentState.INSTALLED;
         }
         if (someInstalled) {
             isInstalled = true;
+            isDownloaded = true;
             return ContentState.PARTIALLY_INSTALLED;
         }
         if (allFilesDownloaded) {
