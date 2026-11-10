@@ -287,7 +287,11 @@ final class GuardianFlightManager implements Listener, AutoCloseable {
         Vector momentum = caster.getVelocity();
         // Native gravity leaves downward velocity on grounded players. The floor
         // already blocks that motion; carrying it into steering creates a false obstruction.
-        if (caster.isOnGround() && momentum.getY() < 0D) momentum.setY(0D);
+        // The on-ground flag can read false for a player who is standing on a block, so
+        // block collision directly under an unmounted caster counts as grounded too.
+        if (momentum.getY() < 0D && (caster.isOnGround()
+                || (!caster.isInsideVehicle() && SafeMovement.standingOnCollision(caster))))
+            momentum.setY(0D);
         return momentum;
     }
 

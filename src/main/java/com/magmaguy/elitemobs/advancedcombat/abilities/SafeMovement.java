@@ -104,6 +104,22 @@ final class SafeMovement {
     }
 
     /**
+     * True when block collision lies directly under the player's current body. Unlike
+     * {@link Player#isOnGround()}, which can read false for a player who is standing still, this
+     * reads the server's own block shapes. It makes no safety promise about the footing.
+     */
+    static boolean standingOnCollision(Player player) {
+        BoundingBox body = player.getBoundingBox();
+        return intersectsCollision(player.getWorld(), new BoundingBox(
+                body.getMinX() + BODY_EPSILON,
+                body.getMinY() - SUPPORT_DEPTH,
+                body.getMinZ() + BODY_EPSILON,
+                body.getMaxX() - BODY_EPSILON,
+                body.getMinY() + BODY_EPSILON,
+                body.getMaxZ() - BODY_EPSILON));
+    }
+
+    /**
      * Checks the continuously swept player volume, not merely the center line or destination.
      * This deliberately rejects diagonal corner clipping and routes through thin collision shapes.
      */
