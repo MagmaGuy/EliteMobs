@@ -491,6 +491,10 @@ public class CustomBossesConfigFields extends CustomConfigFields {
         this.mainHand = processItemStack("mainHand", mainHand, null, false);
         this.offHand = processItemStack("offHand", offHand, null, false);
         this.regionalBoss = processBoolean("isRegionalBoss", regionalBoss, false, false);
+        // Quest tracking falls back to these authored points when no copy of the boss is loaded, which is the usual
+        // state of an instanced boss far from the player. Value and default are the same list, so a file without
+        // the key does not get one written into it.
+        this.spawnLocations = processStringList("spawnLocations", spawnLocations, spawnLocations, false);
         this.onSpawnBlockStates = processStringList("onSpawnBlockStates", onSpawnBlockStates, new ArrayList<>(), false);
         this.onRemoveBlockStates = processStringList("onRemoveBlockStates", onRemoveBlockStates, new ArrayList<>(), false);
 
