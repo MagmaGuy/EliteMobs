@@ -31,6 +31,8 @@ public final class LuaEntityEnricher {
 
     private static void enrich(LuaTable table, Entity entity) {
         addEliteFields(table, entity);
+        // Mob behaviors, which FreeMinecraftModels runs: override_ai, restore_ai and ai_overridden.
+        if (entity instanceof org.bukkit.entity.LivingEntity mob) FreeMinecraftModelsMobBehaviors.addTo(table, mob);
         if (Bukkit.getPluginManager().isPluginEnabled("FreeMinecraftModels")) {
             try {
                 FreeMinecraftModelsEntityEnricher.enrich(table, entity);

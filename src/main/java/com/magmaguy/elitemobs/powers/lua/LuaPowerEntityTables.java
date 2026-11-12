@@ -618,6 +618,8 @@ final class LuaPowerEntityTables {
                     new Vector(center.getX() + halfX, center.getY() + halfY, center.getZ() + halfZ)));
         }));
         addEntityEffectMethods(entity, livingEntity);
+        // Mob behaviors, which FreeMinecraftModels runs: override_ai, restore_ai and ai_overridden.
+        com.magmaguy.elitemobs.scripting.FreeMinecraftModelsMobBehaviors.addTo(entity, livingEntity);
         return entity;
     }
 
