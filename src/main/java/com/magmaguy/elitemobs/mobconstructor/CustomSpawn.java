@@ -67,25 +67,39 @@ public class CustomSpawn {
      * @return true if mob spawning is disabled, false otherwise
      */
     private static boolean isMobSpawningDisabled(World world) {
-        Boolean spawnMobs = getMobSpawningRuleValue(world, "SPAWN_MOBS");
+        Boolean spawnMobs = getMobSpawningRuleValue(world, SpawnMobsRule.RULE);
         if (spawnMobs != null) {
             return Boolean.FALSE.equals(spawnMobs);
         }
-        Boolean legacyRule = getMobSpawningRuleValue(world, "DO_MOB_SPAWNING");
+        Boolean legacyRule = getMobSpawningRuleValue(world, DoMobSpawningRule.RULE);
         return Boolean.FALSE.equals(legacyRule);
     }
 
-    @SuppressWarnings("unchecked")
-    private static Boolean getMobSpawningRuleValue(World world, String fieldName) {
+    /*
+    The game rule constants are looked up by name once instead of by reflection for every player on every location
+    attempt. Each holder resolves on first use, so the legacy rule is only looked up when the new one is missing.
+     */
+    private static final class SpawnMobsRule {
+        private static final GameRule<?> RULE = resolveGameRule("SPAWN_MOBS");
+    }
+
+    private static final class DoMobSpawningRule {
+        private static final GameRule<?> RULE = resolveGameRule("DO_MOB_SPAWNING");
+    }
+
+    private static GameRule<?> resolveGameRule(String fieldName) {
         try {
             Object fieldValue = GameRule.class.getField(fieldName).get(null);
-            if (!(fieldValue instanceof GameRule<?> gameRule)) {
-                return null;
-            }
-            return world.getGameRuleValue((GameRule<Boolean>) gameRule);
+            return fieldValue instanceof GameRule<?> gameRule ? gameRule : null;
         } catch (ReflectiveOperationException ignored) {
             return null;
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Boolean getMobSpawningRuleValue(World world, GameRule<?> gameRule) {
+        if (gameRule == null) return null;
+        return world.getGameRuleValue((GameRule<Boolean>) gameRule);
     }
 
     /**
