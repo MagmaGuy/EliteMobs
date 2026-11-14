@@ -10,7 +10,7 @@ import java.util.List;
 public class MacesShatterConfig extends SkillBonusConfigFields {
     public MacesShatterConfig() {
         super("maces_shatter.yml", true, "&eShatter",
-              List.of("&7Slam the ground, damaging", "&7and slowing nearby enemies. 15s CD."),
+              List.of("&7Slam the ground, damaging", "&7and slowing nearby enemies. 8-13s CD."),
               SkillType.MACES, SkillBonusType.COOLDOWN, 2, Material.CRACKED_STONE_BRICKS);
         this.loreTemplates = List.of(
                 "&7Damage: &f$damage% weapon damage",

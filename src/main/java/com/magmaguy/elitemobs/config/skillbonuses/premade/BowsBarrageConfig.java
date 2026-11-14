@@ -15,7 +15,7 @@ public class BowsBarrageConfig extends SkillBonusConfigFields {
         this.loreTemplates = List.of(
                 "&7Bonus per Stack: &f$bonusPerStack%",
                 "&7Max Stacks: &f$maxStacks",
-                "&7Stack Decay: &f3 seconds"
+                "&7Stack Decay: &f2.5 seconds"
         );
         this.formattedBonusTemplate = "+$bonusPerStack% per stack (max $maxStacks)";
     }

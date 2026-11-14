@@ -10,7 +10,7 @@ import java.util.List;
 public class AxesMomentumConfig extends SkillBonusConfigFields {
     public AxesMomentumConfig() {
         super("axes_momentum.yml", true, "&6Momentum",
-              List.of("&7Consecutive hits increase", "&7damage. Stacks up to 5 times."),
+              List.of("&7Consecutive hits increase", "&7damage. Stacks up to 8 times."),
               SkillType.AXES, SkillBonusType.STACKING, 3, Material.RABBIT_FOOT);
         this.loreTemplates = List.of(
                 "&7Max Stacks: &f$maxStacks",

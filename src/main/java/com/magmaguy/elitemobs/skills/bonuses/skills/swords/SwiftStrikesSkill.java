@@ -21,7 +21,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public class SwiftStrikesSkill extends SkillBonus {
 
     public static final String SKILL_ID = "swords_swift_strikes";
-    private static final double BASE_SPEED_BONUS = 0.05; // 5% movement speed
+    private static final double BASE_SPEED_BONUS = 0.05; // added to walk speed
+    /** Vanilla default walk speed; the bonus is shown relative to it (+0.05 is +25% movement speed). */
+    private static final double DEFAULT_WALK_SPEED = 0.2;
 
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
     private static final Map<UUID, SpeedLease> appliedSpeeds = new ConcurrentHashMap<>();
@@ -33,11 +35,19 @@ public class SwiftStrikesSkill extends SkillBonus {
     }
 
     /**
-     * Gets the movement speed bonus for a skill level.
+     * Gets the amount added to the player's walk speed for a skill level: 0.05 plus 0.001 per level,
+     * capped at 0.15. On the default walk speed of 0.2 that is +30% movement speed at level 10,
+     * +50% at level 50 and +75% from level 100.
      */
     public static double getSpeedBonus(int skillLevel) {
-        // Base 5% + 0.1% per level, max 15%
         return scaled(BASE_SPEED_BONUS, 0.001, 0.15, skillLevel);
+    }
+
+    /**
+     * The movement speed increase as a percentage of the default walk speed, for display.
+     */
+    private static double getSpeedPercent(int skillLevel) {
+        return getSpeedBonus(skillLevel) / DEFAULT_WALK_SPEED * 100;
     }
 
     /**
@@ -104,8 +114,7 @@ public class SwiftStrikesSkill extends SkillBonus {
 
     @Override
     public List<String> getLoreDescription(int skillLevel) {
-        double speed = getSpeedBonus(skillLevel) * 100;
-        return applyLoreTemplates(Map.of("value", String.format("%.1f", speed)));
+        return applyLoreTemplates(Map.of("value", String.format("%.1f", getSpeedPercent(skillLevel))));
     }
 
     @Override
@@ -115,7 +124,7 @@ public class SwiftStrikesSkill extends SkillBonus {
 
     @Override
     public String getFormattedBonus(int skillLevel) {
-        return applyFormattedBonusTemplate(Map.of("value", String.format("%.1f", getSpeedBonus(skillLevel) * 100)));
+        return applyFormattedBonusTemplate(Map.of("value", String.format("%.1f", getSpeedPercent(skillLevel))));
     }
 
     @Override

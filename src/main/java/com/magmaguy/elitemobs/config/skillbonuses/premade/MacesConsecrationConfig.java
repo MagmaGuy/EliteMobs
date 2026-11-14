@@ -10,7 +10,7 @@ import java.util.List;
 public class MacesConsecrationConfig extends SkillBonusConfigFields {
     public MacesConsecrationConfig() {
         super("maces_consecration.yml", true, "&eConsecration",
-              List.of("&7Create holy ground that", "&7damages enemies within. 25s CD."),
+              List.of("&7Create holy ground that", "&7damages enemies within. 13-19s CD."),
               SkillType.MACES, SkillBonusType.COOLDOWN, 3, Material.GLOWSTONE);
         this.loreTemplates = List.of(
                 "&7Damage/Second: &f$damagePerSecond",

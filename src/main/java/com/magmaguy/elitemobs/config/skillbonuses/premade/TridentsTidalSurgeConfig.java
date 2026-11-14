@@ -10,7 +10,7 @@ import java.util.List;
 public class TridentsTidalSurgeConfig extends SkillBonusConfigFields {
     public TridentsTidalSurgeConfig() {
         super("tridents_tidal_surge.yml", true, "&9Tidal Surge",
-              List.of("&7Create a wave that knocks", "&7back nearby enemies. 20s CD."),
+              List.of("&7Create a wave that knocks", "&7back nearby enemies. 10-18s CD."),
               SkillType.TRIDENTS, SkillBonusType.COOLDOWN, 2, Material.WATER_BUCKET);
         this.loreTemplates = List.of(
                 "&7Cooldown: &f$cooldowns",

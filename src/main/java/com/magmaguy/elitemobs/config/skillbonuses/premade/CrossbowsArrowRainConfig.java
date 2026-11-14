@@ -10,7 +10,7 @@ import java.util.List;
 public class CrossbowsArrowRainConfig extends SkillBonusConfigFields {
     public CrossbowsArrowRainConfig() {
         super("crossbows_arrow_rain.yml", true, "&9Arrow Rain",
-              List.of("&7Rain arrows on your target.", "&730s cooldown."),
+              List.of("&7Rain arrows on your target.", "&715-19s cooldown."),
               SkillType.CROSSBOWS, SkillBonusType.COOLDOWN, 4, Material.CROSSBOW);
         this.loreTemplates = List.of(
                 "&7Arrow Damage: &f$arrowDamage%",

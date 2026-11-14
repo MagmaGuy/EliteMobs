@@ -10,7 +10,7 @@ import java.util.List;
 public class TridentsLeviathanWrathConfig extends SkillBonusConfigFields {
     public TridentsLeviathanWrathConfig() {
         super("tridents_leviathan_wrath.yml", true, "&5Leviathan's Wrath",
-              List.of("&7Unleash devastating AOE attack", "&7with lightning. 60s CD."),
+              List.of("&7Unleash devastating AOE attack", "&7with lightning. 30-38s CD."),
               SkillType.TRIDENTS, SkillBonusType.COOLDOWN, 4, Material.NAUTILUS_SHELL);
         this.loreTemplates = List.of(
                 "&7Cooldown: &f$cooldowns",

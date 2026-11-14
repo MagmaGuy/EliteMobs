@@ -13,8 +13,7 @@ public class BowsOverdrawConfig extends SkillBonusConfigFields {
               List.of("&7Hold your bow longer for", "&7increased damage."),
               SkillType.BOWS, SkillBonusType.CONDITIONAL, 2, Material.BOW);
         this.loreTemplates = List.of(
-                "&7Base Bonus: &f$baseBonus%",
-                "&7Max Overdraw: &f3x bonus",
+                "&7Bonus: &f$baseBonus%",
                 "&7Requires full draw"
         );
         this.formattedBonusTemplate = "+$baseBonus% damage (overdraw)";

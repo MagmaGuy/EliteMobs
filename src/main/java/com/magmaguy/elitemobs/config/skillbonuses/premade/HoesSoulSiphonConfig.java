@@ -16,7 +16,7 @@ public class HoesSoulSiphonConfig extends SkillBonusConfigFields {
                 "&7Bonus per Stack: &f+$bonusPerStack%",
                 "&7Max Stacks: &f$maxStacks",
                 "&7Max Bonus: &f+$maxBonus%",
-                "&7Stacks decay after 30s"
+                "&7Stacks decay after 12s"
         );
         this.formattedBonusTemplate = "+$bonusPerStack% per Soul Stack";
     }

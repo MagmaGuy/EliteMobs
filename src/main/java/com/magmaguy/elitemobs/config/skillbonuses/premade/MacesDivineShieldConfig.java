@@ -15,7 +15,7 @@ public class MacesDivineShieldConfig extends SkillBonusConfigFields {
 
     public MacesDivineShieldConfig() {
         super("maces_divine_shield.yml", true, "&eDivine Shield",
-              List.of("&7When taking fatal damage,", "&7become invulnerable briefly. 120s CD."),
+              List.of("&7When taking fatal damage,", "&7become invulnerable briefly. 60-105s CD."),
               SkillType.MACES, SkillBonusType.COOLDOWN, 2, Material.GOLDEN_CHESTPLATE);
         this.loreTemplates = List.of(
                 "&7Prevents death once",

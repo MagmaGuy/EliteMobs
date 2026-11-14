@@ -10,7 +10,7 @@ import java.util.List;
 public class SpearsImpalerConfig extends SkillBonusConfigFields {
     public SpearsImpalerConfig() {
         super("spears_impaler.yml", true, "&b&lImpaler",
-              List.of("&7Pin an enemy in place,", "&7dealing massive damage. 45s CD."),
+              List.of("&7Pin an enemy in place,", "&7dealing massive damage. 23-28s CD."),
               SkillType.SPEARS, SkillBonusType.COOLDOWN, 4, Material.END_ROD);
         this.loreTemplates = List.of(
                 "&7Damage: &f$damage%",

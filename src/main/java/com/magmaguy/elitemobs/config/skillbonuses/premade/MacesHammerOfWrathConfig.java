@@ -10,7 +10,7 @@ import java.util.List;
 public class MacesHammerOfWrathConfig extends SkillBonusConfigFields {
     public MacesHammerOfWrathConfig() {
         super("maces_hammer_of_wrath.yml", true, "&eHammer of Wrath",
-              List.of("&7Deal massive damage to", "&7enemies below 30% health. 30s CD."),
+              List.of("&7Deal massive damage to", "&7enemies below 30% health. 15-19s CD."),
               SkillType.MACES, SkillBonusType.COOLDOWN, 4, Material.NETHERITE_BLOCK);
         this.loreTemplates = List.of(
                 "&7Damage: &f$damage%",

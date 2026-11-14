@@ -15,7 +15,7 @@ public class MacesRighteousFuryConfig extends SkillBonusConfigFields {
         this.loreTemplates = List.of(
                 "&7Max Stacks: &f$maxStacks",
                 "&7Damage/Stack: &f+$damagePerStack%",
-                "&7Decay: &f5 seconds"
+                "&7Decay: &f2.5 seconds"
         );
         this.formattedBonusTemplate = "+$maxDamage% Max Damage";
     }

@@ -119,7 +119,7 @@ public class OverdrawSkill extends SkillBonus implements ConditionalSkill {
     }
 
     @Override
-    public double getBonusValue(int skillLevel) { return getConditionalBonus(skillLevel) * 3; }
+    public double getBonusValue(int skillLevel) { return getConditionalBonus(skillLevel); }
     @Override
     public String getFormattedBonus(int skillLevel) {
         return applyFormattedBonusTemplate(Map.of(

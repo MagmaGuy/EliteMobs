@@ -12,20 +12,19 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Timber (PASSIVE) - Axes deal bonus damage and have increased shield disable.
+ * Timber (PASSIVE) - Axes deal bonus damage.
  * Tier 4 unlock.
  */
 public class TimberSkill extends SkillBonus {
 
     public static final String SKILL_ID = "axes_timber";
     private static final double BASE_DAMAGE_BONUS = 0.10;
-    private static final double BASE_SHIELD_DISABLE_BONUS = 0.30;
 
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
 
     public TimberSkill() {
         super(SkillType.AXES, 75, "Timber",
-              "Increased damage and improved shield breaking.",
+              "Increased damage on every axe hit.",
               SkillBonusType.PASSIVE, 4, SKILL_ID);
     }
 
@@ -35,10 +34,6 @@ public class TimberSkill extends SkillBonus {
      */
     public static double getDamageBonus(int skillLevel) {
         return scaled(BASE_DAMAGE_BONUS, 0.002, skillLevel);
-    }
-
-    public static double getShieldDisableBonus(int skillLevel) {
-        return scaled(BASE_SHIELD_DISABLE_BONUS, 0.003, skillLevel);
     }
 
     @Override
@@ -55,8 +50,7 @@ public class TimberSkill extends SkillBonus {
     @Override
     public List<String> getLoreDescription(int skillLevel) {
         return applyLoreTemplates(Map.of(
-                "damageBonus", String.format("%.1f", getDamageBonus(skillLevel) * 100),
-                "shieldDisable", String.format("%.0f", getShieldDisableBonus(skillLevel) * 100)
+                "damageBonus", String.format("%.1f", getDamageBonus(skillLevel) * 100)
         ));
     }
 

@@ -10,7 +10,7 @@ import java.util.List;
 public class SpearsVanguardConfig extends SkillBonusConfigFields {
     public SpearsVanguardConfig() {
         super("spears_vanguard.yml", true, "&bVanguard",
-              List.of("&7Charge forward, damaging", "&7enemies in your path. 20s CD."),
+              List.of("&7Charge forward, damaging", "&7enemies in your path. 10-15s CD."),
               SkillType.SPEARS, SkillBonusType.COOLDOWN, 3, Material.FEATHER);
         this.loreTemplates = List.of(
                 "&7Damage: &f$damage%",

@@ -16,7 +16,7 @@ public class TridentsReturningHasteConfig extends SkillBonusConfigFields {
                 "&7Max Stacks: &f$maxStacks",
                 "&7Per Stack: &f+$bonusPerStack%",
                 "&7Max Bonus: &f+$maxBonus%",
-                "&7Decay: &f5 seconds"
+                "&7Decay: &f3 seconds"
         );
         this.formattedBonusTemplate = "+$bonusPerStack% per stack";
     }

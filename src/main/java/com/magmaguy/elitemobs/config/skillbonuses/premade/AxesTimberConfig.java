@@ -10,11 +10,10 @@ import java.util.List;
 public class AxesTimberConfig extends SkillBonusConfigFields {
     public AxesTimberConfig() {
         super("axes_timber.yml", true, "&2Timber!",
-              List.of("&7Bonus damage and hits", "&7disable enemy shields."),
+              List.of("&7Passive bonus damage", "&7on every axe hit."),
               SkillType.AXES, SkillBonusType.PASSIVE, 4, Material.OAK_LOG);
         this.loreTemplates = List.of(
-                "&7Damage Bonus: &f+$damageBonus%",
-                "&7Shield Disable: &f+$shieldDisable%"
+                "&7Damage Bonus: &f+$damageBonus%"
         );
         this.formattedBonusTemplate = "+$damageBonus% Damage";
     }
