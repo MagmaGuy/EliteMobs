@@ -157,9 +157,17 @@ public class ActionEvent extends CustomEvent {
         //No need to track action events
     }
 
+    /** Whether any enabled blueprint uses this trigger; the location checks below are skipped when none does. */
+    private static boolean hasBlueprint(EventType eventType) {
+        for (ActionEvent actionEvent : blueprintEvents)
+            if (actionEvent.eventType.equals(eventType)) return true;
+        return false;
+    }
+
     public static class ActionEventEvents implements Listener {
         @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
         public void onBlockBreakEvent(BlockBreakEvent event) {
+            if (!hasBlueprint(EventType.BREAK_BLOCK)) return;
             if (playerCooldowns.contains(event.getPlayer().getUniqueId())) return;
             if (!CustomEvent.isLocationValid(event.getBlock().getLocation())) return;
             for (ActionEvent actionEvent : blueprintEvents)
@@ -172,6 +180,7 @@ public class ActionEvent extends CustomEvent {
         @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGH)
         public void onFishEvent(PlayerFishEvent event) {
             if (event.getCaught() == null) return;
+            if (!hasBlueprint(EventType.FISH)) return;
             if (playerCooldowns.contains(event.getPlayer().getUniqueId())) return;
             if (!CustomEvent.isLocationValid(event.getCaught().getLocation())) return;
             for (ActionEvent actionEvent : blueprintEvents)
@@ -183,9 +192,9 @@ public class ActionEvent extends CustomEvent {
         public void onTillSoil(PlayerInteractEvent event) {
             if (!event.getAction().equals(Action.RIGHT_CLICK_BLOCK)) return;
             if (event.getClickedBlock() == null) return;
+            if (!hasBlueprint(EventType.TILL_SOIL)) return;
             if (playerCooldowns.contains(event.getPlayer().getUniqueId())) return;
-            Location location = event.getClickedBlock().getLocation().clone().add(new Vector(0.5, 1, 0.5));
-            if (!CustomEvent.isLocationValid(location)) return;
+            //The cheap hoe and soil checks run before the world, match and WorldGuard location checks
             if (!(event.getPlayer().getInventory().getItemInMainHand().getType().equals(Material.DIAMOND_HOE) ||
                     event.getPlayer().getInventory().getItemInMainHand().getType().equals(Material.IRON_HOE) ||
                     event.getPlayer().getInventory().getItemInMainHand().getType().equals(Material.GOLDEN_HOE) ||
@@ -195,6 +204,8 @@ public class ActionEvent extends CustomEvent {
                 return;
             if (!(event.getClickedBlock().getType().equals(Material.DIRT) ||
                     event.getClickedBlock().getType().equals(Material.GRASS_BLOCK))) return;
+            Location location = event.getClickedBlock().getLocation().clone().add(new Vector(0.5, 1, 0.5));
+            if (!CustomEvent.isLocationValid(location)) return;
             for (ActionEvent actionEvent : blueprintEvents)
                 if (actionEvent.eventType.equals(EventType.TILL_SOIL) && actionEvent.checkTillSoilStartConditions())
                     actionEvent.instantiateEvent(location, event.getPlayer());

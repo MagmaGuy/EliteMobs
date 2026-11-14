@@ -199,9 +199,6 @@ public class NaturalMobSpawnEventHandler implements Listener {
 
     private static boolean genericEligible(CreatureSpawnEvent event) {
         if (event.getSpawnReason().equals(DROWNED) || event.getSpawnReason().equals(BREEDING)) return false;
-        if (EliteMobs.worldGuardIsEnabled)
-            if (!WorldGuardFlagChecker.checkFlag(event.getLocation(), WorldGuardCompatibility.getELITEMOBS_SPAWN_FLAG()))
-                return false;
         if (!MobCombatSettingsConfig.isDoNaturalMobSpawning()) return false;
         if (!ValidWorldsConfig.getInstance().getFileConfiguration().getBoolean(
                 "validWorlds." + event.getEntity().getWorld().getName())) return false;
@@ -210,11 +207,15 @@ public class NaturalMobSpawnEventHandler implements Listener {
                 event.getSpawnReason() != NATURAL && DefaultConfig.isDoStrictSpawningRules()) return false;
         if (PeaceBannerManager.isProtected(event.getLocation())) return false;
 
-        return !event.getEntity().getType().equals(EntityType.BEE)
-                && !event.getEntity().getType().equals(EntityType.VEX)
-                && MobPropertiesConfig.getMobProperties().get(event.getEntityType()) != null
-                && MobPropertiesConfig.getMobProperties().get(event.getEntityType()).isEnabled()
-                && EliteMobProperties.isValidEliteMobType(event.getEntityType());
+        if (event.getEntity().getType().equals(EntityType.BEE)
+                || event.getEntity().getType().equals(EntityType.VEX)
+                || MobPropertiesConfig.getMobProperties().get(event.getEntityType()) == null
+                || !MobPropertiesConfig.getMobProperties().get(event.getEntityType()).isEnabled()
+                || !EliteMobProperties.isValidEliteMobType(event.getEntityType())) return false;
+
+        //The WorldGuard region query is the costly check, so it runs only once every cheap gate has passed
+        return !EliteMobs.worldGuardIsEnabled
+                || WorldGuardFlagChecker.checkFlag(event.getLocation(), WorldGuardCompatibility.getELITEMOBS_SPAWN_FLAG());
     }
 
 }
