@@ -65,10 +65,6 @@ public record ClassLineage(List<ClassFormDefinition> forms) {
         return forms.stream().map(ClassFormDefinition::id).toList();
     }
 
-    public boolean contains(String formId) {
-        return forms.stream().anyMatch(form -> form.id().equals(formId));
-    }
-
 
     /**
      * Returns the effective scaling level of every passive in this lineage.

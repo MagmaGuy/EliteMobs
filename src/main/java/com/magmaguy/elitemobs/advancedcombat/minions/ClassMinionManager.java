@@ -822,8 +822,6 @@ public final class ClassMinionManager implements Listener, AutoCloseable {
 
     @FunctionalInterface
     public interface MinionDamageEvaluator {
-        MinionDamageEvaluator NEUTRAL = (owner, target, rawDamage, domain) -> rawDamage;
-
         double evaluate(
                 Player owner,
                 EliteEntity target,
@@ -839,15 +837,11 @@ public final class ClassMinionManager implements Listener, AutoCloseable {
 
     @FunctionalInterface
     public interface MinionImpactEffectApplier {
-        MinionImpactEffectApplier NONE = (owner, spec, target, effectiveLevel) -> { };
-
         void apply(Player owner, FixedAbilitySpec spec, LivingEntity target, int effectiveLevel);
     }
 
     @FunctionalInterface
     public interface MinionRuntimeObserver {
-        MinionRuntimeObserver NONE = (casterId, targetId, abilityId, effect, amount) -> { };
-
         void applied(
                 UUID casterId,
                 UUID targetId,

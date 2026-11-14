@@ -326,11 +326,6 @@ class ClassProgressionModuleTest {
         }
 
         @Override
-        public StoredClassProgress loadProgressOrZero(UUID playerId, String formId, int catalogVersion) {
-            return progress.getOrDefault(formId, StoredClassProgress.zero(playerId, formId, catalogVersion));
-        }
-
-        @Override
         public void saveProfile(StoredClassProfile profile) {
             this.profile = profile;
         }

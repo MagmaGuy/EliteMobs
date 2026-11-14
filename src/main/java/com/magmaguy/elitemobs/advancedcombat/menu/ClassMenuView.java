@@ -1,7 +1,6 @@
 package com.magmaguy.elitemobs.advancedcombat.menu;
 
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassBand;
-import com.magmaguy.elitemobs.advancedcombat.progression.InputProfile;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -10,21 +9,11 @@ import java.util.Objects;
 
 /** UI-neutral projection shared by Java dialogs and inventory menus. */
 record ClassMenuView(
-        String activeSummary,
-        String selectedSummary,
         boolean runLocked,
-        String runLockSummary,
-        InputProfile selectedInput,
-        InputProfile activeInput,
         List<FormView> roots,
         Map<String, FormView> forms) {
 
     ClassMenuView {
-        Objects.requireNonNull(activeSummary, "activeSummary");
-        Objects.requireNonNull(selectedSummary, "selectedSummary");
-        Objects.requireNonNull(runLockSummary, "runLockSummary");
-        Objects.requireNonNull(selectedInput, "selectedInput");
-        Objects.requireNonNull(activeInput, "activeInput");
         roots = List.copyOf(roots);
         forms = Map.copyOf(new LinkedHashMap<>(forms));
     }
@@ -48,9 +37,7 @@ record ClassMenuView(
             List<String> lineage,
             String parentId,
             List<FormLink> children,
-            int localLevel,
             int effectiveLevel,
-            int localCap,
             int effectiveCap,
             String xpSummary,
             List<FoundationRequirement> requirements,
@@ -81,7 +68,7 @@ record ClassMenuView(
         }
     }
 
-    record FormLink(String id, String displayName, boolean unlocked, int effectiveLevel) {
+    record FormLink(String id) {
     }
 
     record FoundationRequirement(String displayName, int currentLevel, int requiredLevel) {

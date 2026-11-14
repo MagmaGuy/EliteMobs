@@ -4,7 +4,6 @@ import com.magmaguy.elitemobs.advancedcombat.classes.ClassCatalog;
 import com.magmaguy.elitemobs.advancedcombat.classes.AbilitySlot;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassFormDefinition;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassLineage;
-import com.magmaguy.elitemobs.advancedcombat.content.BuiltInClassContent;
 import com.magmaguy.elitemobs.skills.SkillType;
 import com.magmaguy.elitemobs.skills.SkillXPCalculator;
 
@@ -60,13 +59,6 @@ public final class ClassProgressionModule {
     public ClassProgressionModule(
             ClassCatalog catalog,
             FoundationLevels foundationLevels,
-            ClassProgressionStore store) {
-        this(catalog, foundationLevels, store, ClassContentAvailability.ALL_AVAILABLE);
-    }
-
-    public ClassProgressionModule(
-            ClassCatalog catalog,
-            FoundationLevels foundationLevels,
             ClassProgressionStore store,
             ClassContentAvailability contentAvailability) {
         this.catalog = Objects.requireNonNull(catalog, "catalog");
@@ -110,21 +102,6 @@ public final class ClassProgressionModule {
         this.ownedExecutor = null;
         this.persistenceExecutor = new SerialExecutor(
                 Objects.requireNonNull(persistenceExecutor, "persistenceExecutor"));
-    }
-
-    public static ClassProgressionModule builtIn(
-            FoundationLevels foundationLevels,
-            ClassProgressionStore store) {
-        return new ClassProgressionModule(
-                BuiltInClassContent.catalog(), foundationLevels, store);
-    }
-
-    public static ClassProgressionModule builtIn(
-            FoundationLevels foundationLevels,
-            ClassProgressionStore store,
-            Executor persistenceExecutor) {
-        return new ClassProgressionModule(
-                BuiltInClassContent.catalog(), foundationLevels, store, persistenceExecutor);
     }
 
     /**

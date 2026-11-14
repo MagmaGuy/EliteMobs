@@ -66,22 +66,6 @@ public final class JdbcClassProgressionStore implements ClassProgressionStore {
     }
 
     @Override
-    public StoredClassProgress loadProgressOrZero(UUID playerId, String formId, int catalogVersion) throws SQLException {
-        StoredClassProgress zero = StoredClassProgress.zero(playerId, formId, catalogVersion);
-        synchronized (PlayerDataRepository.jdbcMonitor()) {
-            String sql = "SELECT FormId, XP, CatalogVersion, ChallengeCompleted FROM " + PROGRESS_TABLE
-                    + " WHERE PlayerUUID = ? AND FormId = ?";
-            try (PreparedStatement statement = connection().prepareStatement(sql)) {
-                statement.setString(1, playerId.toString());
-                statement.setString(2, formId);
-                try (ResultSet resultSet = statement.executeQuery()) {
-                    return resultSet.next() ? readProgress(playerId, resultSet) : zero;
-                }
-            }
-        }
-    }
-
-    @Override
     public void saveProfile(StoredClassProfile profile) throws SQLException {
         Objects.requireNonNull(profile, "profile");
         synchronized (PlayerDataRepository.jdbcMonitor()) {

@@ -30,10 +30,6 @@ public record ProfileSnapshot(
         return Optional.ofNullable(selectedFormId);
     }
 
-    public Optional<RunSelection> optionalLockedRunSelection() {
-        return Optional.ofNullable(lockedRunSelection);
-    }
-
     public Optional<UUID> optionalLockedRunId() {
         return Optional.ofNullable(lockedRunId);
     }

@@ -153,10 +153,6 @@ public final class FixedPassiveRegistry {
         return formTraits;
     }
 
-    public Set<String> mappedFormIds() {
-        return traits.keySet();
-    }
-
     public List<PassiveMechanicTrait> mechanicTraits(String formId) {
         List<PassiveMechanicTrait> formTraits = mechanicTraits.get(formId);
         if (formTraits == null) throw new IllegalArgumentException("No passive mechanic trait mapping for " + formId);

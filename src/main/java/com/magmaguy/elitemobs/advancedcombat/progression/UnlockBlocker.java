@@ -66,10 +66,6 @@ public record UnlockBlocker(
                 "Defeat this class's instructor in a solo trial.");
     }
 
-    public Optional<SkillType> optionalSkillType() {
-        return Optional.ofNullable(skillType);
-    }
-
     public Optional<String> optionalReason() {
         return Optional.ofNullable(reason);
     }

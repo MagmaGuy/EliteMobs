@@ -39,10 +39,6 @@ public final class ClassResourceController {
         this.resourceDefinitions = Map.copyOf(resourceDefinitions);
     }
 
-    public void open(Player player, ClassResourceType type) {
-        open(player, type, null);
-    }
-
     /**
      * Opens resources for one combat context. A suspended state resumes only for the same run token;
      * entering another instance cannot inherit the previous run's resource economy.
@@ -129,12 +125,6 @@ public final class ClassResourceController {
         return state != null && state.amount + 1.0E-9D >= amount;
     }
 
-    public void refund(Player player, double amount) {
-        requireSpendAmount(amount);
-        ResourceState state = states.get(player.getUniqueId());
-        if (state != null) set(state, state.amount + amount);
-    }
-
     /** Waiting-room practice keeps every resource mutation at capacity until the match starts. */
     public void setPracticeMode(Player player, boolean enabled) {
         ResourceState state = states.get(player.getUniqueId());
@@ -204,11 +194,6 @@ public final class ClassResourceController {
         return state == null
                 ? Optional.empty()
                 : Optional.of(new Snapshot(state.type, state.amount, rules(state.type).maximum()));
-    }
-
-    public boolean isOpen(UUID playerId, ClassResourceType type) {
-        ResourceState state = states.get(playerId);
-        return state != null && state.type == type && !state.suspended;
     }
 
     public boolean isOpen(UUID playerId, ClassResourceType type, UUID runToken) {

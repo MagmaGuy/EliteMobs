@@ -1,8 +1,5 @@
 package com.magmaguy.elitemobs.advancedcombat.classes;
 
-import java.util.Arrays;
-import java.util.Optional;
-
 /**
  * A form's position in progression: an introductory ten-level starter followed
  * by the established 30-level cadence within each main class kit.
@@ -69,10 +66,5 @@ public enum ClassBand {
         if (!containsEffectiveLevel(effectiveLevel))
             throw new IllegalArgumentException("Effective level " + effectiveLevel + " is outside the " + this + " band");
         return effectiveLevel - effectiveStart + 1;
-    }
-
-    public Optional<ClassBand> next() {
-        if (isTerminal()) return Optional.empty();
-        return Arrays.stream(values()).filter(candidate -> candidate.depth == depth + 1).findFirst();
     }
 }

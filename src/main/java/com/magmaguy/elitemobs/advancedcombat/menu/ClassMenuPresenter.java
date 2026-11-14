@@ -35,24 +35,18 @@ final class ClassMenuPresenter {
         }
         actions.add(new ClassMenuPresentation.ActionView(
                 ClassMenuPresentation.ActionKind.CONTROLS,
-                ClassMenuPresentation.Tone.CONTROL,
                 ClassMenuStyle.section(ClassMenuStyle.TEAL, "Ability Controls"),
                 "&7View the controls for your three abilities.",
                 new ClassMenuAction.OpenControls()));
         if (activeForm != null) {
             actions.add(new ClassMenuPresentation.ActionView(
                     ClassMenuPresentation.ActionKind.DEACTIVATE,
-                    ClassMenuPresentation.Tone.CONTROL,
                     ClassMenuStyle.section(ClassMenuStyle.RED, "Deactivate Class"),
                     "&7Play without any class. Your levels are kept.",
                     new ClassMenuAction.DeactivateClass()));
         }
         return new ClassMenuPresentation(
                 ClassMenuStyle.title("Classes"), body, 2, BUTTON_WIDTH, actions);
-    }
-
-    static ClassMenuPresentation form(ClassMenuView view, ClassMenuView.FormView form) {
-        return form(view, form, true);
     }
 
     static ClassMenuPresentation form(ClassMenuView view, ClassMenuView.FormView form, boolean showAllClasses) {
@@ -94,7 +88,6 @@ final class ClassMenuPresenter {
             ClassMenuView.FormView parent = view.requireForm(form.parentId());
             actions.add(new ClassMenuPresentation.ActionView(
                     ClassMenuPresentation.ActionKind.PARENT,
-                    ClassMenuPresentation.Tone.NAVIGATION,
                     "← " + ClassMenuStyle.themed(parent, parent.displayName()),
                     "&7Back to the previous class.",
                     new ClassMenuAction.OpenForm(parent.id(), showAllClasses)));
@@ -108,7 +101,6 @@ final class ClassMenuPresenter {
         if (form.unlocked() && !form.selected() && !view.runLocked()) {
             actions.add(new ClassMenuPresentation.ActionView(
                     ClassMenuPresentation.ActionKind.SELECT,
-                    ClassMenuPresentation.Tone.CONTROL,
                     ClassMenuStyle.section(ClassMenuStyle.GREEN, "Activate " + form.displayName()),
                     "&7Make this your active class.",
                     new ClassMenuAction.SelectForm(form.id(), showAllClasses)));
@@ -117,7 +109,6 @@ final class ClassMenuPresenter {
             String fee = com.magmaguy.elitemobs.economy.EconomyHandler.formatCurrency(form.challengeFee());
             actions.add(new ClassMenuPresentation.ActionView(
                     ClassMenuPresentation.ActionKind.SELECT,
-                    ClassMenuPresentation.Tone.CONTROL,
                     "&6Challenge Instructor · " + fee + " coins",
                     "&7Solo trial, level " + form.band().skillUnlockLevel()
                             + ". Costs " + fee + " coins when combat begins. Win to unlock and activate " + form.displayName() + ".",
@@ -125,7 +116,6 @@ final class ClassMenuPresenter {
         }
         if (showAllClasses) actions.add(new ClassMenuPresentation.ActionView(
                 ClassMenuPresentation.ActionKind.OVERVIEW,
-                ClassMenuPresentation.Tone.NAVIGATION,
                 "← " + ClassMenuStyle.section(ClassMenuStyle.GOLD, "All Classes"),
                 "&7Return to all classes.",
                 new ClassMenuAction.OpenOverview()));
@@ -153,7 +143,6 @@ final class ClassMenuPresenter {
         List<ClassMenuPresentation.ActionView> actions = List.of(
                 new ClassMenuPresentation.ActionView(
                         ClassMenuPresentation.ActionKind.OVERVIEW,
-                        ClassMenuPresentation.Tone.NAVIGATION,
                         "← " + ClassMenuStyle.section(ClassMenuStyle.GOLD, "All Classes"),
                         "&7Return to all classes.",
                         new ClassMenuAction.OpenOverview()));
@@ -171,13 +160,8 @@ final class ClassMenuPresenter {
             ClassMenuView.FormView form,
             ClassMenuPresentation.ActionKind kind,
             boolean showAllClasses) {
-        ClassMenuPresentation.Tone tone;
-        if (!form.unlocked()) tone = ClassMenuPresentation.Tone.LOCKED;
-        else if (form.active()) tone = ClassMenuPresentation.Tone.ACTIVE;
-        else tone = ClassMenuPresentation.Tone.UNLOCKED;
         return new ClassMenuPresentation.ActionView(
                 kind,
-                tone,
                 ClassMenuStyle.formButtonLabel(form),
                 ClassMenuStyle.formTooltip(form),
                 new ClassMenuAction.OpenForm(form.id(), showAllClasses));

@@ -17,9 +17,6 @@ public interface ClassProgressionStore {
 
     List<StoredClassProgress> loadAllProgress(UUID playerId) throws SQLException;
 
-    /** Returns an in-memory zero record when the form has no persisted row. */
-    StoredClassProgress loadProgressOrZero(UUID playerId, String formId, int catalogVersion) throws SQLException;
-
     void saveProfile(StoredClassProfile profile) throws SQLException;
 
     void saveProgress(StoredClassProgress progress) throws SQLException;

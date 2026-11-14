@@ -1,7 +1,6 @@
 package com.magmaguy.elitemobs.advancedcombat.progression;
 
 import java.util.Objects;
-import java.util.Optional;
 import java.util.UUID;
 
 /** Result of freezing the current form and input layout for an instance run. */
@@ -26,9 +25,5 @@ public record RunLockResult(Status status, UUID runId, RunSelection selection) {
 
     public boolean locked() {
         return status == Status.LOCKED || status == Status.ALREADY_LOCKED;
-    }
-
-    public Optional<RunSelection> optionalSelection() {
-        return Optional.ofNullable(selection);
     }
 }

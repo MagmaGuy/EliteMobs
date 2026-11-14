@@ -48,25 +48,10 @@ final class ClassMenuProjector {
                     catalog, profile, definition, skillLevels, selectedFormId, activeFormId));
         }
 
-        String activeSummary = activeFormId == null
-                ? "None"
-                : catalog.require(activeFormId).displayName();
-        String selectedSummary = selectedFormId == null
-                ? "None"
-                : catalog.require(selectedFormId).displayName();
         boolean runLocked = profile.lockedRunSelection() != null;
-        String runLockSummary = runLocked
-                ? "Locked to " + catalog.require(profile.lockedRunSelection().formId()).displayName()
-                + " until this run ends."
-                : "Open until the run starts.";
 
         return new ClassMenuView(
-                activeSummary,
-                selectedSummary,
                 runLocked,
-                runLockSummary,
-                profile.selectedInputProfile(),
-                profile.activeInputProfile(),
                 catalog.roots().stream().map(root -> forms.get(root.id())).toList(),
                 forms);
     }
@@ -119,16 +104,9 @@ final class ClassMenuProjector {
                 catalog.progressionPathOf(form.id()).stream().map(ClassFormDefinition::displayName).toList(),
                 form.parentId(),
                 catalog.childrenOf(form.id()).stream()
-                        .map(child -> {
-                            FormProgressSnapshot childProgress = profile.forms().get(child.id());
-                            return new ClassMenuView.FormLink(
-                                    child.id(), child.displayName(), childProgress.unlocked(),
-                                    childProgress.unlocked() ? childProgress.effectiveLevel() : 0);
-                        })
+                        .map(child -> new ClassMenuView.FormLink(child.id()))
                         .toList(),
-                progress.localLevel(),
                 progress.effectiveLevel(),
-                progress.localCap(),
                 progress.effectiveCap(),
                 xpSummary(form, progress),
                 requirements,

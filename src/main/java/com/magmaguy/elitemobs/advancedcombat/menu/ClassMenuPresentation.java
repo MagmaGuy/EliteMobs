@@ -32,24 +32,14 @@ record ClassMenuPresentation(
         DEACTIVATE
     }
 
-    enum Tone {
-        LOCKED,
-        ACTIVE,
-        UNLOCKED,
-        NAVIGATION,
-        CONTROL
-    }
-
     record ActionView(
             ActionKind kind,
-            Tone tone,
             String label,
             String tooltip,
             ClassMenuAction action) {
 
         ActionView {
             Objects.requireNonNull(kind, "kind");
-            Objects.requireNonNull(tone, "tone");
             Objects.requireNonNull(label, "label");
             Objects.requireNonNull(tooltip, "tooltip");
             Objects.requireNonNull(action, "action");

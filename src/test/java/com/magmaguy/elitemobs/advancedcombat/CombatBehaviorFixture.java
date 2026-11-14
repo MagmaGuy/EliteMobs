@@ -191,9 +191,6 @@ abstract class CombatBehaviorFixture {
             });
         }
         public List<StoredClassProgress> loadAllProgress(UUID id) { return List.copyOf(rows(id).values()); }
-        public StoredClassProgress loadProgressOrZero(UUID id, String form, int version) {
-            return rows(id).getOrDefault(form, StoredClassProgress.zero(id, form, version));
-        }
         public void saveProfile(StoredClassProfile value) { profiles.put(value.playerId(), value); }
         public void saveProgress(StoredClassProgress value) { rows(value.playerId()).put(value.formId(), value); }
         public void savePlayerAggregate(StoredClassProfile value, Collection<StoredClassProgress> rows) {

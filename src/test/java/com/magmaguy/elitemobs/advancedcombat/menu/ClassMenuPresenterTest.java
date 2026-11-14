@@ -5,7 +5,6 @@ import com.magmaguy.elitemobs.advancedcombat.classes.ClassCatalog;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassFormDefinition;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassLineage;
 import com.magmaguy.elitemobs.advancedcombat.content.BuiltInClassContent;
-import com.magmaguy.elitemobs.advancedcombat.progression.InputProfile;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -32,7 +31,7 @@ class ClassMenuPresenterTest {
         assertEquals(1, countActions(overview, ClassMenuAction.OpenControls.class));
         assertEquals(1, countLabelsContaining(overview, "Ability Controls"));
         for (ClassMenuView.FormView form : view.forms().values()) {
-            ClassMenuPresentation page = ClassMenuPresenter.form(view, form);
+            ClassMenuPresentation page = ClassMenuPresenter.form(view, form, true);
             assertEquals(0, countActions(page, ClassMenuAction.OpenControls.class));
             assertEquals(1, countActions(page, ClassMenuAction.OpenOverview.class));
             assertEquals(1, countLabelsContaining(page, "All Classes"));
@@ -100,7 +99,7 @@ class ClassMenuPresenterTest {
         pages.add(ClassMenuPresenter.overview(view));
         pages.add(ClassMenuPresenter.controls(view));
         for (ClassMenuView.FormView form : view.forms().values()) {
-            pages.add(ClassMenuPresenter.form(view, form));
+            pages.add(ClassMenuPresenter.form(view, form, true));
         }
         return pages;
     }
@@ -146,7 +145,6 @@ class ClassMenuPresenterTest {
             int effectiveCap = unlocked
                     ? (definition.band().isTerminal() ? 100 : definition.band().effectiveEnd())
                     : 0;
-            int localCap = unlocked ? definition.band().toLocalLevel(effectiveCap) : 0;
             List<ClassMenuView.FoundationRequirement> requirements = definition.foundationSkills().asList().stream()
                     .map(skill -> new ClassMenuView.FoundationRequirement(
                             skill.getDisplayName(),
@@ -173,13 +171,9 @@ class ClassMenuPresenterTest {
                     catalog.progressionPathOf(definition.id()).stream().map(ClassFormDefinition::displayName).toList(),
                     definition.parentId(),
                     catalog.childrenOf(definition.id()).stream()
-                            .map(child -> new ClassMenuView.FormLink(
-                                    child.id(), child.displayName(), unlocked,
-                                    unlocked ? child.band().effectiveStart() : 0))
+                            .map(child -> new ClassMenuView.FormLink(child.id()))
                             .toList(),
-                    unlocked ? 1 : 0,
                     effectiveLevel,
-                    localCap,
                     effectiveCap,
                     unlocked ? "0/100 XP" : "Unavailable until this form is unlocked.",
                     requirements,
@@ -197,12 +191,7 @@ class ClassMenuPresenterTest {
                             .toList()));
         }
         return new ClassMenuView(
-                "None",
-                "None",
                 false,
-                "Open until the run starts.",
-                InputProfile.JAVA_HOTBAR_LAYER,
-                InputProfile.JAVA_HOTBAR_LAYER,
                 catalog.roots().stream().map(root -> forms.get(root.id())).toList(),
                 forms);
     }
@@ -223,9 +212,7 @@ class ClassMenuPresenterTest {
                     form.lineage(),
                     form.parentId(),
                     form.children(),
-                    form.localLevel(),
                     form.effectiveLevel(),
-                    form.localCap(),
                     form.effectiveCap(),
                     form.xpSummary(),
                     form.requirements(),
@@ -238,12 +225,7 @@ class ClassMenuPresenterTest {
                     form.passives()));
         }
         return new ClassMenuView(
-                forms.get(formId).displayName(),
-                forms.get(formId).displayName(),
                 view.runLocked(),
-                view.runLockSummary(),
-                view.selectedInput(),
-                view.activeInput(),
                 view.roots().stream().map(root -> forms.get(root.id())).toList(),
                 forms);
     }
@@ -300,7 +282,6 @@ class ClassMenuPresenterTest {
             ClassMenuView.FormView form = view.requireForm(openForm.formId());
             if (form.unlocked()) continue;
             lockedActions++;
-            assertEquals(ClassMenuPresentation.Tone.LOCKED, action.tone());
             assertTrue(action.label().contains(ClassMenuStyle.RED));
             for (ClassMenuView.BlockerView blocker : form.blockers()) {
                 String expected = visibleText(ClassMenuStyle.blockerText(blocker));

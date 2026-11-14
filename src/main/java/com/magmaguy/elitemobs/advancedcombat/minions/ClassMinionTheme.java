@@ -42,10 +42,6 @@ public enum ClassMinionTheme {
         return baseHealth;
     }
 
-    public List<Carrier> carriers() {
-        return carriers;
-    }
-
     public Carrier carrierFor(int sequence) {
         return carriers.get(Math.floorMod(sequence, carriers.size()));
     }
