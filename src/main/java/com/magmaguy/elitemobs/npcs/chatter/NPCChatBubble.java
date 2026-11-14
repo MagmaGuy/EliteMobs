@@ -12,9 +12,6 @@ import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.Vector;
 
-import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
-
 public class NPCChatBubble {
 
     public NPCChatBubble(String message, NPCEntity npcEntity, Player player) {
@@ -62,14 +59,5 @@ public class NPCChatBubble {
         }
 
     }
-
-    public NPCChatBubble(List<String> message, NPCEntity npcEntity, Player player) {
-
-        String selectedMessage = message.get(ThreadLocalRandom.current().nextInt(message.size()));
-
-        new NPCChatBubble(selectedMessage, npcEntity, player);
-
-    }
-
 
 }

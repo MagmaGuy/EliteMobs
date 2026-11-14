@@ -47,10 +47,6 @@ public class ScriptableNPC extends ScriptableEntity {
         this.npcEntity = npcEntity;
     }
 
-    public NPCEntity getNpcEntity() {
-        return npcEntity;
-    }
-
     @Override
     public LuaTable buildContextTable(ScriptInstance instance) {
         return LuaNPCTable.build(npcEntity, instance);
