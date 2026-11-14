@@ -26,7 +26,8 @@ public class GrimReachSkill extends SkillBonus {
 
     public static final String SKILL_ID = "hoes_grim_reach";
     public static final String MODIFIER_KEY_STRING = "grim_reach_range";
-    private static final double BASE_DAMAGE_BONUS = 0.10; // 10% bonus
+    private static final double BASE_DAMAGE_BONUS = 0.5; // 50% bonus plus 1% per skill level
+    private static final double DAMAGE_BONUS_PER_LEVEL = 0.01;
 
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
 
@@ -37,8 +38,7 @@ public class GrimReachSkill extends SkillBonus {
     }
 
     public double getDamageMultiplier(int skillLevel) {
-        if (configFields != null) return configFields.calculateValue(skillLevel);
-        return scaled(BASE_DAMAGE_BONUS, 0.002, skillLevel); // 10% base + 0.2% per level
+        return scaled(BASE_DAMAGE_BONUS, DAMAGE_BONUS_PER_LEVEL, 10.0, skillLevel);
     }
 
     /**

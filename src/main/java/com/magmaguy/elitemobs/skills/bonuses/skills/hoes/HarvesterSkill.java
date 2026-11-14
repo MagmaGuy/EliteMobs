@@ -31,13 +31,8 @@ public class HarvesterSkill extends SkillBonus {
     }
 
     public double getDamageBonus(int skillLevel) {
-        double approvedCurve = scaled(BASE_DAMAGE_BONUS, 0.001, skillLevel); // 20% at the level 100 soft cap
-        if (configFields == null) return approvedCurve;
-        double configuredBonus = configFields.calculateValue(skillLevel);
-        if (!Double.isFinite(configuredBonus)) return approvedCurve;
-        // Existing public configs used an older, over-budget curve. Preserve the ability to nerf
-        // the skill locally without allowing stale values to exceed the approved damage curve.
-        return Math.max(0D, Math.min(configuredBonus, approvedCurve));
+        // 10% plus 0.1% per skill level, 20% at the level 100 soft cap
+        return Math.max(0D, scaled(BASE_DAMAGE_BONUS, 0.001, 10.0, skillLevel));
     }
 
     public double getLootBonus(int skillLevel) {

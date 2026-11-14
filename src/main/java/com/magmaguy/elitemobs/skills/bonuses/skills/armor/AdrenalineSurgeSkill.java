@@ -23,14 +23,18 @@ import java.util.concurrent.ConcurrentHashMap;
 public class AdrenalineSurgeSkill extends SkillBonus implements CooldownSkill {
 
     /**
-     * Strength and length of the burst of buffs.
-     * <p>
-     * Pinned to the values the old config scaling produced at the reference skill level of 50, so
-     * nothing changes at that level — this removes balance config from the skill and stops the
-     * amplifier climbing to Strength XI at very high levels.
+     * Strength and length of the burst of buffs, both driven by the curve 1.0 + 0.02 per skill level
+     * (capped at 10). The Speed and Strength amplifier is that curve rounded down (level II at level 1,
+     * III at level 50, IV at level 100). The duration is 100 ticks plus 40 ticks per curve point
+     * (7 seconds at level 1, 9 seconds at level 50, 11 seconds at level 100). The cooldown is
+     * 45 seconds, 0.5% shorter per skill level. Balance lives in code; the skill file only holds
+     * presentation.
      */
-    private static final int BUFF_AMPLIFIER = 2;
-    private static final int BUFF_DURATION_TICKS = 180; // 9 seconds
+    private static final double BUFF_CURVE_BASE = 1.0;
+    private static final double BUFF_CURVE_PER_LEVEL = 0.02;
+    private static final int BUFF_DURATION_BASE_TICKS = 100;
+    private static final int BUFF_DURATION_TICKS_PER_POINT = 40;
+    private static final double COOLDOWN_SECONDS = 45;
 
     /**
      * Damage reduction granted for the duration of the surge.
@@ -49,9 +53,9 @@ public class AdrenalineSurgeSkill extends SkillBonus implements CooldownSkill {
      * no longer grants the potion effect at all, so the potion path keeps working normally for
      * everything that legitimately uses it.
      * <p>
-     * Sustained value {@code E = uptime * reduction = (9 / 45) * 0.20 = 0.04}, comfortably inside
-     * the 0.20 defensive budget and deliberately so: the surge also hands out Strength III and
-     * Speed III, and it only fires below 30% health, so its real duty cycle is well under 9s/45s.
+     * At level 50 the surge lasts 9 seconds out of a 34 second cooldown, so its sustained value is
+     * {@code E = uptime * reduction = (9 / 34) * 0.20 = 0.05}; it also hands out Strength III and
+     * Speed III there, and it only fires below 30% health, so its real duty cycle is lower still.
      */
     private static final double SURGE_DAMAGE_REDUCTION = 0.20;
 
@@ -140,10 +144,7 @@ public class AdrenalineSurgeSkill extends SkillBonus implements CooldownSkill {
 
     @Override
     public long getCooldownSeconds(int skillLevel) {
-        if (configFields != null && configFields.getCooldownSeconds() > 0)
-            return Math.max(1L, Math.round(configFields.calculateCooldown(skillLevel)));
-        // Base 45 seconds cooldown
-        return 45;
+        return scaledCooldown(COOLDOWN_SECONDS, skillLevel);
     }
 
     @Override
@@ -186,9 +187,7 @@ public class AdrenalineSurgeSkill extends SkillBonus implements CooldownSkill {
 
         // Grant adrenaline buffs
         int duration = getDuration(skillLevel);
-        int amplifier = configFields == null
-                ? BUFF_AMPLIFIER
-                : Math.max(0, (int) Math.floor(configFields.calculateValue(skillLevel)));
+        int amplifier = getAmplifier(skillLevel);
 
         player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, duration, amplifier));
         player.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, duration, amplifier));
@@ -272,8 +271,18 @@ public class AdrenalineSurgeSkill extends SkillBonus implements CooldownSkill {
      * @return Duration in ticks
      */
     private int getDuration(int skillLevel) {
-        if (configFields == null) return BUFF_DURATION_TICKS;
-        return 100 + (int) (configFields.calculateValue(skillLevel) * 40);
+        return BUFF_DURATION_BASE_TICKS
+                + (int) (scaled(BUFF_CURVE_BASE, BUFF_CURVE_PER_LEVEL, 10.0, skillLevel) * BUFF_DURATION_TICKS_PER_POINT);
+    }
+
+    /**
+     * Gets the Speed and Strength amplifier (0 is level I).
+     *
+     * @param skillLevel The player's skill level
+     * @return The potion amplifier
+     */
+    private int getAmplifier(int skillLevel) {
+        return Math.max(0, (int) Math.floor(scaled(BUFF_CURVE_BASE, BUFF_CURVE_PER_LEVEL, 10.0, skillLevel)));
     }
 
     private int getPlayerSkillLevel(Player player) {

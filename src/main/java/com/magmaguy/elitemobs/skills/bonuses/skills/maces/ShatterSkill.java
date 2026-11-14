@@ -34,7 +34,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ShatterSkill extends SkillBonus implements CooldownSkill {
 
     public static final String SKILL_ID = "maces_shatter";
-    private static final long BASE_COOLDOWN_SECONDS = 15;
+    private static final double BASE_COOLDOWN_SECONDS = 15; // seconds, 0.5% shorter per skill level, never below half
     private static final double AOE_RADIUS = 5.0;
     private static final int SLOW_DURATION_TICKS = 60; // 3 seconds
 
@@ -49,10 +49,7 @@ public class ShatterSkill extends SkillBonus implements CooldownSkill {
 
     @Override
     public long getCooldownSeconds(int skillLevel) {
-        if (configFields != null && configFields.getCooldownSeconds() > 0)
-            return Math.max(1L, Math.round(configFields.calculateCooldown(skillLevel)));
-        // Reduce cooldown slightly with level
-        return Math.max(8, BASE_COOLDOWN_SECONDS - (skillLevel / 15));
+        return scaledCooldown(BASE_COOLDOWN_SECONDS, skillLevel);
     }
 
     @Override
@@ -159,10 +156,8 @@ public class ShatterSkill extends SkillBonus implements CooldownSkill {
     }
 
     public double getDamageMultiplier(int skillLevel) {
-        // Power budget: a 12s cooldown at level 50 is a 1-in-12 trigger, so the slam is worth
-        // 1.44 hits of damage (E = 0.083 * 1.44 = 0.12 per target, and it hits everything in a
-        // 5 block radius). Hardcoded rather than read from config so every server runs the same
-        // numbers while the rebalance is being validated.
+        // The slam is worth 1.45 hits of damage at level 50 against everything in a 5 block
+        // radius, on a 15 second cooldown that is 0.5% shorter per level (11 seconds at level 50).
         return scaled(0.70, 0.015, skillLevel);
     }
 

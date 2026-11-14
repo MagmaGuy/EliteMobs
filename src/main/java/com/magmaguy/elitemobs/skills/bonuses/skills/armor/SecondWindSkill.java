@@ -27,15 +27,14 @@ import java.util.concurrent.ConcurrentHashMap;
 public class SecondWindSkill extends SkillBonus implements CooldownSkill {
 
     /**
-     * Share of max health restored when the skill fires.
-     * <p>
-     * Second Wind restores health rather than reducing a hit, so it carries no reduction term and
-     * sits outside the {@code E = uptime * reduction} defensive budget. Pinned to the value the old
-     * config scaling produced at the reference skill level of 50, so nothing changes at that level —
-     * this removes balance config from the skill and stops the heal growing past 100% of max health
-     * at very high levels.
+     * Share of max health restored when the skill fires: 20% plus a tenth of (1.0 + 0.02 per skill
+     * level), so 30.2% at level 1, 40% at level 50 and 50% at level 100, never above 100%. Balance
+     * lives in code; the skill file only holds presentation.
      */
-    private static final double HEAL_PERCENT = 0.40;
+    private static final double HEAL_BASE = 0.20;
+    private static final double HEAL_SCALE = 0.10;
+    private static final double HEAL_CURVE_BASE = 1.0;
+    private static final double HEAL_CURVE_PER_LEVEL = 0.02;
 
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
     private static final Map<UUID, Long> cooldownMap = new ConcurrentHashMap<>();
@@ -112,10 +111,8 @@ public class SecondWindSkill extends SkillBonus implements CooldownSkill {
 
     @Override
     public long getCooldownSeconds(int skillLevel) {
-        if (configFields != null && configFields.getCooldownSeconds() > 0)
-            return Math.max(1L, Math.round(configFields.calculateCooldown(skillLevel)));
-        // Base 60 seconds cooldown
-        return 60;
+        // 60 seconds, 0.5% shorter per skill level, never below 30 seconds
+        return scaledCooldown(60, skillLevel);
     }
 
     @Override
@@ -217,8 +214,8 @@ public class SecondWindSkill extends SkillBonus implements CooldownSkill {
      * @return The heal percentage (0.0 to 1.0)
      */
     private double getHealPercent(int skillLevel) {
-        if (configFields == null) return HEAL_PERCENT;
-        return Math.min(1.0, Math.max(0.0, 0.20 + configFields.calculateValue(skillLevel) * 0.10));
+        return Math.min(1.0, Math.max(0.0,
+                HEAL_BASE + scaled(HEAL_CURVE_BASE, HEAL_CURVE_PER_LEVEL, 10.0, skillLevel) * HEAL_SCALE));
     }
 
     private int getPlayerSkillLevel(Player player) {

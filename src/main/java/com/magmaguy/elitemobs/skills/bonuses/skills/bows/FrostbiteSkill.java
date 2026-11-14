@@ -24,7 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class FrostbiteSkill extends SkillBonus implements ProcSkill {
 
     public static final String SKILL_ID = "bows_frostbite";
-    private static final double BASE_PROC_CHANCE = 0.15; // 15% chance
+    private static final double BASE_PROC_CHANCE = 0.15; // 15% plus 0.2% per skill level
     private static final int SLOW_DURATION = 60; // 3 seconds
 
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
@@ -37,8 +37,7 @@ public class FrostbiteSkill extends SkillBonus implements ProcSkill {
 
     @Override
     public double getProcChance(int skillLevel) {
-        if (configFields != null) return configFields.calculateProcChance(skillLevel);
-        return scaled(BASE_PROC_CHANCE, 0.002, 0.35, skillLevel);
+        return scaled(BASE_PROC_CHANCE, 0.002, 1.0, skillLevel);
     }
 
     @Override

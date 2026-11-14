@@ -29,7 +29,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public class ArrowRainSkill extends SkillBonus implements CooldownSkill {
 
     public static final String SKILL_ID = "crossbows_arrow_rain";
-    private static final long BASE_COOLDOWN = 30; // 30 seconds
+    private static final double BASE_COOLDOWN = 30; // seconds, 0.5% shorter per skill level, never below half
     private static final double BASE_ARROW_DAMAGE = 0.12; // 12% of original, per arrow
 
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
@@ -44,9 +44,7 @@ public class ArrowRainSkill extends SkillBonus implements CooldownSkill {
 
     @Override
     public long getCooldownSeconds(int skillLevel) {
-        if (configFields != null && configFields.getCooldownSeconds() > 0)
-            return Math.max(1L, Math.round(configFields.calculateCooldown(skillLevel)));
-        return Math.max(15, BASE_COOLDOWN - (skillLevel / 5)); // 30s base, min 15s
+        return scaledCooldown(BASE_COOLDOWN, skillLevel);
     }
 
     @Override
@@ -134,9 +132,9 @@ public class ArrowRainSkill extends SkillBonus implements CooldownSkill {
     }
 
     /**
-     * Power budget: the volley is 15 arrows, so the payload at level 50 is 15 x 0.21 = 3.2 hits
-     * worth of damage on a 16s cooldown (E = 0.062 * 3.2 = 0.20). The old 55% per arrow was
-     * 8.25 hits worth per volley, far over budget.
+     * The volley is 15 arrows at 12% plus 0.18% per skill level of the hit each (21% at level 50,
+     * 3.2 hits worth per volley), capped at 30% per arrow. The cooldown is 30 seconds, 0.5% shorter
+     * per level (23 seconds at level 50).
      */
     private double getArrowDamageMultiplier(int skillLevel) {
         return scaled(BASE_ARROW_DAMAGE, 0.0018, 0.30, skillLevel); // 12% base + 0.18% per level

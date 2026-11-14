@@ -25,7 +25,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public class MultishotSkill extends SkillBonus implements ProcSkill {
 
     public static final String SKILL_ID = "bows_multishot";
-    private static final double BASE_PROC_CHANCE = 0.20; // 20% chance
+    private static final double BASE_PROC_CHANCE = 0.20; // 20% plus 0.2% per skill level
 
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
 
@@ -37,8 +37,7 @@ public class MultishotSkill extends SkillBonus implements ProcSkill {
 
     @Override
     public double getProcChance(int skillLevel) {
-        if (configFields != null) return configFields.calculateProcChance(skillLevel);
-        return scaled(BASE_PROC_CHANCE, 0.002, 0.40, skillLevel);
+        return scaled(BASE_PROC_CHANCE, 0.002, 1.0, skillLevel);
     }
 
     @Override

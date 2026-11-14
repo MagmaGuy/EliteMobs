@@ -25,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ScytheSweepSkill extends SkillBonus implements ProcSkill {
 
     public static final String SKILL_ID = "hoes_scythe_sweep";
-    private static final double BASE_PROC_CHANCE = 0.17; // 17% chance
+    private static final double BASE_PROC_CHANCE = 0.30; // 30% plus 0.2% per skill level
     private static final double SWEEP_RADIUS = 3.0;
     private static final double BASE_SWEEP_MULTIPLIER = 0.45; // 45% of damage
 
@@ -39,9 +39,7 @@ public class ScytheSweepSkill extends SkillBonus implements ProcSkill {
 
     @Override
     public double getProcChance(int skillLevel) {
-        if (configFields != null) return configFields.calculateProcChance(skillLevel);
-        // Base chance + 0.2% per level, ~27% at level 50
-        return scaled(BASE_PROC_CHANCE, 0.002, 0.40, skillLevel);
+        return scaled(BASE_PROC_CHANCE, 0.002, 1.0, skillLevel);
     }
 
     @Override
@@ -69,9 +67,8 @@ public class ScytheSweepSkill extends SkillBonus implements ProcSkill {
     }
 
     private double calculateSweepMultiplier(int skillLevel) {
-        // Power budget: the sweep is worth 75% of the triggering hit at level 50, on a 27%
-        // proc rate (E = 0.267 * 0.75 = 0.20). Hardcoded rather than read from config so every
-        // server runs the same numbers while the rebalance is being validated.
+        // The sweep is worth 75% of the triggering hit at level 50, on a 30% plus 0.2% per level
+        // proc (40% at level 50).
         return scaled(BASE_SWEEP_MULTIPLIER, 0.006, skillLevel); // 45% base + 0.6% per level
     }
 

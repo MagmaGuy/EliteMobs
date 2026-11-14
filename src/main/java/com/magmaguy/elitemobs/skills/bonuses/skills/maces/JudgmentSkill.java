@@ -27,9 +27,10 @@ import java.util.concurrent.ConcurrentHashMap;
 public class JudgmentSkill extends SkillBonus implements ProcSkill, TargetDebuffBonus {
 
     public static final String SKILL_ID = "maces_judgment";
-    private static final double BASE_PROC_CHANCE = 0.17;
+    private static final double BASE_PROC_CHANCE = 0.20; // 20% plus 0.2% per skill level
     private static final long MARK_DURATION = 10000; // 10 seconds
-    private static final double BASE_DAMAGE_BONUS = 0.14; // 14% extra damage
+    private static final double BASE_DAMAGE_BONUS = 0.40; // 40% extra damage plus 0.5% per skill level
+    private static final double DAMAGE_BONUS_PER_LEVEL = 0.005;
 
     private static final SkillTargetMarks marks = new SkillTargetMarks();
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
@@ -42,9 +43,7 @@ public class JudgmentSkill extends SkillBonus implements ProcSkill, TargetDebuff
 
     @Override
     public double getProcChance(int skillLevel) {
-        if (configFields != null) return configFields.calculateProcChance(skillLevel);
-        // ~27% at level 50
-        return scaled(BASE_PROC_CHANCE, 0.002, 0.40, skillLevel);
+        return scaled(BASE_PROC_CHANCE, 0.002, 1.0, skillLevel);
     }
 
     @Override
@@ -74,16 +73,11 @@ public class JudgmentSkill extends SkillBonus implements ProcSkill, TargetDebuff
     }
 
     /**
-     * Power budget: the trigger rate for a mark is the mark's <em>uptime</em>, not the proc chance.
-     * The old 1.75x number was priced as if only 26.7% of hits landed on a judged target. A 10
-     * second mark refreshed by a 27% proc at mace attack speed (0.6 swings/sec, ~6 rolls per mark
-     * window) is up 1 - 0.73^6 = 85% of the time in a sustained fight, so the level 50 bonus is
-     * +24% (E = 0.85 * 0.24 = 0.20). Hardcoded rather than read from config so every server runs
-     * the same numbers while the rebalance is being validated.
+     * Extra damage against a target this player judged: 40% plus 0.5% per skill level (+65% at
+     * level 50, +90% at level 100). The 10 second mark is applied by a 20% + 0.2%/level proc.
      */
     public double getJudgmentDamageBonus(int skillLevel) {
-        if (configFields != null) return configFields.calculateValue(skillLevel);
-        return scaled(BASE_DAMAGE_BONUS, 0.002, skillLevel); // 14% base + 0.2% per level
+        return scaled(BASE_DAMAGE_BONUS, DAMAGE_BONUS_PER_LEVEL, 10.0, skillLevel);
     }
 
     @Override

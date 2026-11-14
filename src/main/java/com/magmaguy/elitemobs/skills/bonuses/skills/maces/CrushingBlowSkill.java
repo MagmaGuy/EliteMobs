@@ -30,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class CrushingBlowSkill extends SkillBonus implements ProcSkill {
 
     public static final String SKILL_ID = "maces_crushing_blow";
-    private static final double BASE_PROC_CHANCE = 0.12;
+    private static final double BASE_PROC_CHANCE = 0.12; // 12% plus 0.2% per skill level
     private static final double BASE_DAMAGE_MULTIPLIER = 1.34;
 
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
@@ -43,14 +43,12 @@ public class CrushingBlowSkill extends SkillBonus implements ProcSkill {
 
     @Override
     public double getProcChance(int skillLevel) {
-        if (configFields != null) return configFields.calculateProcChance(skillLevel);
-        return scaled(BASE_PROC_CHANCE, 0.003, 0.30, skillLevel);
+        return scaled(BASE_PROC_CHANCE, 0.002, 1.0, skillLevel);
     }
 
     /**
-     * Power budget: a 27% proc rate at level 50 earns a 1.74x hit (E = 0.27 * 0.74 = 0.20).
-     * Hardcoded rather than read from config so every server runs the same numbers while the
-     * rebalance is being validated.
+     * 1.34x plus 0.008x per skill level (1.74x at level 50), on a 12% plus 0.2% per level proc
+     * (22% at level 50).
      */
     public double getDamageMultiplier(int skillLevel) {
         return scaled(BASE_DAMAGE_MULTIPLIER, 0.008, skillLevel);

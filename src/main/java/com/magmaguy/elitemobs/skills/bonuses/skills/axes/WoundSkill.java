@@ -28,7 +28,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class WoundSkill extends SkillBonus implements ProcSkill {
 
     public static final String SKILL_ID = "axes_wound";
-    private static final double BASE_PROC_CHANCE = 0.15;
+    private static final double BASE_PROC_CHANCE = 0.12; // 12% plus 0.2% per skill level
     private static final int BLEED_DURATION = 80; // 4 seconds
 
     private static final Map<UUID, BukkitRunnable> activeWounds = new ConcurrentHashMap<>();
@@ -42,8 +42,7 @@ public class WoundSkill extends SkillBonus implements ProcSkill {
 
     @Override
     public double getProcChance(int skillLevel) {
-        if (configFields != null) return configFields.calculateProcChance(skillLevel);
-        return scaled(BASE_PROC_CHANCE, 0.003, 0.40, skillLevel);
+        return scaled(BASE_PROC_CHANCE, 0.002, 1.0, skillLevel);
     }
 
     @Override

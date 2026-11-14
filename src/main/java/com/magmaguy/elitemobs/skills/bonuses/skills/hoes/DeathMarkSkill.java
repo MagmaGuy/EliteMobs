@@ -28,9 +28,10 @@ import java.util.concurrent.ConcurrentHashMap;
 public class DeathMarkSkill extends SkillBonus implements ProcSkill, TargetDebuffBonus {
 
     public static final String SKILL_ID = "hoes_death_mark";
-    private static final double BASE_PROC_CHANCE = 0.17; // 17% chance
+    private static final double BASE_PROC_CHANCE = 0.25; // 25% plus 0.2% per skill level
     private static final long MARK_DURATION = 15000; // 15 seconds
-    private static final double BASE_DAMAGE_BONUS = 0.11; // 11% extra damage
+    private static final double BASE_DAMAGE_BONUS = 0.50; // 50% extra damage plus 1% per skill level
+    private static final double DAMAGE_BONUS_PER_LEVEL = 0.01;
 
     private static final SkillTargetMarks marks = new SkillTargetMarks();
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
@@ -43,9 +44,7 @@ public class DeathMarkSkill extends SkillBonus implements ProcSkill, TargetDebuf
 
     @Override
     public double getProcChance(int skillLevel) {
-        if (configFields != null) return configFields.calculateProcChance(skillLevel);
-        // Base chance + 0.2% per level, ~27% at level 50
-        return scaled(BASE_PROC_CHANCE, 0.002, 0.40, skillLevel);
+        return scaled(BASE_PROC_CHANCE, 0.002, 1.0, skillLevel);
     }
 
     @Override
@@ -75,17 +74,12 @@ public class DeathMarkSkill extends SkillBonus implements ProcSkill, TargetDebuf
     }
 
     /**
-     * Power budget: the trigger rate for a mark is the mark's <em>uptime</em>, not the proc chance.
-     * The old 1.75x number was priced as if only 26.7% of hits landed on a marked target, but a
-     * 15 second mark refreshed by a 27% proc at hoe attack speed (4 swings/sec, ~60 rolls per mark
-     * window) is up on essentially every hit of a sustained fight. Allowing ~5% downtime for target
-     * switching and approach, the honest trigger rate is 0.95, so the level 50 bonus is +21%
-     * (E = 0.95 * 0.21 = 0.20). Hardcoded rather than read from config so every server runs the
-     * same numbers while the rebalance is being validated.
+     * Extra damage against a target this player marked: 50% plus 1% per skill level (+100% at
+     * level 50, +150% at level 100). The 15 second mark is refreshed by a 25% + 0.2%/level proc,
+     * so it is up on almost every hit of a sustained fight.
      */
     public double getMarkDamageBonus(int skillLevel) {
-        if (configFields != null) return configFields.calculateValue(skillLevel);
-        return scaled(BASE_DAMAGE_BONUS, 0.002, skillLevel); // 11% base + 0.2% per level
+        return scaled(BASE_DAMAGE_BONUS, DAMAGE_BONUS_PER_LEVEL, 10.0, skillLevel);
     }
 
     @Override

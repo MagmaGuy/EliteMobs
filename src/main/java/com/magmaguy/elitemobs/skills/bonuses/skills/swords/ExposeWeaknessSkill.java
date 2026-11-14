@@ -27,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ExposeWeaknessSkill extends SkillBonus implements ProcSkill, TargetDebuffBonus {
 
     public static final String SKILL_ID = "swords_expose_weakness";
-    private static final double BASE_PROC_CHANCE = 0.20; // 20% chance
+    private static final double BASE_PROC_CHANCE = 0.20; // 20% plus 0.2% per skill level
     private static final double BASE_DEFENSE_REDUCTION = 0.10; // 10% defense reduction
     private static final int DEBUFF_DURATION_TICKS = 100; // 5 seconds
 
@@ -43,9 +43,7 @@ public class ExposeWeaknessSkill extends SkillBonus implements ProcSkill, Target
 
     @Override
     public double getProcChance(int skillLevel) {
-        if (configFields != null) return configFields.calculateProcChance(skillLevel);
-        // Base 20% + 0.3% per level
-        return scaled(BASE_PROC_CHANCE, 0.003, 0.50, skillLevel);
+        return scaled(BASE_PROC_CHANCE, 0.002, 1.0, skillLevel);
     }
 
     @Override

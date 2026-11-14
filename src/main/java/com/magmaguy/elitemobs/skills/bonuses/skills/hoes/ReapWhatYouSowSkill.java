@@ -21,7 +21,8 @@ public class ReapWhatYouSowSkill extends SkillBonus implements ConditionalSkill 
 
     public static final String SKILL_ID = "hoes_reap_what_you_sow";
     private static final double HEALTH_THRESHOLD = 0.50; // 50% health
-    private static final double BASE_BONUS = 0.50; // 50% bonus at threshold
+    private static final double BASE_BONUS = 0.50; // 50% bonus at threshold plus 1% per skill level
+    private static final double BONUS_PER_LEVEL = 0.01;
 
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
 
@@ -38,8 +39,7 @@ public class ReapWhatYouSowSkill extends SkillBonus implements ConditionalSkill 
 
     @Override
     public double getConditionalBonus(int skillLevel) {
-        if (configFields != null) return configFields.calculateValue(skillLevel);
-        return scaled(BASE_BONUS, 0.01, skillLevel); // 50% base + 1% per level
+        return scaled(BASE_BONUS, BONUS_PER_LEVEL, 10.0, skillLevel);
     }
 
     @Override

@@ -24,7 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class StormCallerSkill extends SkillBonus implements ProcSkill {
 
     public static final String SKILL_ID = "tridents_storm_caller";
-    private static final double BASE_PROC_CHANCE = 0.15; // 15% base chance
+    private static final double BASE_PROC_CHANCE = 0.15; // 15% plus 0.2% per skill level
 
     // Track which players have this skill active
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
@@ -37,9 +37,7 @@ public class StormCallerSkill extends SkillBonus implements ProcSkill {
 
     @Override
     public double getProcChance(int skillLevel) {
-        if (configFields != null) return configFields.calculateProcChance(skillLevel);
-        // Base chance + 0.15% per level, capped at 35%
-        return scaled(BASE_PROC_CHANCE, 0.0015, 0.35, skillLevel);
+        return scaled(BASE_PROC_CHANCE, 0.002, 1.0, skillLevel);
     }
 
     @Override

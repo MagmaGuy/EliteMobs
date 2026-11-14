@@ -28,7 +28,11 @@ public class ReturningHasteSkill extends SkillBonus implements StackingSkill {
      * throw-and-return cycle, so the ramp never decayed and the bonus sat at max permanently.
      */
     private static final long STACK_DECAY_TIME = 3000;
+    // Per stack: 5% plus a hundredth of (0.06 + 0.0012 per skill level)
     private static final double BASE_BONUS_PER_STACK = 0.05;
+    private static final double STACK_CURVE_BASE = 0.06;
+    private static final double STACK_CURVE_PER_LEVEL = 0.0012;
+    private static final double STACK_CURVE_SCALE = 0.01;
 
     // Track player stacks: PlayerUUID -> Stack count
     private static final Map<UUID, Integer> playerStacks = new ConcurrentHashMap<>();
@@ -45,7 +49,6 @@ public class ReturningHasteSkill extends SkillBonus implements StackingSkill {
 
     @Override
     public int getMaxStacks() {
-        if (configFields != null && configFields.getMaxStacks() > 0) return configFields.getMaxStacks();
         return BASE_MAX_STACKS;
     }
 
@@ -85,9 +88,7 @@ public class ReturningHasteSkill extends SkillBonus implements StackingSkill {
 
     @Override
     public double getBonusPerStack(int skillLevel) {
-        if (configFields != null)
-            return BASE_BONUS_PER_STACK + (configFields.calculateValue(skillLevel) * 0.01);
-        return scaled(BASE_BONUS_PER_STACK, 0.0006, skillLevel); // 5% base + 0.06% per level
+        return BASE_BONUS_PER_STACK + (scaled(STACK_CURVE_BASE, STACK_CURVE_PER_LEVEL, 10.0, skillLevel) * STACK_CURVE_SCALE);
     }
 
     @Override

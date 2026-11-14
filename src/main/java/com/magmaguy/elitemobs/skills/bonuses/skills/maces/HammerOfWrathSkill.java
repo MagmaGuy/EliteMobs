@@ -25,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class HammerOfWrathSkill extends SkillBonus implements CooldownSkill {
 
     public static final String SKILL_ID = "maces_hammer_of_wrath";
-    private static final long BASE_COOLDOWN_SECONDS = 30;
+    private static final double BASE_COOLDOWN_SECONDS = 30; // seconds, 0.5% shorter per skill level, never below half
     private static final double HEALTH_THRESHOLD = 0.30; // 30% health
     private static final double BASE_DAMAGE_MULTIPLIER = 3.0; // 300% damage
 
@@ -40,9 +40,7 @@ public class HammerOfWrathSkill extends SkillBonus implements CooldownSkill {
 
     @Override
     public long getCooldownSeconds(int skillLevel) {
-        if (configFields != null && configFields.getCooldownSeconds() > 0)
-            return Math.max(1L, Math.round(configFields.calculateCooldown(skillLevel)));
-        return Math.max(15, BASE_COOLDOWN_SECONDS - (skillLevel / 5));
+        return scaledCooldown(BASE_COOLDOWN_SECONDS, skillLevel);
     }
 
     @Override
@@ -116,9 +114,7 @@ public class HammerOfWrathSkill extends SkillBonus implements CooldownSkill {
     }
 
     public double getDamageMultiplier(int skillLevel) {
-        if (configFields != null) return configFields.calculateValue(skillLevel);
-        // Hardcoded rather than read from config so every server runs the same numbers while the
-        // rebalance is being validated. The 10.0 ceiling is the same cap the config path applied.
+        // 3.0x plus 0.05x per skill level (5.5x at level 50), capped at 10x
         return scaled(BASE_DAMAGE_MULTIPLIER, 0.05, 10.0, skillLevel);
     }
 

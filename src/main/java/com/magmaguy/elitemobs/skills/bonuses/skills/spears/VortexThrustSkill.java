@@ -31,7 +31,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class VortexThrustSkill extends SkillBonus implements CooldownSkill {
 
     public static final String SKILL_ID = "spears_vortex_thrust";
-    private static final long BASE_COOLDOWN_SECONDS = 18;
+    private static final double BASE_COOLDOWN_SECONDS = 18; // seconds, 0.5% shorter per skill level, never below half
     private static final double PULL_RADIUS = 5.0;
     private static final double PULL_STRENGTH = 0.8;
     private static final int SLOW_DURATION_TICKS = 40; // 2 seconds
@@ -48,9 +48,7 @@ public class VortexThrustSkill extends SkillBonus implements CooldownSkill {
 
     @Override
     public long getCooldownSeconds(int skillLevel) {
-        if (configFields != null && configFields.getCooldownSeconds() > 0)
-            return Math.max(1L, Math.round(configFields.calculateCooldown(skillLevel)));
-        return Math.max(10, BASE_COOLDOWN_SECONDS - (skillLevel / 10));
+        return scaledCooldown(BASE_COOLDOWN_SECONDS, skillLevel);
     }
 
     @Override

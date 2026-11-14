@@ -24,7 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class DivineShieldSkill extends SkillBonus implements CooldownSkill {
 
     public static final String SKILL_ID = "maces_divine_shield";
-    private static final long BASE_COOLDOWN_SECONDS = 120; // 2 minutes
+    private static final double BASE_COOLDOWN_SECONDS = 120; // seconds, 0.5% shorter per skill level, never below half
     private static final int INVULN_DURATION_TICKS = 40; // 2 seconds
 
     private static final Map<UUID, Long> cooldowns = new ConcurrentHashMap<>();
@@ -38,10 +38,7 @@ public class DivineShieldSkill extends SkillBonus implements CooldownSkill {
 
     @Override
     public long getCooldownSeconds(int skillLevel) {
-        if (configFields != null && configFields.getCooldownSeconds() > 0)
-            return Math.max(1L, Math.round(configFields.calculateCooldown(skillLevel)));
-        // Reduce cooldown with level, minimum 60 seconds
-        return Math.max(60, BASE_COOLDOWN_SECONDS - (skillLevel / 2));
+        return scaledCooldown(BASE_COOLDOWN_SECONDS, skillLevel);
     }
 
     @Override

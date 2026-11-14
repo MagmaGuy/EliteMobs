@@ -23,8 +23,9 @@ import java.util.concurrent.ConcurrentHashMap;
 public class SoulDrainSkill extends SkillBonus implements ProcSkill {
 
     public static final String SKILL_ID = "hoes_soul_drain";
-    private static final double BASE_PROC_CHANCE = 0.20; // 20% base chance
-    private static final double BASE_DRAIN_MULTIPLIER = 0.10; // 10% of damage
+    private static final double BASE_PROC_CHANCE = 0.20; // 20% plus 0.2% per skill level
+    private static final double BASE_DRAIN_MULTIPLIER = 1.0; // 100% of damage, the [0, 1] clamp keeps it there
+    private static final double DRAIN_MULTIPLIER_PER_LEVEL = 0.02;
 
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
 
@@ -36,9 +37,7 @@ public class SoulDrainSkill extends SkillBonus implements ProcSkill {
 
     @Override
     public double getProcChance(int skillLevel) {
-        if (configFields != null) return configFields.calculateProcChance(skillLevel);
-        // Base chance + 0.2% per level
-        return scaled(BASE_PROC_CHANCE, 0.002, 0.5, skillLevel);
+        return scaled(BASE_PROC_CHANCE, 0.002, 1.0, skillLevel);
     }
 
     @Override
@@ -67,9 +66,7 @@ public class SoulDrainSkill extends SkillBonus implements ProcSkill {
     }
 
     private double calculateDrainMultiplier(int skillLevel) {
-        if (configFields != null)
-            return Math.min(1.0, Math.max(0.0, configFields.calculateValue(skillLevel)));
-        return scaled(BASE_DRAIN_MULTIPLIER, 0.002, skillLevel);
+        return Math.min(1.0, Math.max(0.0, scaled(BASE_DRAIN_MULTIPLIER, DRAIN_MULTIPLIER_PER_LEVEL, 10.0, skillLevel)));
     }
 
     private int getPlayerSkillLevel(Player player) {

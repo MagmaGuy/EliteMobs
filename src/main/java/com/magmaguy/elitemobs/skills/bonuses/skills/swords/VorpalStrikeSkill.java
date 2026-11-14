@@ -26,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class VorpalStrikeSkill extends SkillBonus implements CooldownSkill {
 
     public static final String SKILL_ID = "swords_vorpal_strike";
-    private static final double BASE_COOLDOWN = 8.0; // 8 seconds
+    private static final double BASE_COOLDOWN = 30; // seconds, 0.5% shorter per skill level, never below half
     private static final double BASE_DAMAGE_MULTIPLIER = 1.45; // 45% bonus damage
 
     private static final Map<UUID, BukkitRunnable> cooldownTasks = new ConcurrentHashMap<>();
@@ -40,11 +40,7 @@ public class VorpalStrikeSkill extends SkillBonus implements CooldownSkill {
 
     @Override
     public long getCooldownSeconds(int skillLevel) {
-        if (configFields != null && configFields.getCooldownSeconds() > 0)
-            return Math.max(1L, Math.round(configFields.calculateCooldown(skillLevel)));
-        // Reduce cooldown by 0.3% per level, min 4 seconds
-        double reduction = 1.0 - (skillLevel * 0.003);
-        return (long) Math.max(4.0, BASE_COOLDOWN * reduction);
+        return scaledCooldown(BASE_COOLDOWN, skillLevel);
     }
 
     @Override
@@ -110,10 +106,8 @@ public class VorpalStrikeSkill extends SkillBonus implements CooldownSkill {
     }
 
     /**
-     * Power budget: the target rate for this skill is the standard proc band, so it is now a
-     * frequent crit follow-up (a 1.75x hit at level 50, E = 0.267 * 0.75 = 0.20) rather than a
-     * 25 second nuke. The cooldown above was cut to match; at the old 25s cooldown a 1.75x
-     * payoff would have been strictly worse than any tier 1 skill.
+     * A crit follow-up worth 1.45x plus 0.006x per skill level (1.75x at level 50), on a 30 second
+     * cooldown that is 0.5% shorter per level (23 seconds at level 50).
      */
     private double getDamageMultiplier(int skillLevel) {
         // Base 1.45x + 0.006x per level, capped at 2.5x

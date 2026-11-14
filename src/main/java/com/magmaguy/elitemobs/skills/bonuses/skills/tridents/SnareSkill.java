@@ -24,7 +24,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class SnareSkill extends SkillBonus implements ProcSkill {
 
     public static final String SKILL_ID = "tridents_snare";
-    private static final double BASE_PROC_CHANCE = 0.25; // 25% base chance
+    private static final double BASE_PROC_CHANCE = 0.25; // 25% plus 0.2% per skill level
     private static final int SNARE_DURATION = 60; // 3 seconds
 
     // Track which players have this skill active
@@ -38,9 +38,7 @@ public class SnareSkill extends SkillBonus implements ProcSkill {
 
     @Override
     public double getProcChance(int skillLevel) {
-        if (configFields != null) return configFields.calculateProcChance(skillLevel);
-        // Base chance + 0.2% per level, capped at 45%
-        return scaled(BASE_PROC_CHANCE, 0.002, 0.45, skillLevel);
+        return scaled(BASE_PROC_CHANCE, 0.002, 1.0, skillLevel);
     }
 
     @Override
@@ -60,8 +58,8 @@ public class SnareSkill extends SkillBonus implements ProcSkill {
     }
 
     private int calculateAmplifier(int skillLevel) {
-        if (configFields != null) return (int) Math.floor(configFields.calculateValue(skillLevel));
-        return (int) Math.floor(skillLevel * 0.05);
+        // 1.0 + 0.02 per skill level rounded down: 1 at level 1, 2 at level 50, 3 at level 100
+        return (int) Math.floor(scaled(1.0, 0.02, 10.0, skillLevel));
     }
 
     private int getPlayerSkillLevel(Player player) {

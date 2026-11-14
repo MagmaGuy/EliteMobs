@@ -20,13 +20,12 @@ import java.util.concurrent.ConcurrentHashMap;
 public class RiptideMasterySkill extends SkillBonus implements ConditionalSkill {
 
     public static final String SKILL_ID = "tridents_riptide_mastery";
-    // Budgeted against how often the condition ACTUALLY holds. "In water OR storming" is trivially
-    // satisfiable - stand in a pond - so realistic uptime is ~60%. Splitting that into the plain
-    // case and the 1.5x water-AND-storm case (in water ~45%, storming ~25%, so both ~11%) gives
-    // E = 0.49*b + 0.11*1.5b = 0.655*b; b = 0.31 at level 50 lands E = 0.20. The base was 0.18
-    // (1.33x) while the 1.5x branch was dead code that never reached a damage calculation; making
-    // it live would have pushed the skill over budget at its old value.
+    // The bonus applies in water or during a storm, and is 1.5x as large when both hold (see
+    // getTotalBonus).
+    // Live bonus: 0.16 plus (0.35 + 0.007 per skill level), so +86% at level 50
     private static final double BASE_BONUS = 0.16;
+    private static final double BONUS_CURVE_BASE = 0.35;
+    private static final double BONUS_CURVE_PER_LEVEL = 0.007;
 
     // Track which players have this skill active
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
@@ -58,8 +57,7 @@ public class RiptideMasterySkill extends SkillBonus implements ConditionalSkill 
      * {@link #getTotalBonus(Player, int)}.
      */
     private double calculateBonus(int skillLevel) {
-        if (configFields != null) return BASE_BONUS + configFields.calculateValue(skillLevel);
-        return scaled(BASE_BONUS, 0.003, skillLevel); // 16% base + 0.3% per level -> 1.31x at level 50
+        return BASE_BONUS + scaled(BONUS_CURVE_BASE, BONUS_CURVE_PER_LEVEL, 10.0, skillLevel);
     }
 
     /**

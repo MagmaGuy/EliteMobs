@@ -23,8 +23,11 @@ import java.util.concurrent.ConcurrentHashMap;
 public class UndertowSkill extends SkillBonus implements ProcSkill {
 
     public static final String SKILL_ID = "tridents_undertow";
-    private static final double BASE_PROC_CHANCE = 0.20; // 20% base chance
+    private static final double BASE_PROC_CHANCE = 0.20; // 20% plus 0.2% per skill level
+    // Pull strength: 1.0 plus (1.0 + 0.02 per skill level), so 3.0 at level 50
     private static final double BASE_PULL_STRENGTH = 1.0;
+    private static final double PULL_CURVE_BASE = 1.0;
+    private static final double PULL_CURVE_PER_LEVEL = 0.02;
 
     // Track which players have this skill active
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
@@ -37,9 +40,7 @@ public class UndertowSkill extends SkillBonus implements ProcSkill {
 
     @Override
     public double getProcChance(int skillLevel) {
-        if (configFields != null) return configFields.calculateProcChance(skillLevel);
-        // Base chance + 0.2% per level, capped at 40%
-        return scaled(BASE_PROC_CHANCE, 0.002, 0.40, skillLevel);
+        return scaled(BASE_PROC_CHANCE, 0.002, 1.0, skillLevel);
     }
 
     @Override
@@ -67,8 +68,7 @@ public class UndertowSkill extends SkillBonus implements ProcSkill {
     }
 
     private double calculatePullStrength(int skillLevel) {
-        if (configFields != null) return BASE_PULL_STRENGTH + configFields.calculateValue(skillLevel);
-        return scaled(BASE_PULL_STRENGTH, 0.04, skillLevel);
+        return BASE_PULL_STRENGTH + scaled(PULL_CURVE_BASE, PULL_CURVE_PER_LEVEL, 10.0, skillLevel);
     }
 
     private int getPlayerSkillLevel(Player player) {

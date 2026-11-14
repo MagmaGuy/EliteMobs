@@ -25,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ExplosiveTipSkill extends SkillBonus implements ProcSkill {
 
     public static final String SKILL_ID = "crossbows_explosive_tip";
-    private static final double BASE_PROC_CHANCE = 0.15; // 15% chance
+    private static final double BASE_PROC_CHANCE = 0.15; // 15% plus 0.2% per skill level
     private static final double BASE_EXPLOSION_RADIUS = 4.0;
     private static final double BASE_EXPLOSION_DAMAGE = 0.55; // 55% of original
 
@@ -39,8 +39,7 @@ public class ExplosiveTipSkill extends SkillBonus implements ProcSkill {
 
     @Override
     public double getProcChance(int skillLevel) {
-        if (configFields != null) return configFields.calculateProcChance(skillLevel);
-        return scaled(BASE_PROC_CHANCE, 0.002, 0.35, skillLevel);
+        return scaled(BASE_PROC_CHANCE, 0.002, 1.0, skillLevel);
     }
 
     public double getExplosionRadius(int skillLevel) {

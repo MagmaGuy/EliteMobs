@@ -23,7 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class RiposteSkill extends SkillBonus implements CooldownSkill {
 
     public static final String SKILL_ID = "swords_riposte";
-    private static final double BASE_COOLDOWN = 10.0; // 10 seconds
+    private static final double BASE_COOLDOWN = 10; // seconds, 0.5% shorter per skill level, never below half
     private static final double BASE_DAMAGE_MULTIPLIER = 1.83; // 83% bonus damage
 
     private static final Map<UUID, Long> cooldownEnds = new ConcurrentHashMap<>();
@@ -38,11 +38,7 @@ public class RiposteSkill extends SkillBonus implements CooldownSkill {
 
     @Override
     public long getCooldownSeconds(int skillLevel) {
-        if (configFields != null && configFields.getCooldownSeconds() > 0)
-            return Math.max(1L, Math.round(configFields.calculateCooldown(skillLevel)));
-        // Reduce cooldown by 0.5% per level, min 5 seconds
-        double reduction = 1.0 - (skillLevel * 0.005);
-        return (long) Math.max(5.0, BASE_COOLDOWN * reduction);
+        return scaledCooldown(BASE_COOLDOWN, skillLevel);
     }
 
     @Override

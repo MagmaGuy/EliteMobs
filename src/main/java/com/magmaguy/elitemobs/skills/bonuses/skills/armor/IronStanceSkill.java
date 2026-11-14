@@ -22,14 +22,12 @@ public class IronStanceSkill extends SkillBonus implements ConditionalSkill {
     public static final String SKILL_ID = "armor_iron_stance";
 
     /**
-     * Damage reduction while stationary, on the shared defensive power budget.
-     * <p>
-     * Sustained power is {@code E = uptime * reduction} and the budget is 0.20. A melee player
-     * stands still for roughly half of a fight, so uptime is 0.50 and the fair reduction is
-     * {@code 0.20 / 0.50}. Hardcoded on purpose: balance values no longer come from config, only
-     * presentation (name, lore, proc message) does.
+     * Damage reduction while stationary: 30% plus 0.6% per skill level (60% at level 50), limited by
+     * the shared defensive clamp to 80% (reached at level 84). Balance lives in code; the skill file
+     * only holds presentation (name, description, lore).
      */
-    private static final double DAMAGE_REDUCTION = 0.40;
+    private static final double DAMAGE_REDUCTION_BASE = 0.30;
+    private static final double DAMAGE_REDUCTION_PER_LEVEL = 0.006;
 
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
     private static final Map<UUID, Long> lastMoveTime = new ConcurrentHashMap<>();
@@ -123,9 +121,7 @@ public class IronStanceSkill extends SkillBonus implements ConditionalSkill {
      */
     @Override
     public double getConditionalBonus(int skillLevel) {
-        return clampDefensiveReduction(configFields == null
-                ? DAMAGE_REDUCTION
-                : configFields.calculateValue(skillLevel));
+        return clampDefensiveReduction(scaled(DAMAGE_REDUCTION_BASE, DAMAGE_REDUCTION_PER_LEVEL, 10.0, skillLevel));
     }
 
     @Override

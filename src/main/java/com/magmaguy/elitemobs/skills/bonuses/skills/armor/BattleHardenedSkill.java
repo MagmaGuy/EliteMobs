@@ -18,14 +18,12 @@ import java.util.concurrent.ConcurrentHashMap;
 public class BattleHardenedSkill extends SkillBonus {
 
     /**
-     * Flat damage reduction, on the shared defensive power budget.
-     * <p>
-     * Sustained power is {@code E = uptime * reduction} and the budget is 0.20. Battle Hardened is a
-     * true passive with no condition and no ramp, so uptime is 1.0 and the fair reduction is
-     * {@code 0.20 / 1.0}. Hardcoded on purpose: balance values no longer come from config, only
-     * presentation (name, lore, proc message) does.
+     * Damage reduction: 20% plus 0.4% per skill level (40% at level 50, 60% at level 100), always
+     * active, limited by the shared defensive clamp to 80%. Balance lives in code; the skill file
+     * only holds presentation (name, description, lore).
      */
-    private static final double DAMAGE_REDUCTION = 0.20;
+    private static final double DAMAGE_REDUCTION_BASE = 0.20;
+    private static final double DAMAGE_REDUCTION_PER_LEVEL = 0.004;
 
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
 
@@ -77,14 +75,12 @@ public class BattleHardenedSkill extends SkillBonus {
      * This is the single source of truth for the skill: the generic PASSIVE branch in
      * {@link com.magmaguy.elitemobs.api.PlayerDamagedByEliteMobEvent} applies this value directly
      * as {@code damage * (1 - bonus)}, so it must already be the final reduction rather than the
-     * raw scaled value. Flat {@link #DAMAGE_REDUCTION}, still run through the shared defensive clamp
-     * so it can never negate or invert incoming damage.
+     * raw scaled value. It is run through the shared defensive clamp so it can never negate or
+     * invert incoming damage.
      */
     @Override
     public double getBonusValue(int skillLevel) {
-        return clampDefensiveReduction(configFields == null
-                ? DAMAGE_REDUCTION
-                : configFields.calculateValue(skillLevel));
+        return clampDefensiveReduction(scaled(DAMAGE_REDUCTION_BASE, DAMAGE_REDUCTION_PER_LEVEL, 10.0, skillLevel));
     }
 
     @Override

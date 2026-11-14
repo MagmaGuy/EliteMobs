@@ -20,15 +20,15 @@ import java.util.concurrent.ConcurrentHashMap;
 public class FortifySkill extends SkillBonus implements StackingSkill {
 
     /**
-     * Damage reduction per stack, on the shared defensive power budget.
-     * <p>
-     * Sustained power is {@code E = uptime * reduction} and the budget is 0.20. Stacking skills ramp
-     * from empty and decay out of combat, so the effective uptime of the full stack is 0.50 (the
-     * same figure the offensive stacking skills are tuned against). That makes the fair reduction at
-     * max stacks {@code 0.20 / 0.50 = 0.40}, spread over {@link #getMaxStacks()} stacks. Hardcoded on
-     * purpose: balance values no longer come from config, only presentation does.
+     * Up to 5 stacks. Damage reduction per stack is 5% of (1.0 + 0.02 per skill level): 5.1% at
+     * level 1, 10% at level 50 (50% at full stacks), 15% at level 100, never more than 16% per stack
+     * so a full stack stays inside the shared 80% defensive ceiling. Balance lives in code; the skill
+     * file only holds presentation.
      */
-    private static final double REDUCTION_PER_STACK = 0.08;
+    private static final int MAX_STACKS = 5;
+    private static final double REDUCTION_SCALE = 0.05;
+    private static final double REDUCTION_BASE = 1.0;
+    private static final double REDUCTION_PER_LEVEL = 0.02;
 
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
     private static final Map<UUID, Integer> stackMap = new ConcurrentHashMap<>();
@@ -104,8 +104,7 @@ public class FortifySkill extends SkillBonus implements StackingSkill {
 
     @Override
     public int getMaxStacks() {
-        if (configFields != null && configFields.getMaxStacks() > 0) return configFields.getMaxStacks();
-        return 5;
+        return MAX_STACKS;
     }
 
     @Override
@@ -136,10 +135,8 @@ public class FortifySkill extends SkillBonus implements StackingSkill {
 
     @Override
     public double getBonusPerStack(int skillLevel) {
-        double configuredReduction = configFields == null
-                ? REDUCTION_PER_STACK
-                : 0.05 * configFields.calculateValue(skillLevel);
-        return Math.min(MAX_DEFENSIVE_REDUCTION / getMaxStacks(), Math.max(0, configuredReduction));
+        double reduction = REDUCTION_SCALE * scaled(REDUCTION_BASE, REDUCTION_PER_LEVEL, 10.0, skillLevel);
+        return Math.min(MAX_DEFENSIVE_REDUCTION / getMaxStacks(), Math.max(0, reduction));
     }
 
     /**

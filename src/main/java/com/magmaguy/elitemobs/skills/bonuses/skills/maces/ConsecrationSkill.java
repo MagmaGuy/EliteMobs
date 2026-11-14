@@ -30,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ConsecrationSkill extends SkillBonus implements CooldownSkill {
 
     public static final String SKILL_ID = "maces_consecration";
-    private static final long BASE_COOLDOWN_SECONDS = 25;
+    private static final double BASE_COOLDOWN_SECONDS = 25; // seconds, 0.5% shorter per skill level, never below half
     private static final double AOE_RADIUS = 4.0;
     private static final int DURATION_TICKS = 100; // 5 seconds
     private static final int TICK_INTERVAL = 20; // Damage every second
@@ -46,9 +46,7 @@ public class ConsecrationSkill extends SkillBonus implements CooldownSkill {
 
     @Override
     public long getCooldownSeconds(int skillLevel) {
-        if (configFields != null && configFields.getCooldownSeconds() > 0)
-            return Math.max(1L, Math.round(configFields.calculateCooldown(skillLevel)));
-        return Math.max(15, BASE_COOLDOWN_SECONDS - (skillLevel / 10));
+        return scaledCooldown(BASE_COOLDOWN_SECONDS, skillLevel);
     }
 
     @Override
@@ -148,9 +146,8 @@ public class ConsecrationSkill extends SkillBonus implements CooldownSkill {
     }
 
     public double getDamagePerTick(int skillLevel) {
-        // 2.4 damage per second tick at level 50, 5 ticks per cast on a 20s cooldown.
-        // Hardcoded rather than read from config so every server runs the same numbers while
-        // the rebalance is being validated.
+        // 2.4 damage per second tick at level 50, 5 ticks per cast, on a 25 second cooldown that
+        // is 0.5% shorter per level (19 seconds at level 50).
         return scaled(1.4, 0.02, skillLevel);
     }
 

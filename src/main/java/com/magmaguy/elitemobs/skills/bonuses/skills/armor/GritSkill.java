@@ -20,17 +20,13 @@ import java.util.concurrent.ConcurrentHashMap;
 public class GritSkill extends SkillBonus implements ConditionalSkill {
 
     /**
-     * Peak damage reduction, reached at 0% health, on the shared defensive power budget.
-     * <p>
-     * Sustained power is {@code E = uptime * reduction} and the budget is 0.20. Grit only pays out
-     * below {@link #HEALTH_THRESHOLD} (roughly half of a real fight) and ramps linearly from nothing
-     * at the threshold to this peak at 0 health, which halves it again: effective uptime 0.25, so
-     * the fair peak is {@code 0.20 / 0.25 = 0.80}. That lands exactly on
-     * {@link SkillBonus#MAX_DEFENSIVE_REDUCTION}, which is the most a single skill is allowed to take
-     * off a hit — Grit is the one armor skill the per-skill clamp binds by design. Hardcoded on
-     * purpose: balance values no longer come from config, only presentation does.
+     * Peak damage reduction, reached at 0% health: half of (0.50 + 0.01 per skill level), so 25.5%
+     * at level 1, 50% at level 50 and 75% at level 100, limited by the shared defensive clamp to
+     * 80%. Balance lives in code; the skill file only holds presentation.
      */
-    private static final double MAX_REDUCTION = 0.80;
+    private static final double MAX_REDUCTION_SCALE = 0.5;
+    private static final double MAX_REDUCTION_BASE = 0.50;
+    private static final double MAX_REDUCTION_PER_LEVEL = 0.01;
 
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
     private static final double HEALTH_THRESHOLD = 0.50; // 50% health
@@ -115,10 +111,8 @@ public class GritSkill extends SkillBonus implements ConditionalSkill {
      * @return The maximum reduction percentage
      */
     private double getMaxReduction(int skillLevel) {
-        double configuredReduction = configFields == null
-                ? MAX_REDUCTION
-                : 0.5 * configFields.calculateValue(skillLevel);
-        return clampDefensiveReduction(configuredReduction);
+        return clampDefensiveReduction(MAX_REDUCTION_SCALE
+                * scaled(MAX_REDUCTION_BASE, MAX_REDUCTION_PER_LEVEL, 10.0, skillLevel));
     }
 
     /**

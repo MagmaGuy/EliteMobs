@@ -23,7 +23,10 @@ public class PoseidonsFavorSkill extends SkillBonus {
 
     public static final String SKILL_ID = "tridents_poseidons_favor";
     private static final int BUFF_DURATION = 200; // 10 seconds
+    // Both the Dolphin's Grace amplifier and the damage bonus follow 1.0 + 0.02 per skill level
     private static final double BASE_DAMAGE_BONUS = 0.10;
+    private static final double FAVOR_CURVE_BASE = 1.0;
+    private static final double FAVOR_CURVE_PER_LEVEL = 0.02;
 
     // Track which players have this skill active
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
@@ -51,16 +54,13 @@ public class PoseidonsFavorSkill extends SkillBonus {
     }
 
     private int calculateAmplifier(int skillLevel) {
-        if (configFields != null) return (int) Math.floor(configFields.calculateValue(skillLevel));
-        return Math.min(2, skillLevel / 25);
+        // Curve rounded down: Dolphin's Grace II at level 1, III at level 50, IV at level 100
+        return (int) Math.floor(scaled(FAVOR_CURVE_BASE, FAVOR_CURVE_PER_LEVEL, 10.0, skillLevel));
     }
 
     private double calculateDamageBonus(int skillLevel) {
-        if (configFields != null) return BASE_DAMAGE_BONUS * configFields.calculateValue(skillLevel);
-        // Power budget: always-on passive, so the whole budget buys +20% at level 50
-        // (E = 1.00 * 0.20 = 0.20). Hardcoded rather than read from config so every server
-        // runs the same numbers while the rebalance is being validated.
-        return scaled(BASE_DAMAGE_BONUS, 0.002, skillLevel); // 10% base + 0.2% per level
+        // A tenth of the curve: +10.2% at level 1, +20% at level 50, +30% at level 100
+        return BASE_DAMAGE_BONUS * scaled(FAVOR_CURVE_BASE, FAVOR_CURVE_PER_LEVEL, 10.0, skillLevel);
     }
 
     private int getPlayerSkillLevel(Player player) {

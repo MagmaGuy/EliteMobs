@@ -55,11 +55,7 @@ public class DepthChargeSkill extends SkillBonus implements ConditionalSkill {
         // Power budget at the level 100 soft cap: +55% to the primary target plus a 20% secondary hit.
         // At the standard 26.7% conditional trigger rate this totals E = 0.267 * 0.75 = 0.20
         // when one additional aquatic target is caught in the blast.
-        double approvedCurve = scaled(BASE_DAMAGE_BONUS, DAMAGE_BONUS_PER_LEVEL, skillLevel);
-        if (configFields == null) return approvedCurve;
-        double configuredBonus = configFields.calculateValue(skillLevel);
-        if (!Double.isFinite(configuredBonus)) return approvedCurve;
-        return Math.max(0D, Math.min(configuredBonus, approvedCurve));
+        return Math.max(0D, scaled(BASE_DAMAGE_BONUS, DAMAGE_BONUS_PER_LEVEL, 10.0, skillLevel));
     }
 
     @Override

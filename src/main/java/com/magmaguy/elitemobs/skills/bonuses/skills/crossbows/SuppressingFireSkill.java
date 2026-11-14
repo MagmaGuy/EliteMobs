@@ -23,7 +23,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class SuppressingFireSkill extends SkillBonus implements ProcSkill {
 
     public static final String SKILL_ID = "crossbows_suppressing_fire";
-    private static final double BASE_PROC_CHANCE = 0.20; // 20% chance
+    private static final double BASE_PROC_CHANCE = 0.20; // 20% plus 0.2% per skill level
     private static final int DEBUFF_DURATION = 80; // 4 seconds
 
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
@@ -36,8 +36,7 @@ public class SuppressingFireSkill extends SkillBonus implements ProcSkill {
 
     @Override
     public double getProcChance(int skillLevel) {
-        if (configFields != null) return configFields.calculateProcChance(skillLevel);
-        return scaled(BASE_PROC_CHANCE, 0.002, 0.40, skillLevel);
+        return scaled(BASE_PROC_CHANCE, 0.002, 1.0, skillLevel);
     }
 
     @Override

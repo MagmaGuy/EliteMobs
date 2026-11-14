@@ -29,7 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class VanguardSkill extends SkillBonus implements CooldownSkill {
 
     public static final String SKILL_ID = "spears_vanguard";
-    private static final long BASE_COOLDOWN_SECONDS = 20;
+    private static final double BASE_COOLDOWN_SECONDS = 20; // seconds, 0.5% shorter per skill level, never below half
     private static final double CHARGE_DISTANCE = 10.0;
     private static final double CHARGE_WIDTH = 2.0;
     private static final int CHARGE_DURATION_TICKS = 10;
@@ -45,9 +45,7 @@ public class VanguardSkill extends SkillBonus implements CooldownSkill {
 
     @Override
     public long getCooldownSeconds(int skillLevel) {
-        if (configFields != null && configFields.getCooldownSeconds() > 0)
-            return Math.max(1L, Math.round(configFields.calculateCooldown(skillLevel)));
-        return Math.max(12, BASE_COOLDOWN_SECONDS - (skillLevel / 8));
+        return scaledCooldown(BASE_COOLDOWN_SECONDS, skillLevel);
     }
 
     @Override
@@ -160,9 +158,8 @@ public class VanguardSkill extends SkillBonus implements CooldownSkill {
     }
 
     public double getDamageMultiplier(int skillLevel) {
-        // Power budget: a 13s cooldown at level 50 is a 1-in-13 trigger, so the charge is worth
-        // 2.66 hits of damage (E = 0.075 * 2.66 = 0.20). Hardcoded rather than read from config
-        // so every server runs the same numbers while the rebalance is being validated.
+        // The charge is worth 2.65 hits of damage at level 50, on a 20 second cooldown that is
+        // 0.5% shorter per level (15 seconds at level 50).
         return scaled(1.0, 0.033, skillLevel);
     }
 

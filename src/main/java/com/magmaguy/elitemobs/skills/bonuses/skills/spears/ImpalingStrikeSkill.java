@@ -27,7 +27,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ImpalingStrikeSkill extends SkillBonus implements ProcSkill {
 
     public static final String SKILL_ID = "spears_impaling_strike";
-    private static final double BASE_PROC_CHANCE = 0.17;
+    private static final double BASE_PROC_CHANCE = 0.15; // 15% plus 0.2% per skill level
     private static final int BLEED_DURATION_TICKS = 100; // 5 seconds
     private static final int BLEED_TICK_INTERVAL = 20; // Damage every second
     private static final double BASE_BLEED_DAMAGE = 0.08; // 8% of initial hit per tick
@@ -43,9 +43,7 @@ public class ImpalingStrikeSkill extends SkillBonus implements ProcSkill {
 
     @Override
     public double getProcChance(int skillLevel) {
-        if (configFields != null) return configFields.calculateProcChance(skillLevel);
-        // ~27% at level 50
-        return scaled(BASE_PROC_CHANCE, 0.002, 0.35, skillLevel);
+        return scaled(BASE_PROC_CHANCE, 0.002, 1.0, skillLevel);
     }
 
     @Override
@@ -113,9 +111,8 @@ public class ImpalingStrikeSkill extends SkillBonus implements ProcSkill {
     }
 
     public double getBleedDamagePercent(int skillLevel) {
-        // Power budget: 5 bleed ticks at 15% of the hit each is 75% of a hit at level 50, on a
-        // 27% proc rate (E = 0.267 * 0.75 = 0.20). Hardcoded rather than read from config so
-        // every server runs the same numbers while the rebalance is being validated.
+        // 5 bleed ticks at 15% of the hit each is 75% of a hit at level 50, on a 15% plus 0.2%
+        // per level proc (25% at level 50).
         return scaled(BASE_BLEED_DAMAGE, 0.0014, 0.15, skillLevel); // At most 15% per payload, also used by lore.
     }
 

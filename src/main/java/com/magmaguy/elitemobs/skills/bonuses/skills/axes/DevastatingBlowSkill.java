@@ -21,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class DevastatingBlowSkill extends SkillBonus implements ProcSkill {
 
     public static final String SKILL_ID = "axes_devastating_blow";
-    private static final double BASE_PROC_CHANCE = 0.10; // 10% chance
+    private static final double BASE_PROC_CHANCE = 0.08; // 8% plus 0.2% per skill level
     private static final double BASE_DAMAGE_MULTIPLIER = 1.5; // 150% damage
 
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
@@ -34,8 +34,7 @@ public class DevastatingBlowSkill extends SkillBonus implements ProcSkill {
 
     @Override
     public double getProcChance(int skillLevel) {
-        if (configFields != null) return configFields.calculateProcChance(skillLevel);
-        return scaled(BASE_PROC_CHANCE, 0.002, 0.30, skillLevel);
+        return scaled(BASE_PROC_CHANCE, 0.002, 1.0, skillLevel);
     }
 
     /**
@@ -60,7 +59,8 @@ public class DevastatingBlowSkill extends SkillBonus implements ProcSkill {
     }
 
     /**
-     * Power budget: 20% proc rate at level 50 earns a 2.0x hit (E = 0.20 * 1.00 = 0.20).
+     * 1.5x plus 0.01x per skill level (2.0x at level 50), on an 8% plus 0.2% per level proc
+     * (18% at level 50).
      */
     private double getDamageMultiplier(int skillLevel) {
         return scaled(BASE_DAMAGE_MULTIPLIER, 0.01, skillLevel);

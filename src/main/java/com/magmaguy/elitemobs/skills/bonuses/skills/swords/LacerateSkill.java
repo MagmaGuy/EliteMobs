@@ -26,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class LacerateSkill extends SkillBonus implements ProcSkill {
 
     public static final String SKILL_ID = "swords_lacerate";
-    private static final double BASE_PROC_CHANCE = 0.15; // 15% base chance
+    private static final double BASE_PROC_CHANCE = 0.0; // 0% plus 0.2% per skill level
     private static final int BLEED_DURATION_TICKS = 100; // 5 seconds
     private static final int BLEED_TICK_INTERVAL = 20; // Every second
 
@@ -43,9 +43,7 @@ public class LacerateSkill extends SkillBonus implements ProcSkill {
 
     @Override
     public double getProcChance(int skillLevel) {
-        if (configFields != null) return configFields.calculateProcChance(skillLevel);
-        // Base chance + 0.2% per level
-        return scaled(BASE_PROC_CHANCE, 0.002, 0.5, skillLevel);
+        return scaled(BASE_PROC_CHANCE, 0.002, 1.0, skillLevel);
     }
 
     @Override

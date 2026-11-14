@@ -24,8 +24,11 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ImpaleSkill extends SkillBonus implements ProcSkill {
 
     public static final String SKILL_ID = "tridents_impale";
-    private static final double BASE_PROC_CHANCE = 0.15; // 15% base chance
+    private static final double BASE_PROC_CHANCE = 0.20; // 20% plus 0.2% per skill level
+    // Damage multiplier: 1.29 plus (0.50 + 0.01 per skill level), so 2.29x at level 50
     private static final double BASE_DAMAGE_MULTIPLIER = 1.29;
+    private static final double MULTIPLIER_CURVE_BASE = 0.50;
+    private static final double MULTIPLIER_CURVE_PER_LEVEL = 0.01;
 
     // Track which players have this skill active
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
@@ -38,9 +41,7 @@ public class ImpaleSkill extends SkillBonus implements ProcSkill {
 
     @Override
     public double getProcChance(int skillLevel) {
-        if (configFields != null) return configFields.calculateProcChance(skillLevel);
-        // Base chance + 0.15% per level, capped at 25%
-        return scaled(BASE_PROC_CHANCE, 0.0015, 0.25, skillLevel);
+        return scaled(BASE_PROC_CHANCE, 0.002, 1.0, skillLevel);
     }
 
     @Override
@@ -50,11 +51,7 @@ public class ImpaleSkill extends SkillBonus implements ProcSkill {
     }
 
     private double calculateDamageMultiplier(int skillLevel) {
-        if (configFields != null) return BASE_DAMAGE_MULTIPLIER + configFields.calculateValue(skillLevel);
-        // Power budget: 22.5% proc rate at level 50 earns a 1.89x hit
-        // (E = 0.225 * 0.89 = 0.20). Hardcoded rather than read from config so every server
-        // runs the same numbers while the rebalance is being validated.
-        return scaled(BASE_DAMAGE_MULTIPLIER, 0.012, skillLevel);
+        return BASE_DAMAGE_MULTIPLIER + scaled(MULTIPLIER_CURVE_BASE, MULTIPLIER_CURVE_PER_LEVEL, 10.0, skillLevel);
     }
 
     @Override

@@ -63,6 +63,16 @@ public abstract class SkillBonus {
     }
 
     /**
+     * Cooldown in whole seconds for a skill whose cooldown shortens with level: 0.5% shorter per
+     * skill level, never below half of {@code baseSeconds}, rounded to the nearest second and at
+     * least 1 second.
+     */
+    protected static long scaledCooldown(double baseSeconds, int level) {
+        double reduction = 1.0 - (level * 0.005);
+        return Math.max(1L, Math.round(Math.max(baseSeconds * 0.5, baseSeconds * reduction)));
+    }
+
+    /**
      * Sends a skill trigger action bar message to the player.
      *
      * @param player The player to send the message to

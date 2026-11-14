@@ -23,7 +23,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public class PhalanxSkill extends SkillBonus {
 
     public static final String SKILL_ID = "spears_phalanx";
-    private static final double BASE_DAMAGE_REDUCTION = 0.20; // 20% reduction
+    private static final double BASE_DAMAGE_REDUCTION = 0.15; // 15% reduction plus 0.2% per skill level
+    private static final double DAMAGE_REDUCTION_PER_LEVEL = 0.002;
 
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
 
@@ -73,13 +74,8 @@ public class PhalanxSkill extends SkillBonus {
     }
 
     public double getDamageReduction(int skillLevel) {
-        if (configFields != null)
-            return clampDefensiveReduction(configFields.calculateValue(skillLevel));
-        // Hardcoded rather than read from config so every server runs the same numbers while
-        // the rebalance is being validated. Self-caps at 35%, and the shared defensive clamp
-        // stays as a second line of defence against a reduction reaching 100%.
-        double reduction = Math.min(0.35, BASE_DAMAGE_REDUCTION + (skillLevel * 0.002));
-        return clampDefensiveReduction(reduction);
+        // 25% at level 50, 35% at level 100, limited by the shared 80% defensive clamp
+        return clampDefensiveReduction(scaled(BASE_DAMAGE_REDUCTION, DAMAGE_REDUCTION_PER_LEVEL, 10.0, skillLevel));
     }
 
     /**

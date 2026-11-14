@@ -89,10 +89,8 @@ public class LastStandSkill extends SkillBonus implements CooldownSkill {
 
     @Override
     public long getCooldownSeconds(int skillLevel) {
-        if (configFields != null && configFields.getCooldownSeconds() > 0)
-            return Math.max(1L, Math.round(configFields.calculateCooldown(skillLevel)));
-        // Base 120 seconds (2 minutes) cooldown
-        return 120;
+        // 120 seconds, 0.5% shorter per skill level, never below 60 seconds
+        return scaledCooldown(120, skillLevel);
     }
 
     @Override

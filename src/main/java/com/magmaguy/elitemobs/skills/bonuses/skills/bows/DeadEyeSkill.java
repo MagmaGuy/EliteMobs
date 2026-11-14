@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class DeadEyeSkill extends SkillBonus implements CooldownSkill {
 
     public static final String SKILL_ID = "bows_dead_eye";
-    private static final long BASE_COOLDOWN = 30; // 30 seconds
+    private static final double BASE_COOLDOWN = 45; // seconds, 0.5% shorter per skill level, never below half
     private static final double BASE_DAMAGE_MULTIPLIER = 3.3; // 330% damage
 
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
@@ -36,9 +36,7 @@ public class DeadEyeSkill extends SkillBonus implements CooldownSkill {
 
     @Override
     public long getCooldownSeconds(int skillLevel) {
-        if (configFields != null && configFields.getCooldownSeconds() > 0)
-            return Math.max(1L, Math.round(configFields.calculateCooldown(skillLevel)));
-        return Math.max(15, BASE_COOLDOWN - (skillLevel / 5)); // 30s base, 20s at level 50, min 15s
+        return scaledCooldown(BASE_COOLDOWN, skillLevel);
     }
 
     @Override
@@ -94,12 +92,8 @@ public class DeadEyeSkill extends SkillBonus implements CooldownSkill {
     }
 
     /**
-     * Power budget: the 20s cooldown at level 50 is a 1-in-20-shot trigger on its own, but the
-     * critical-hit gate above adds an expected wait of 1/critChance further shots before the skill
-     * can fire. At the ~25% crit chance a geared archer runs (capped at 40% by
-     * maximumCriticalStrikeChance) that is ~4 extra shots, so the real period is ~24 shots rather
-     * than 20. The payload rises from 5.0x to 5.8x to hold the same budget
-     * (E = 1/24 * 4.80 = 0.20).
+     * 3.3x plus 0.05x per skill level (5.8x at level 50). The skill fires on a critical hit once
+     * its cooldown is over: 45 seconds, 0.5% shorter per level (34 seconds at level 50).
      */
     private double getDamageMultiplier(int skillLevel) {
         return scaled(BASE_DAMAGE_MULTIPLIER, 0.05, skillLevel); // 330% base + 5% per level

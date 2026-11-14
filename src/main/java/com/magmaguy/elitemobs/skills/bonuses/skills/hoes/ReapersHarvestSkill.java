@@ -24,7 +24,8 @@ public class ReapersHarvestSkill extends SkillBonus implements ConditionalSkill 
 
     public static final String SKILL_ID = "hoes_reapers_harvest";
     private static final double HEALTH_THRESHOLD = 0.25; // 25% health
-    private static final double BASE_BONUS = 0.50; // 50% extra damage
+    private static final double BASE_BONUS = 1.0; // 100% extra damage plus 2% per skill level
+    private static final double BONUS_PER_LEVEL = 0.02;
 
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
 
@@ -47,8 +48,7 @@ public class ReapersHarvestSkill extends SkillBonus implements ConditionalSkill 
 
     @Override
     public double getConditionalBonus(int skillLevel) {
-        if (configFields != null) return configFields.calculateValue(skillLevel);
-        return scaled(BASE_BONUS, 0.01, skillLevel); // 50% base + 1% per level
+        return scaled(BASE_BONUS, BONUS_PER_LEVEL, 10.0, skillLevel);
     }
 
     @Override

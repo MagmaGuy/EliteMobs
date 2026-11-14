@@ -40,7 +40,9 @@ public class SoulSiphonSkill extends SkillBonus implements StackingSkill {
      * of the intermittent ramp its per-stack value is priced for.
      */
     private static final long STACK_DECAY_TIME = 12000;
-    private static final double BASE_BONUS_PER_STACK = 0.02; // 2% per stack
+    // Full-stack bonus 3% plus 0.06% per skill level, spread over MAX_STACKS stacks
+    private static final double BASE_FULL_STACK_BONUS = 0.03;
+    private static final double FULL_STACK_BONUS_PER_LEVEL = 0.0006;
 
     private static final Map<UUID, Integer> soulStacks = new ConcurrentHashMap<>();
     private static final Map<UUID, Long> lastKillTime = new ConcurrentHashMap<>();
@@ -111,8 +113,7 @@ public class SoulSiphonSkill extends SkillBonus implements StackingSkill {
 
     @Override
     public double getBonusPerStack(int skillLevel) {
-        if (configFields != null) return configFields.calculateValue(skillLevel) / getMaxStacks();
-        return scaled(BASE_BONUS_PER_STACK, 0.0004, skillLevel); // 2% base + 0.04% per level
+        return scaled(BASE_FULL_STACK_BONUS, FULL_STACK_BONUS_PER_LEVEL, 10.0, skillLevel) / getMaxStacks();
     }
 
     private void checkAndDecayStacks(Player player) {

@@ -25,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class StaggerSkill extends SkillBonus implements ProcSkill {
 
     public static final String SKILL_ID = "axes_stagger";
-    private static final double BASE_PROC_CHANCE = 0.12;
+    private static final double BASE_PROC_CHANCE = 0.10; // 10% plus 0.2% per skill level
     private static final int STAGGER_DURATION = 40; // 2 seconds
 
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
@@ -38,8 +38,7 @@ public class StaggerSkill extends SkillBonus implements ProcSkill {
 
     @Override
     public double getProcChance(int skillLevel) {
-        if (configFields != null) return configFields.calculateProcChance(skillLevel);
-        return scaled(BASE_PROC_CHANCE, 0.002, 0.35, skillLevel);
+        return scaled(BASE_PROC_CHANCE, 0.002, 1.0, skillLevel);
     }
 
     @Override

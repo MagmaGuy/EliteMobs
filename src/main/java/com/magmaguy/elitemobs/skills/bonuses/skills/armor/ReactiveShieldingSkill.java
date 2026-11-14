@@ -22,17 +22,18 @@ import java.util.concurrent.ConcurrentHashMap;
 public class ReactiveShieldingSkill extends SkillBonus implements CooldownSkill {
 
     /**
-     * Shield strength and its duty cycle, on the shared defensive power budget.
-     * <p>
-     * Sustained power is {@code E = uptime * reduction} and the budget is 0.20. The shield is the
-     * strongest single reduction the system allows ({@link SkillBonus#MAX_DEFENSIVE_REDUCTION}), so
-     * the budget is spent on uptime instead: {@code 0.20 / 0.80 = 0.25}, which is 5 seconds of shield
-     * per 20 second cooldown. The old 3s/30s duty cycle was 0.10 uptime, less than half of budget.
-     * Hardcoded on purpose: balance values no longer come from config, only presentation does.
+     * Shield strength and its duty cycle. The shield lasts 5 seconds and reduces damage by 50% plus
+     * a quarter of (1.0 + 0.02 per skill level): 75.5% at level 1 and the shared 80% defensive
+     * ceiling from level 10 on. The cooldown is 30 seconds, 0.5% shorter per skill level (23 seconds
+     * at level 50, 15 seconds from level 100). Balance lives in code; the skill file only holds
+     * presentation.
      */
-    private static final double SHIELD_REDUCTION = 0.80;
+    private static final double SHIELD_REDUCTION_BASE = 0.50;
+    private static final double SHIELD_REDUCTION_SCALE = 0.25;
+    private static final double SHIELD_CURVE_BASE = 1.0;
+    private static final double SHIELD_CURVE_PER_LEVEL = 0.02;
     private static final long SHIELD_DURATION = 5000; // 5 seconds
-    private static final long COOLDOWN_SECONDS = 20;
+    private static final double COOLDOWN_SECONDS = 30;
 
     private static final Set<UUID> activePlayers = ConcurrentHashMap.newKeySet();
     private static final Map<UUID, Long> cooldownMap = new ConcurrentHashMap<>();
@@ -109,10 +110,7 @@ public class ReactiveShieldingSkill extends SkillBonus implements CooldownSkill 
 
     @Override
     public long getCooldownSeconds(int skillLevel) {
-        if (configFields != null && configFields.getCooldownSeconds() > 0)
-            return Math.max(1L, Math.round(configFields.calculateCooldown(skillLevel)));
-        // 5s shield / 20s cooldown = 0.25 uptime, the budgeted duty cycle for an 80% reduction
-        return COOLDOWN_SECONDS;
+        return scaledCooldown(COOLDOWN_SECONDS, skillLevel);
     }
 
     @Override
@@ -230,10 +228,8 @@ public class ReactiveShieldingSkill extends SkillBonus implements CooldownSkill 
      * @return The reduction percentage (0.0 to 1.0)
      */
     private double getShieldReduction(int skillLevel) {
-        double configuredReduction = configFields == null
-                ? SHIELD_REDUCTION
-                : 0.50 + configFields.calculateValue(skillLevel) * 0.25;
-        return clampDefensiveReduction(configuredReduction);
+        return clampDefensiveReduction(SHIELD_REDUCTION_BASE
+                + scaled(SHIELD_CURVE_BASE, SHIELD_CURVE_PER_LEVEL, 10.0, skillLevel) * SHIELD_REDUCTION_SCALE);
     }
 
     private int getPlayerSkillLevel(Player player) {
