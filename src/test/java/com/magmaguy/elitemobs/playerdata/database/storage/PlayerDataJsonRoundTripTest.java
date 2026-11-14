@@ -187,6 +187,15 @@ class PlayerDataJsonRoundTripTest {
         assertEquals(json, LockoutCodec.encode(dungeon.getLockouts()));
     }
 
+    @Test
+    void storedJsonIsAsciiAndKeepsOtherCharacters() throws Exception {
+        Map<String, Long> lockouts = Map.of("§cdragon 日本 🐉.yml", 4102444800000L);
+        String json = LockoutCodec.encode(lockouts);
+
+        assertTrue(json.chars().allMatch(c -> c < 0x80), json);
+        assertEquals(lockouts, LockoutCodec.decodeQuestLockout(json).getLockouts());
+    }
+
     private static Quest roundTrip(QuestDto stored) throws Exception {
         String json = QuestStatusCodec.encode(List.of(), List.of(stored.toJson()));
         QuestStatusCodec.Decoded decoded = QuestStatusCodec.decode(json);

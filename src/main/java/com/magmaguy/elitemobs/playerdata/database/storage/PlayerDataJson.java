@@ -31,8 +31,24 @@ public final class PlayerDataJson {
         return document;
     }
 
+    /**
+     * Writes pure ASCII: every other character, such as the section sign in color codes, becomes a JSON
+     * {@code \}{@code uXXXX} escape. The legacy columns held only Base64, and the table's character set is whatever
+     * the database server defaults to, so text that a latin1 or utf8mb3 table cannot hold must never reach it.
+     */
     static String write(JsonElement element) {
-        return GSON.toJson(element);
+        String json = GSON.toJson(element);
+        StringBuilder ascii = null;
+        for (int i = 0; i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (c < 0x80) {
+                if (ascii != null) ascii.append(c);
+                continue;
+            }
+            if (ascii == null) ascii = new StringBuilder(json.length() + 16).append(json, 0, i);
+            ascii.append(String.format("\\u%04x", (int) c));
+        }
+        return ascii == null ? json : ascii.toString();
     }
 
     /** Parses a document and checks its version. Anything else is unreadable, never an empty value. */
