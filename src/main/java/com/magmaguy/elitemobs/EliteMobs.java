@@ -198,6 +198,10 @@ public class EliteMobs extends JavaPlugin {
     }
 
     private com.magmaguy.magmacore.enchantments.EnchantmentAnvil.Registration enchantmentAnvil;
+    // Location registrations made on enable, removed on disable so /em reload does not stack duplicates.
+    private EMDungeonLocator registeredDungeonLocator;
+    private com.magmaguy.magmacore.location.RegionProtectionProvider registeredProtectionProvider;
+    private com.magmaguy.magmacore.location.api.LocationOwnershipEntry registeredOwnershipEntry;
 
     @Override
     public void onEnable() {
@@ -426,6 +430,22 @@ public class EliteMobs extends JavaPlugin {
         }
     }
 
+    /** Removes only the locator, protection provider and ownership service this instance registered. */
+    private void unregisterLocationProviders() {
+        if (registeredDungeonLocator != null) {
+            LocationQueryRegistry.unregisterDungeonLocator(registeredDungeonLocator);
+            registeredDungeonLocator = null;
+        }
+        if (registeredProtectionProvider != null) {
+            LocationQueryRegistry.unregisterProtectionProvider(registeredProtectionProvider);
+            registeredProtectionProvider = null;
+        }
+        if (registeredOwnershipEntry != null) {
+            Bukkit.getServicesManager().unregister(java.util.function.Predicate.class, registeredOwnershipEntry);
+            registeredOwnershipEntry = null;
+        }
+    }
+
     private void syncInitialization(PluginInitializationContext initializationContext) {
         //Initializes custom models
         initializationContext.step("Custom Models");
@@ -507,6 +527,7 @@ public class EliteMobs extends JavaPlugin {
         ContentPackagesConfig.initializePackages();
         EMDungeonLocator emDungeonLocator = new EMDungeonLocator();
         LocationQueryRegistry.registerDungeonLocator(emDungeonLocator);
+        registeredDungeonLocator = emDungeonLocator;
 
         // Dungeon ownership includes unprotected worlds. Report protection only
         // when this dungeon also has active InstanceProtector rules.
@@ -540,15 +561,23 @@ public class EliteMobs extends JavaPlugin {
         // em.location.owned_by(loc, "EliteMobs"), .owners(loc), .is_protected(loc),
         // .kinds_at(loc), .has_kind(loc, "adventure") and see this entry, independent
         // of which classloader hosts their Lua scripts.
-        com.magmaguy.magmacore.location.api.LocationOwnership.registerTyped(
-                this, "EliteMobs", emKindsFn, emProtectionFn);
+        // Same entry LocationOwnership.registerTyped builds, kept so onDisable can unregister exactly it.
+        registeredOwnershipEntry = new com.magmaguy.magmacore.location.api.LocationOwnershipEntry(
+                "EliteMobs",
+                loc -> {
+                    java.util.Set<String> kinds = emKindsFn.apply(loc);
+                    return kinds != null && !kinds.isEmpty();
+                },
+                emKindsFn, emProtectionFn);
+        com.magmaguy.magmacore.location.api.LocationOwnership.register(this, registeredOwnershipEntry);
 
         // Same protection function on EM's own LocationQueryRegistry copy so
         // EM-internal callers of is_protected get the right answer too.
-        LocationQueryRegistry.registerProtectionProvider(new com.magmaguy.magmacore.location.RegionProtectionProvider() {
+        registeredProtectionProvider = new com.magmaguy.magmacore.location.RegionProtectionProvider() {
             @Override public boolean isProtected(org.bukkit.Location loc) { return emProtectionFn.test(loc); }
             @Override public String providerName() { return "EliteMobs"; }
-        });
+        };
+        LocationQueryRegistry.registerProtectionProvider(registeredProtectionProvider);
 
         // Legacy bridge: older FMM jars don't query LocationOwnership yet, so push
         // directly into their isolated registry. Newer FMM picks it up via the
@@ -687,12 +716,14 @@ public class EliteMobs extends JavaPlugin {
             shutdownStep(() -> Bukkit.getServer().getScheduler().cancelTasks(MetadataHandler.PLUGIN));
             MetadataHandler.pluginState = PluginState.UNINITIALIZED;
             shutdownStep(HealthDisplayCoordinator::shutdown);
+            shutdownStep(this::unregisterLocationProviders);
             shutdownStep(() -> MagmaCore.shutdown(this));
             Logger.info("EliteMobs shutdown during init -- cancelled async loading.");
             return;
         }
         if (MetadataHandler.pluginState == PluginState.UNINITIALIZED) {
             shutdownStep(HealthDisplayCoordinator::shutdown);
+            shutdownStep(this::unregisterLocationProviders);
             shutdownStep(() -> MagmaCore.shutdown(this));
             return;
         }
@@ -824,6 +855,7 @@ public class EliteMobs extends JavaPlugin {
         shutdownStep(EliteMobProperties::shutdown);
         Logger.info("Saving EliteMobs databases...");
         shutdownStep(PlayerData::closeConnection);
+        shutdownStep(this::unregisterLocationProviders);
         shutdownStep(() -> MagmaCore.shutdown(this));
         MetadataHandler.pluginState = PluginState.UNINITIALIZED;
         Logger.info("All done! Good night.");
