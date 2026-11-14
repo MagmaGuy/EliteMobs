@@ -496,7 +496,7 @@ public class HigherLowerGame {
             if (player == null) return;
 
             HigherLowerSession session = activeSessions.get(player.getUniqueId());
-            if (session == null) return;
+            if (session == null || session.inventory != event.getInventory()) return;
 
             int slot = event.getSlot();
 

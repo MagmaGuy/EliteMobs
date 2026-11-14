@@ -48,6 +48,8 @@ public class ArenaMenu {
             Player player = ((Player) event.getWhoClicked()).getPlayer();
             if (!menus.containsKey(event.getInventory())) return;
             event.setCancelled(true);
+            // getSlot() is relative to the clicked inventory: without this, hotbar slots matched the buttons.
+            if (!EliteMenu.isTopMenu(event)) return;
             if (event.getSlot() == ArenaMenuConfig.getPlayerItemSlot()) {
                 ArenaInstance arenaInstance = menus.get(event.getInventory()).getArenaInstance();
                 if (!com.magmaguy.elitemobs.quests.playercooldowns.PlayerQuestCooldowns.mayEnter(player, arenaInstance.getCustomArenasConfigFields().getPermission())) {
