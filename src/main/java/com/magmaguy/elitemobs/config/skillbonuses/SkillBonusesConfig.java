@@ -70,21 +70,6 @@ public class SkillBonusesConfig extends CustomConfig {
     }
 
     /**
-     * Gets all enabled skill bonus configurations.
-     *
-     * @return List of all enabled configs
-     */
-    public static List<SkillBonusConfigFields> getAllEnabled() {
-        List<SkillBonusConfigFields> result = new ArrayList<>();
-        for (SkillBonusConfigFields config : skillBonuses.values()) {
-            if (config.isEnabled()) {
-                result.add(config);
-            }
-        }
-        return result;
-    }
-
-    /**
      * Clears all loaded skill bonus configurations.
      */
     public static void shutdown() {
