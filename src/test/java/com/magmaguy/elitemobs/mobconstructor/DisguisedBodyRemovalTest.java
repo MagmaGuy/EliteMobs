@@ -51,7 +51,6 @@ class DisguisedBodyRemovalTest {
 
     @AfterEach void close() {
         elite.getElitePowers().forEach(power -> power.closeRuntime());
-        EliteScriptBlueprint.shutdown();
         if (disguises != null) disguises.close();
         MockBukkit.unmock();
     }

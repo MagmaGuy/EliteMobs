@@ -11,7 +11,6 @@ public class ScriptRelativeVector {
     private final ScriptRelativeVectorBlueprint scriptRelativeVectorBlueprint;
     private ScriptTargets sourceTarget = null;
     private ScriptTargets destinationTarget = null;
-    private Vector cachedVector = null;
     private Location actionLocation = null;
     private boolean sourceIsAction = false;
     private boolean destinationIsAction = false;
@@ -31,7 +30,6 @@ public class ScriptRelativeVector {
     }
 
     public Vector getVector(ScriptActionData scriptActionData) {
-        if (cachedVector != null) return cachedVector;
         Location sourceLocation = endpoint(sourceIsAction, sourceTarget, scriptActionData);
         Location destinationLocation = endpoint(destinationIsAction, destinationTarget, scriptActionData);
         if (sourceLocation == null || destinationLocation == null || sourceLocation.getWorld() == null
@@ -48,9 +46,5 @@ public class ScriptRelativeVector {
         if (target == null) return null;
         Collection<Location> locations = target.getTargetLocations(data);
         return locations.isEmpty() ? null : locations.iterator().next();
-    }
-
-    public void cacheVector(ScriptActionData scriptActionData) {
-        cachedVector = getVector(scriptActionData);
     }
 }

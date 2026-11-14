@@ -6,7 +6,6 @@ import com.magmaguy.magmacore.util.Logger;
 import lombok.Getter;
 import lombok.Setter;
 import org.bukkit.Material;
-import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.MemorySection;
 
 import java.util.HashMap;
@@ -51,20 +50,6 @@ public class ScriptConditionsBlueprint {
 
     @Getter @Setter private Material isStandingOnMaterial = null;
     @Getter private Boolean runIfIsStandingOnMaterialIs = true;
-
-    // Process from a script
-    public ScriptConditionsBlueprint(ConfigurationSection configurationSection, String scriptName, String filename) {
-        this.scriptName = scriptName;
-        this.filename = filename;
-
-        if (configurationSection.get("Conditions") == null) return;
-        Map<?, ?> values = ((ConfigurationSection) configurationSection.get("Conditions")).getValues(false);
-        processMapList(values);
-
-        if (scriptTargets == null) {
-            scriptTargets = new ScriptTargetsBlueprint(new HashMap<>(), scriptName, filename);
-        }
-    }
 
     // Process from an action
     public ScriptConditionsBlueprint(Map<?, ?> values, String scriptName, String filename) {

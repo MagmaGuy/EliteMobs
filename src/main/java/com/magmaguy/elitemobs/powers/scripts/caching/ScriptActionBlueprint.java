@@ -5,7 +5,6 @@ import com.magmaguy.elitemobs.powers.scripts.enums.ActionType;
 import com.magmaguy.elitemobs.powers.scripts.enums.WeatherType;
 import com.magmaguy.elitemobs.powers.scripts.primitives.ScriptFloat;
 import com.magmaguy.elitemobs.powers.scripts.primitives.ScriptInteger;
-import com.magmaguy.elitemobs.powers.scripts.primitives.ScriptVector;
 import com.magmaguy.elitemobs.utils.PotionEffectTypeUtil;
 import com.magmaguy.magmacore.util.ChatColorConverter;
 import com.magmaguy.magmacore.util.Logger;
@@ -96,8 +95,6 @@ public class ScriptActionBlueprint {
     private ScriptInteger power = new ScriptInteger(10);
     @Getter
     private boolean invulnerable = true;
-    @Getter
-    private ScriptVector offset = new ScriptVector(new ScriptFloat(0), new ScriptFloat(0), new ScriptFloat(0));
     @Getter
     private List<String> tags;
     @Getter
@@ -218,7 +215,8 @@ public class ScriptActionBlueprint {
             case "fireworkeffects" -> fireworkEffects = parseEnumListList(key, value, FireworkColor.class, scriptName);
             case "power" -> power = parseScriptInteger(key, value, scriptName);
             case "invulnerable" -> invulnerable = parseBoolean(key, value, scriptName);
-            case "offset" -> offset = parseScriptVector(key, value, scriptName);
+            // Still validated here; the target fallback reads its offset from the same entry map.
+            case "offset" -> parseScriptVector(key, value, scriptName);
             case "tags" -> tags = parseStringList(key, value, scriptName);
             case "time" -> time = parseScriptInteger(key, value, scriptName);
             case "weather" -> weatherType = parseEnum(key, value, WeatherType.class, scriptName);

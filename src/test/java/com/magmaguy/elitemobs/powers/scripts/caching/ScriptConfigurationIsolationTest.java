@@ -2,6 +2,7 @@ package com.magmaguy.elitemobs.powers.scripts.caching;
 
 import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.elitemobs.config.custombosses.CustomBossesConfigFields;
+import com.magmaguy.elitemobs.powers.scripts.loading.ScriptValueNormalizer;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,7 +20,6 @@ class ScriptConfigurationIsolationTest {
     }
 
     @AfterEach void close() {
-        EliteScriptBlueprint.shutdown();
         MockBukkit.unmock();
     }
 
@@ -41,7 +41,7 @@ class ScriptConfigurationIsolationTest {
                   Actions: []
                 """);
         var boss = new CustomBossesConfigFields("debris_guardian.yml", true);
-        var scripts = assertDoesNotThrow(() -> EliteScriptBlueprint.parseBossScripts(config, boss));
+        var scripts = assertDoesNotThrow(() -> EliteScriptBlueprint.parseBossScripts(ScriptValueNormalizer.normalizeSection(config), boss));
         assertEquals(List.of("Before", "After"), scripts.stream().map(EliteScriptBlueprint::getScriptName).toList());
         assertEquals(false, scripts.get(1).getScriptConditionsBlueprint().getIsAlive());
     }
@@ -57,7 +57,7 @@ class ScriptConfigurationIsolationTest {
                     local: 20
                   Actions: []
                 """);
-        var scripts = assertDoesNotThrow(() -> EliteScriptBlueprint.parseBossScripts(config,
+        var scripts = assertDoesNotThrow(() -> EliteScriptBlueprint.parseBossScripts(ScriptValueNormalizer.normalizeSection(config),
                 new CustomBossesConfigFields("bad_cooldown.yml", true)));
         assertEquals(List.of("Valid"), scripts.stream().map(EliteScriptBlueprint::getScriptName).toList());
     }

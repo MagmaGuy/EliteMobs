@@ -15,9 +15,4 @@ public class ScriptEvents {
     public boolean isTargetEvent(Class clazz) {
         return scriptEventsBlueprint.getEvents().contains(clazz);
     }
-
-    public boolean isValid() {
-        //return !events.isEmpty(); todo: parse failed attempts, empty right now still means they can be called by other scripts
-        return true;
-    }
 }

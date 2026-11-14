@@ -6,6 +6,7 @@ import com.magmaguy.elitemobs.mobconstructor.EliteEntity;
 import com.magmaguy.elitemobs.mobconstructor.custombosses.CustomBossEntity;
 import com.magmaguy.elitemobs.powers.meta.ElitePower;
 import com.magmaguy.elitemobs.powers.scripts.caching.EliteScriptBlueprint;
+import com.magmaguy.elitemobs.powers.scripts.caching.ScriptCooldownsBlueprint;
 import lombok.Getter;
 import lombok.Setter;
 import org.bukkit.Location;
@@ -27,7 +28,6 @@ public class EliteScript extends ElitePower implements Cloneable, ScriptRuntimeO
     private ScriptEvents scriptEvents;
     @Getter
     private ScriptZone scriptZone;
-    private ScriptCooldowns scriptCooldowns;
     private ScriptConditions scriptConditions;
     @Getter
     protected Map<String, ScriptExecutable> eliteScriptMap;
@@ -40,14 +40,15 @@ public class EliteScript extends ElitePower implements Cloneable, ScriptRuntimeO
     public EliteScript(EliteScriptBlueprint scriptBlueprint, Map<String, ScriptExecutable> eliteScriptMap, EliteEntity eliteEntity) {
         super(scriptBlueprint.getCustomConfigFields());
         this.scriptBlueprint = scriptBlueprint;
-        if (halt) return;
         this.eliteScriptMap = eliteScriptMap;
         this.scriptEvents = new ScriptEvents(scriptBlueprint.getScriptEventsBlueprint());
         this.scriptConditions = new ScriptConditions(scriptBlueprint.getScriptConditionsBlueprint(), this, false);
         this.scriptZone = new ScriptZone(scriptBlueprint.getScriptZoneBlueprint(), this);
         initializeCustomEvents(eliteEntity);
         this.scriptActions = new ScriptActions(scriptBlueprint.getScriptActionsBlueprint(), eliteScriptMap, this);
-        this.scriptCooldowns = new ScriptCooldowns(scriptBlueprint.getScriptCooldownsBlueprint(), this);
+        ScriptCooldownsBlueprint cooldowns = scriptBlueprint.getScriptCooldownsBlueprint();
+        setGlobalCooldownTime(cooldowns.getGlobalCooldown().getValue());
+        setPowerCooldownTime(cooldowns.getLocalCooldown().getValue());
         eliteScriptMap.put(scriptBlueprint.getScriptName(), this);
     }
 
@@ -71,7 +72,7 @@ public class EliteScript extends ElitePower implements Cloneable, ScriptRuntimeO
         //If the script does not define a local or global cooldown then it is considered to ignore cooldowns. This is an
         //important bypass for a lot of behavior like teleporting at specific triggers regardless of state
         if ((getPowerCooldownTime() > 0 || getGlobalCooldownTime() > 0) &&
-                scriptCooldowns != null && super.isInCooldown(eliteEntity)) return;
+                super.isInCooldown(eliteEntity)) return;
         //Check if the event is relevant to the script
         if (!scriptEvents.isTargetEvent(event.getClass())) return;
         //Check if the event conditions are met
@@ -95,7 +96,7 @@ public class EliteScript extends ElitePower implements Cloneable, ScriptRuntimeO
         //If the script does not define a local or global cooldown then it is considered to ignore cooldowns. This is an
         //important bypass for a lot of behavior like teleporting at specific triggers regardless of state
         if ((getPowerCooldownTime() > 0 || getGlobalCooldownTime() > 0) &&
-                scriptCooldowns != null && super.isInCooldown(eliteEntity)) return;
+                super.isInCooldown(eliteEntity)) return;
         //Check if the event is relevant to the script
         if (!scriptEvents.isTargetEvent(event.getClass())) return;
         //Check if the event conditions are met

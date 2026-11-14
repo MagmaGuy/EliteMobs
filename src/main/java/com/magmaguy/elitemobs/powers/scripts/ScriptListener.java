@@ -24,7 +24,6 @@ import java.util.function.BiConsumer;
 public class ScriptListener implements Listener {
     public static HashMap<FallingBlock, FallingEntityDataPair> fallingBlocks = new HashMap();
     private static final HashMap<FallingBlock, LuaLandingCallback> luaFallingBlocks = new HashMap<>();
-    public static HashMap<Entity, FallingEntityDataPair> fallingEntities = new HashMap<>();
 
     public static void registerLuaFallingBlock(Object owner, FallingBlock entity,
                                               BiConsumer<FallingBlock, Location> callback) {
@@ -38,7 +37,6 @@ public class ScriptListener implements Listener {
     public static void forgetFallingEntity(Entity entity) {
         luaFallingBlocks.remove(entity);
         fallingBlocks.remove(entity);
-        fallingEntities.remove(entity);
     }
 
     private record LuaLandingCallback(Object owner, BiConsumer<FallingBlock, Location> callback) {}
@@ -51,7 +49,6 @@ public class ScriptListener implements Listener {
     public static void shutdown() {
         fallingBlocks.clear();
         luaFallingBlocks.clear();
-        fallingEntities.clear();
     }
 
     public static void runEvent(FallingEntityDataPair fallingEntityDataPair, Location landingLocation) {

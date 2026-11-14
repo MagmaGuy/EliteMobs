@@ -66,16 +66,10 @@ public class ScriptActionData {
     @Getter
     private final ScriptTargets scriptTargets;
     @Getter
-    @Setter
-    private Collection<Location> locations = null;
-    @Getter
-    @Setter
     private EliteEntity eliteEntity;
     @Getter
-    @Setter
     private LivingEntity directTarget = null;
     @Getter
-    @Setter
     private Location landingLocation = null;
     @Getter
     private ScriptZone scriptZone = null;
@@ -139,15 +133,6 @@ public class ScriptActionData {
         return false;
     }
 
-    //previousEntityTargets and previousLocationTargets only have values when other scripts call this script
-    //in which case the targets are inherited by this script so they can be reused
-    @Setter
-    @Getter
-    private Collection<LivingEntity> previousEntityTargets;
-    @Setter
-    @Getter
-    private Collection<Location> previousLocationTargets;
-
     //This allows shapes to be cached in a way that is isolated to each script without contaminating scripts
     @Getter
     @Setter
@@ -204,16 +189,5 @@ public class ScriptActionData {
         this.scriptZone = scriptZone;
         this.inheritedScriptActionData = inheritedScriptActionData;
         this.landingLocation = landingLocation;
-    }
-
-    //For data called by other scripts
-    public ScriptActionData(EliteEntity eliteEntity, LivingEntity directTarget, ScriptTargets scriptTargets, Collection<LivingEntity> previousEntityTargets, Collection<Location> previousLocationTargets) {
-        this.eliteEntity = eliteEntity;
-        this.directTarget = directTarget;
-        this.scriptTargets = scriptTargets;
-        //This stores the cache shape
-        this.targetType = scriptTargets.getTargetBlueprint().getTargetType();
-        this.previousEntityTargets = previousEntityTargets;
-        this.previousLocationTargets = previousLocationTargets;
     }
 }

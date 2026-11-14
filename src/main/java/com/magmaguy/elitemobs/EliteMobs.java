@@ -81,7 +81,6 @@ import com.magmaguy.elitemobs.powers.meta.CombatEnterScanPower;
 import com.magmaguy.elitemobs.powers.meta.ElitePower;
 import com.magmaguy.elitemobs.powers.scripts.ScriptAction;
 import com.magmaguy.elitemobs.powers.scripts.ScriptListener;
-import com.magmaguy.elitemobs.powers.scripts.caching.EliteScriptBlueprint;
 import com.magmaguy.elitemobs.powers.specialpowers.TrackingFireballSupport;
 import com.magmaguy.elitemobs.powers.specialpowers.SpiritWalkSupport;
 import com.magmaguy.elitemobs.powers.specialpowers.ZombieNecronomiconSupport;
@@ -819,7 +818,6 @@ public class EliteMobs extends JavaPlugin {
         shutdownStep(NPCScriptManager::shutdown);
         // Final pass memory leak fixes
         shutdownStep(ElitePower::shutdown);
-        shutdownStep(EliteScriptBlueprint::shutdown);
         shutdownStep(EliteMobProperties::shutdown);
         Logger.info("Saving EliteMobs databases...");
         shutdownStep(PlayerData::closeConnection);

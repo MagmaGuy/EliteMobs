@@ -57,7 +57,6 @@ class EliteScriptRuntimeClosureTest {
     @AfterEach
     void closeServer() {
         scripts.forEach(EliteScript::closeRuntime);
-        EliteScriptBlueprint.shutdown();
         MockBukkit.unmock();
         MetadataHandler.PLUGIN = null;
     }
