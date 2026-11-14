@@ -720,7 +720,7 @@ public class CommandMessagesConfig extends ConfigurationFile {
                 file, fileConfiguration, "skillTestOnlyPlayerMessage", "&cThis command can only be run by a player!", true);
         skillTestAlreadyRunningMessage = ConfigurationEngine.setString(
                 List.of("Sets the message sent when a skill test is already running"),
-                file, fileConfiguration, "skillTestAlreadyRunningMessage", "&cA test is already running! Use &e/em skill test cancel &cto stop it.", true);
+                file, fileConfiguration, "skillTestAlreadyRunningMessage", "&cA test is already running! Wait for it to finish or cancel it first.", true);
         skillTestStartMessage = ConfigurationEngine.setString(
                 List.of("Sets the message sent when a skill test starts"),
                 file, fileConfiguration, "skillTestStartMessage", "&a[Test] Starting skill system test...", true);
