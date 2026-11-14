@@ -19,26 +19,26 @@ import java.util.List;
 public class FirstTimeSetup implements Listener {
 
     private static final LanguageEntry[] LANGUAGES = {
-            new LanguageEntry("en", "english", "English", "Switch EliteMobs to English"),
-            new LanguageEntry("es", "spanish", "Español", "Cambiar EliteMobs a Español"),
-            new LanguageEntry("fr", "french", "Français", "Passer EliteMobs en Français"),
-            new LanguageEntry("de", "german", "Deutsch", "EliteMobs auf Deutsch umstellen"),
-            new LanguageEntry("it", "italian", "Italiano", "Cambiare EliteMobs in Italiano"),
-            new LanguageEntry("pt_br", "portugueseBrazilian", "Português (BR)", "Mudar EliteMobs para Português (BR)"),
-            new LanguageEntry("pt", "portuguese", "Português", "Mudar EliteMobs para Português"),
-            new LanguageEntry("ru", "russian", "Русский", "Переключить EliteMobs на Русский"),
-            new LanguageEntry("zh_cn", "chineseSimplified", "简体中文", "将 EliteMobs 切换为简体中文"),
-            new LanguageEntry("zh_tw", "chineseTraditional", "繁體中文", "將 EliteMobs 切換為繁體中文"),
-            new LanguageEntry("ja", "japanese", "日本語", "EliteMobs を日本語に切り替える"),
-            new LanguageEntry("ko", "korean", "한국어", "EliteMobs를 한국어로 전환"),
-            new LanguageEntry("pl", "polish", "Polski", "Zmień EliteMobs na Polski"),
-            new LanguageEntry("nl", "dutch", "Nederlands", "EliteMobs naar Nederlands schakelen"),
-            new LanguageEntry("cs", "czech", "Čeština", "Přepnout EliteMobs do Češtiny"),
-            new LanguageEntry("hu", "hungarian", "Magyar", "EliteMobs átváltása Magyarra"),
-            new LanguageEntry("ro", "romanian", "Română", "Schimbă EliteMobs în Română"),
-            new LanguageEntry("tr", "turkish", "Türkçe", "EliteMobs'u Türkçeye değiştir"),
-            new LanguageEntry("vi", "vietnamese", "Tiếng Việt", "Chuyển EliteMobs sang Tiếng Việt"),
-            new LanguageEntry("id", "indonesian", "Indonesia", "Ubah EliteMobs ke Bahasa Indonesia"),
+            new LanguageEntry("english", "English", "Switch EliteMobs to English"),
+            new LanguageEntry("spanish", "Español", "Cambiar EliteMobs a Español"),
+            new LanguageEntry("french", "Français", "Passer EliteMobs en Français"),
+            new LanguageEntry("german", "Deutsch", "EliteMobs auf Deutsch umstellen"),
+            new LanguageEntry("italian", "Italiano", "Cambiare EliteMobs in Italiano"),
+            new LanguageEntry("portugueseBrazilian", "Português (BR)", "Mudar EliteMobs para Português (BR)"),
+            new LanguageEntry("portuguese", "Português", "Mudar EliteMobs para Português"),
+            new LanguageEntry("russian", "Русский", "Переключить EliteMobs на Русский"),
+            new LanguageEntry("chineseSimplified", "简体中文", "将 EliteMobs 切换为简体中文"),
+            new LanguageEntry("chineseTraditional", "繁體中文", "將 EliteMobs 切換為繁體中文"),
+            new LanguageEntry("japanese", "日本語", "EliteMobs を日本語に切り替える"),
+            new LanguageEntry("korean", "한국어", "EliteMobs를 한국어로 전환"),
+            new LanguageEntry("polish", "Polski", "Zmień EliteMobs na Polski"),
+            new LanguageEntry("dutch", "Nederlands", "EliteMobs naar Nederlands schakelen"),
+            new LanguageEntry("czech", "Čeština", "Přepnout EliteMobs do Češtiny"),
+            new LanguageEntry("hungarian", "Magyar", "EliteMobs átváltása Magyarra"),
+            new LanguageEntry("romanian", "Română", "Schimbă EliteMobs în Română"),
+            new LanguageEntry("turkish", "Türkçe", "EliteMobs'u Türkçeye değiştir"),
+            new LanguageEntry("vietnamese", "Tiếng Việt", "Chuyển EliteMobs sang Tiếng Việt"),
+            new LanguageEntry("indonesian", "Indonesia", "Ubah EliteMobs ke Bahasa Indonesia"),
     };
 
     private static String resolveLocaleToLanguage(String locale) {
@@ -145,13 +145,11 @@ public class FirstTimeSetup implements Listener {
     }
 
     private static class LanguageEntry {
-        final String localePrefix;
         final String internalName;
         final String nativeDisplay;
         final String nativeHoverText;
 
-        LanguageEntry(String localePrefix, String internalName, String nativeDisplay, String nativeHoverText) {
-            this.localePrefix = localePrefix;
+        LanguageEntry(String internalName, String nativeDisplay, String nativeHoverText) {
             this.internalName = internalName;
             this.nativeDisplay = nativeDisplay;
             this.nativeHoverText = nativeHoverText;

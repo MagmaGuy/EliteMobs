@@ -64,11 +64,6 @@ public class CustomModelMEG implements CustomModelInterface {
 
     }
 
-    public static CustomModelMEG generateCustomModel(LivingEntity livingEntity, String modelName, String nametagName) {
-        CustomModelMEG customModel = new CustomModelMEG(livingEntity, modelName, nametagName);
-        return customModel.isSuccess() ? customModel : null;
-    }
-
     public static void reloadModels() {
         try {
             ModelEngineAPI.api.getGenerator().importModelsAsync();

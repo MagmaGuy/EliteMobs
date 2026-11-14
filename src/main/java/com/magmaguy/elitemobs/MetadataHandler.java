@@ -1,12 +1,11 @@
 package com.magmaguy.elitemobs;
 
-import org.bukkit.event.Listener;
 import org.bukkit.plugin.java.JavaPlugin;
 
 /**
  * Created by MagmaGuy on 26/04/2017.
  */
-public class MetadataHandler implements Listener {
+public class MetadataHandler {
 
     /*
     EliteMobs has ceased using metadata as its primary get/set way of cheating associating data to mobs

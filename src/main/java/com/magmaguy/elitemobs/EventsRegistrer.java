@@ -212,9 +212,6 @@ public class EventsRegistrer {
         register(new TransitiveBlockCommand.TemporaryBossBlockCommandEvents());
         register(new CustomModel.ModelEntityEvents());
 
-        //Metadata (player purger)
-        register(new MetadataHandler());
-
         //Natural EliteMobs Spawning
         register(new EntityTracker());
         //Fix lingering entity after crashes
@@ -258,7 +255,6 @@ public class EventsRegistrer {
         register(new CustomShopMenu.CustomShopMenuEvents());
         register(new BuyOrSellMenu.BuyOrSellMenuEvents());
         register(new SellMenu());
-//        register(new SetupMenu.SetupMenuListeners());
         register(new RepairMenu.RepairMenuEvents());
         register(new UnbindMenu.UnbinderMenuEvents());
         register(new ItemEnchantmentMenu.ItemEnchantMenuEvents());

@@ -13,10 +13,6 @@ import org.bukkit.Bukkit;
 public class WorldGuardCompatibility {
 
     @Getter
-    private static final StateFlag.State allow = StateFlag.State.ALLOW;
-    @Getter
-    private static final StateFlag.State deny = StateFlag.State.DENY;
-    @Getter
     private static StateFlag ELITEMOBS_SPAWN_FLAG;
     @Getter
     private static StateFlag ELITEMOBS_ONLY_SPAWN_FLAG;

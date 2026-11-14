@@ -812,7 +812,6 @@ public class EliteMobs extends JavaPlugin {
         shutdownStep(Navigation::shutdown);
         shutdownStep(com.magmaguy.elitemobs.combatsystem.PlayerAttackCooldownTracker::shutdown);
         shutdownStep(GameClock::shutdown);
-        shutdownStep(DynamicQuest::shutdown);
         shutdownStep(DungeonInstance::shutdown);
         shutdownStep(ArenaInstance::shutdown);
         shutdownStep(NPCScriptManager::shutdown);
