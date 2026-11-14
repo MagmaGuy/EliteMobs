@@ -56,6 +56,165 @@ skillbonuses:
   - files: [hoes_deaths_embrace.yml]
     key: description
     value: ['&7Cheat death once and', '&7revive with 20% health. 60s CD.']
+  # Skill text from EliteMobs 10.9.14 that disagreed with what the skills do: cooldowns
+  # that are shorter at every level a skill can be used, Momentum's stack cap, decay
+  # timers, Reactive Shielding's trigger, Timber's shield disable and Overdraw's 3x.
+  # A file is archived while it still carries one of these old texts; files whose
+  # text was changed stay in place. The balance keys that 10.9.14 also wrote are
+  # no longer read, and the regenerated files no longer have them.
+  - files: [armor_adrenaline_surge.yml]
+    key: description
+    value:
+      - '&7Gain combat buffs when'
+      - '&7health drops below 30%. 45s CD.'
+  - files: [armor_adrenaline_surge.yml]
+    key: loreTemplates
+    value:
+      - '&7Gain buffs when health drops below 30%'
+      - '&7Buffs: Speed, Strength, Resistance'
+      - '&7Duration: $duration'
+      - '&7Cooldown: $cooldown'
+  - files: [armor_last_stand.yml]
+    key: description
+    value:
+      - '&7Survive fatal damage with'
+      - '&71 heart. 120s cooldown.'
+  - files: [armor_last_stand.yml]
+    key: loreTemplates
+    value:
+      - '&7Survive a fatal blow once per cooldown'
+      - '&7Prevents death and restores you to 1 HP'
+      - '&7Cooldown: $cooldown'
+  - files: [armor_reactive_shielding.yml]
+    key: description
+    value:
+      - '&7Big hits activate a shield'
+      - '&7that reduces damage. 30s CD.'
+  - files: [armor_reactive_shielding.yml]
+    key: loreTemplates
+    value:
+      - '&7Activate damage reduction shield when taking a big hit'
+      - '&7Triggers on hits dealing 20%+ of max health'
+      - '&7Shield Reduction: $shieldReduction%'
+      - '&7Shield Duration: $shieldDuration'
+      - '&7Cooldown: $cooldown'
+  - files: [armor_second_wind.yml]
+    key: description
+    value:
+      - '&7Heal when health drops'
+      - '&7below 25%. 60s cooldown.'
+  - files: [axes_momentum.yml]
+    key: description
+    value:
+      - '&7Consecutive hits increase'
+      - '&7damage. Stacks up to 5 times.'
+  - files: [axes_timber.yml]
+    key: description
+    value:
+      - '&7Bonus damage and hits'
+      - '&7disable enemy shields.'
+  - files: [axes_timber.yml]
+    key: loreTemplates
+    value:
+      - '&7Damage Bonus: &f+$damageBonus%'
+      - '&7Shield Disable: &f+$shieldDisable%'
+  - files: [bows_barrage.yml]
+    key: loreTemplates
+    value:
+      - '&7Bonus per Stack: &f$bonusPerStack%'
+      - '&7Max Stacks: &f$maxStacks'
+      - '&7Stack Decay: &f3 seconds'
+  - files: [bows_dead_eye.yml]
+    key: description
+    value:
+      - '&7Critical hits deal massive'
+      - '&7bonus damage. 45s cooldown.'
+  - files: [bows_overdraw.yml]
+    key: loreTemplates
+    value:
+      - '&7Base Bonus: &f$baseBonus%'
+      - '&7Max Overdraw: &f3x bonus'
+      - '&7Requires full draw'
+  - files: [crossbows_arrow_rain.yml]
+    key: description
+    value:
+      - '&7Rain arrows on your target.'
+      - '&730s cooldown.'
+  - files: [hoes_soul_siphon.yml]
+    key: loreTemplates
+    value:
+      - '&7Bonus per Stack: &f+$bonusPerStack%'
+      - '&7Max Stacks: &f$maxStacks'
+      - '&7Max Bonus: &f+$maxBonus%'
+      - '&7Stacks decay after 30s'
+  - files: [hoes_spectral_scythe.yml]
+    key: description
+    value:
+      - '&7Launch a spectral scythe'
+      - '&7projectile. 25s CD.'
+  - files: [maces_avatar_of_judgment.yml]
+    key: description
+    value:
+      - '&7Become an avatar of divine wrath.'
+      - '&7Massive damage boost for 10s. 90s CD.'
+  - files: [maces_consecration.yml]
+    key: description
+    value:
+      - '&7Create holy ground that'
+      - '&7damages enemies within. 25s CD.'
+  - files: [maces_divine_shield.yml]
+    key: description
+    value:
+      - '&7When taking fatal damage,'
+      - '&7become invulnerable briefly. 120s CD.'
+  - files: [maces_hammer_of_wrath.yml]
+    key: description
+    value:
+      - '&7Deal massive damage to'
+      - '&7enemies below 30% health. 30s CD.'
+  - files: [maces_righteous_fury.yml]
+    key: loreTemplates
+    value:
+      - '&7Max Stacks: &f$maxStacks'
+      - '&7Damage/Stack: &f+$damagePerStack%'
+      - '&7Decay: &f5 seconds'
+  - files: [maces_shatter.yml]
+    key: description
+    value:
+      - '&7Slam the ground, damaging'
+      - '&7and slowing nearby enemies. 15s CD.'
+  - files: [spears_impaler.yml]
+    key: description
+    value:
+      - '&7Pin an enemy in place,'
+      - '&7dealing massive damage. 45s CD.'
+  - files: [spears_vanguard.yml]
+    key: description
+    value:
+      - '&7Charge forward, damaging'
+      - '&7enemies in your path. 20s CD.'
+  - files: [spears_vortex_thrust.yml]
+    key: description
+    value:
+      - '&7Pull nearby enemies toward'
+      - '&7your target. 18s CD.'
+  - files: [tridents_leviathan_wrath.yml]
+    key: description
+    value:
+      - '&7Unleash devastating AOE attack'
+      - '&7with lightning. 60s CD.'
+  - files: [tridents_returning_haste.yml]
+    key: loreTemplates
+    value:
+      - '&7Max Stacks: &f$maxStacks'
+      - '&7Per Stack: &f+$bonusPerStack%'
+      - '&7Max Bonus: &f+$maxBonus%'
+      - '&7Decay: &f5 seconds'
+  - files: [tridents_tidal_surge.yml]
+    key: description
+    value:
+      - '&7Create a wave that knocks'
+      - '&7back nearby enemies. 20s CD.'
 
 # Weapon menus from before Dali's menu art keep slots outside its frames. The
 # current layout moves wands from 25 to 24, so only unedited menus match.
