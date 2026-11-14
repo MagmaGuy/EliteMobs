@@ -4,7 +4,7 @@ import com.magmaguy.elitemobs.mobconstructor.custombosses.CustomBossEntity;
 import com.magmaguy.magmacore.scripting.tables.LuaLivingEntityTable;
 import com.magmaguy.magmacore.scripting.tables.LuaTableSupport;
 import com.magmaguy.magmacore.scripting.tables.LuaWorldTable;
-import com.magmaguy.shaded.luaj.vm2.LuaValue;
+import com.magmaguy.magmacore.shaded.luaj.vm2.LuaValue;
 
 /** Exposes the existing EM custom-boss spawn owner to ordinary shared Lua contexts. */
 public final class LuaWorldEnricher {
@@ -32,7 +32,7 @@ public final class LuaWorldEnricher {
                     npc.remove(com.magmaguy.elitemobs.api.internal.RemovalReason.OTHER);
                     return LuaValue.NIL;
                 }
-                var handle = new com.magmaguy.shaded.luaj.vm2.LuaTable();
+                var handle = new com.magmaguy.magmacore.shaded.luaj.vm2.LuaTable();
                 handle.set("remove", LuaTableSupport.tableMethod(handle, ignored -> {
                     npc.remove(com.magmaguy.elitemobs.api.internal.RemovalReason.OTHER);
                     return LuaValue.NIL;

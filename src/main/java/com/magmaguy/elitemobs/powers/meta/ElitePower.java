@@ -12,7 +12,7 @@ import com.magmaguy.magmacore.util.Logger;
 import lombok.Getter;
 import lombok.Setter;
 import org.bukkit.entity.LivingEntity;
-import com.magmaguy.shaded.reflections.Reflections;
+import com.magmaguy.magmacore.shaded.reflections.Reflections;
 
 import java.util.HashMap;
 import java.util.HashSet;

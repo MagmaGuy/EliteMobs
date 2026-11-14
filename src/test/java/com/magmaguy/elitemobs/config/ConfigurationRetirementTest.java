@@ -160,7 +160,7 @@ class ConfigurationRetirementTest {
         }
         int powers = 0;
         for (Class<? extends com.magmaguy.elitemobs.config.luapowers.LuaPowersConfigFields> type :
-                new com.magmaguy.shaded.reflections.Reflections("com.magmaguy.elitemobs.config.luapowers.premade")
+                new com.magmaguy.magmacore.shaded.reflections.Reflections("com.magmaguy.elitemobs.config.luapowers.premade")
                         .getSubTypesOf(com.magmaguy.elitemobs.config.luapowers.LuaPowersConfigFields.class)) {
             if (java.lang.reflect.Modifier.isAbstract(type.getModifiers())) continue;
             var premade = type.getDeclaredConstructor().newInstance();

@@ -2,12 +2,12 @@ package com.magmaguy.elitemobs.powers.lua;
 
 import com.magmaguy.elitemobs.config.translations.TranslationsConfig;
 import com.magmaguy.magmacore.util.Logger;
-import com.magmaguy.shaded.luaj.vm2.LuaValue;
-import com.magmaguy.shaded.luaj.vm2.ast.*;
-import com.magmaguy.shaded.luaj.vm2.parser.LuaParser;
-import com.magmaguy.shaded.luaj.vm2.parser.LuaParserConstants;
-import com.magmaguy.shaded.luaj.vm2.parser.ParseException;
-import com.magmaguy.shaded.luaj.vm2.parser.TokenMgrError;
+import com.magmaguy.magmacore.shaded.luaj.vm2.LuaValue;
+import com.magmaguy.magmacore.shaded.luaj.vm2.ast.*;
+import com.magmaguy.magmacore.shaded.luaj.vm2.parser.LuaParser;
+import com.magmaguy.magmacore.shaded.luaj.vm2.parser.LuaParserConstants;
+import com.magmaguy.magmacore.shaded.luaj.vm2.parser.ParseException;
+import com.magmaguy.magmacore.shaded.luaj.vm2.parser.TokenMgrError;
 
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;

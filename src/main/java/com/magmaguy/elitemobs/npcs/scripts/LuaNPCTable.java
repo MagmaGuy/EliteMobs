@@ -6,8 +6,8 @@ import com.magmaguy.elitemobs.pathfinding.patrol.PatrolService;
 import com.magmaguy.magmacore.scripting.ScriptInstance;
 import com.magmaguy.magmacore.scripting.tables.LuaLivingEntityTable;
 import com.magmaguy.magmacore.scripting.tables.LuaTableSupport;
-import com.magmaguy.shaded.luaj.vm2.LuaTable;
-import com.magmaguy.shaded.luaj.vm2.LuaValue;
+import com.magmaguy.magmacore.shaded.luaj.vm2.LuaTable;
+import com.magmaguy.magmacore.shaded.luaj.vm2.LuaValue;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -134,7 +134,7 @@ final class LuaNPCTable {
         npcEntity.getVillager().teleport(location);
     }
 
-    private static Vector offset(com.magmaguy.shaded.luaj.vm2.Varargs args) {
+    private static Vector offset(com.magmaguy.magmacore.shaded.luaj.vm2.Varargs args) {
         return new Vector(args.checkdouble(1), args.checkdouble(2), args.checkdouble(3));
     }
 

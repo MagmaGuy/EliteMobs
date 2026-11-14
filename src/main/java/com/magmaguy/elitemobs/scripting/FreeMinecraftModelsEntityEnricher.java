@@ -6,8 +6,8 @@ import com.magmaguy.freeminecraftmodels.customentity.PropEntity;
 import com.magmaguy.magmacore.scripting.tables.LuaTableSupport;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
-import com.magmaguy.shaded.luaj.vm2.LuaTable;
-import com.magmaguy.shaded.luaj.vm2.LuaValue;
+import com.magmaguy.magmacore.shaded.luaj.vm2.LuaTable;
+import com.magmaguy.magmacore.shaded.luaj.vm2.LuaValue;
 
 import java.util.Map;
 

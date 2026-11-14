@@ -47,10 +47,10 @@ import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.util.Vector;
-import com.magmaguy.shaded.luaj.vm2.LuaTable;
-import com.magmaguy.shaded.luaj.vm2.LuaValue;
-import com.magmaguy.shaded.luaj.vm2.Varargs;
-import com.magmaguy.shaded.luaj.vm2.lib.VarArgFunction;
+import com.magmaguy.magmacore.shaded.luaj.vm2.LuaTable;
+import com.magmaguy.magmacore.shaded.luaj.vm2.LuaValue;
+import com.magmaguy.magmacore.shaded.luaj.vm2.Varargs;
+import com.magmaguy.magmacore.shaded.luaj.vm2.lib.VarArgFunction;
 
 import java.util.Objects;
 import java.util.IdentityHashMap;

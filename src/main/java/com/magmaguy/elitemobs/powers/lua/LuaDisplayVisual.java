@@ -2,10 +2,10 @@ package com.magmaguy.elitemobs.powers.lua;
 
 import com.magmaguy.easyminecraftgoals.thirdparty.BedrockChecker;
 import com.magmaguy.elitemobs.MetadataHandler;
-import com.magmaguy.shaded.luaj.vm2.LuaTable;
-import com.magmaguy.shaded.luaj.vm2.LuaValue;
-import com.magmaguy.shaded.luaj.vm2.Varargs;
-import com.magmaguy.shaded.luaj.vm2.lib.VarArgFunction;
+import com.magmaguy.magmacore.shaded.luaj.vm2.LuaTable;
+import com.magmaguy.magmacore.shaded.luaj.vm2.LuaValue;
+import com.magmaguy.magmacore.shaded.luaj.vm2.Varargs;
+import com.magmaguy.magmacore.shaded.luaj.vm2.lib.VarArgFunction;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;

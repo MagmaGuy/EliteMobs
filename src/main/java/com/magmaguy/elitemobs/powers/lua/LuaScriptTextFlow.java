@@ -1,8 +1,8 @@
 package com.magmaguy.elitemobs.powers.lua;
 
-import com.magmaguy.shaded.luaj.vm2.Lua;
-import com.magmaguy.shaded.luaj.vm2.LuaString;
-import com.magmaguy.shaded.luaj.vm2.ast.*;
+import com.magmaguy.magmacore.shaded.luaj.vm2.Lua;
+import com.magmaguy.magmacore.shaded.luaj.vm2.LuaString;
+import com.magmaguy.magmacore.shaded.luaj.vm2.ast.*;
 
 import java.util.*;
 import java.util.function.Consumer;

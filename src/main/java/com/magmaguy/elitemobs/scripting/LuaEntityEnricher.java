@@ -7,8 +7,8 @@ import com.magmaguy.magmacore.scripting.tables.LuaEntityTable;
 import com.magmaguy.magmacore.scripting.tables.LuaTableSupport;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Entity;
-import com.magmaguy.shaded.luaj.vm2.LuaTable;
-import com.magmaguy.shaded.luaj.vm2.LuaValue;
+import com.magmaguy.magmacore.shaded.luaj.vm2.LuaTable;
+import com.magmaguy.magmacore.shaded.luaj.vm2.LuaValue;
 
 /**
  * Installed on EliteMobs enable to contribute elite/boss-specific fields to every

@@ -6,7 +6,7 @@ import com.magmaguy.elitemobs.powers.lua.LuaPowerManager;
 import com.magmaguy.magmacore.util.Logger;
 import com.magmaguy.magmacore.config.ContentFileSelector;
 import lombok.Getter;
-import com.magmaguy.shaded.reflections.Reflections;
+import com.magmaguy.magmacore.shaded.reflections.Reflections;
 
 import java.io.File;
 import java.io.IOException;
