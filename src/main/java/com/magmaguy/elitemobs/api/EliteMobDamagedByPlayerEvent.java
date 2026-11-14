@@ -573,11 +573,6 @@ public class EliteMobDamagedByPlayerEvent extends EliteDamageEvent {
             }
             case STACKING -> {
                 if (skill instanceof StackingSkill stackingSkill) {
-                    // Special handling for target-tracking stacking skills
-                    if (skill instanceof RangersFocusSkill rf && getEliteMobEntity() != null
-                            && getEliteMobEntity().getLivingEntity() != null) {
-                        rf.setTargetedEnemy(player, getEliteMobEntity().getLivingEntity().getUniqueId());
-                    }
                     // Skills that only stack on particular attack shapes veto the stack themselves
                     if (!stackingSkill.stacksOnHit(this)) break;
                     if (stackingSkill.banksStacksExternally()) {
@@ -618,12 +613,6 @@ public class EliteMobDamagedByPlayerEvent extends EliteDamageEvent {
             }
             case PASSIVE -> {
                 // Passive side-effect skills (knockback, stun, speed, haste, etc.)
-                if (skill instanceof HeavyBoltsSkill hb && getEliteMobEntity() != null
-                        && getEliteMobEntity().getLivingEntity() != null) {
-                    hb.applyKnockback(player, getEliteMobEntity().getLivingEntity());
-                    skill.incrementProcCount(player);
-                    SkillBonus.sendSkillActionBar(player, skill);
-                }
                 if (skill instanceof StunningForceSkill sf) {
                     sf.onHit(player, this);
                     skill.incrementProcCount(player);
