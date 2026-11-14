@@ -10,8 +10,6 @@ public abstract class LuaPowersConfigFields {
     @Getter
     private final String filename;
     @Getter
-    private final String legacyFilename;
-    @Getter
     private final String effect;
     @Getter
     private final PowersConfigFields.PowerType powerType;
@@ -20,7 +18,6 @@ public abstract class LuaPowersConfigFields {
                                     String effect,
                                     PowersConfigFields.PowerType powerType) {
         this.filename = baseFileName + ".lua";
-        this.legacyFilename = baseFileName + ".yml";
         this.effect = effect;
         this.powerType = powerType;
     }

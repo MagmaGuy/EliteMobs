@@ -59,57 +59,10 @@ public class PowersConfigFields extends CustomConfigFields {
         this.powerType = powerType;
     }
 
-    /**
-     * Constructor for script-based powers
-     *
-     * @param fileName   Filename of the power
-     * @param isEnabled  If the power is enabled
-     * @param material   Material of the power
-     * @param rawScripts Script of the power
-     */
-    public PowersConfigFields(String fileName,
-                              boolean isEnabled,
-                              String material,
-                              Map<String, Object> rawScripts,
-                              PowerType powerType) {
-        super(fileName, isEnabled);
-        this.effect = material;
-        this.rawScripts = rawScripts;
-        this.powerType = powerType;
-    }
-
-    public PowersConfigFields(String fileName,
-                              boolean isEnabled,
-                              String material,
-                              int powerCooldown,
-                              int globalCooldown,
-                              Class<? extends ElitePower> elitePowerClass,
-                              PowerType powerType) {
-        super(fileName, isEnabled);
-        this.effect = material;
-        this.powerCooldown = powerCooldown;
-        this.globalCooldown = globalCooldown;
-        this.elitePowerClass = elitePowerClass;
-        this.powerType = powerType;
-    }
-
 
     public PowersConfigFields(String fileName,
                               boolean isEnabled) {
         super(fileName, isEnabled);
-    }
-
-    protected static Map<String, Object> addScriptEntry(String scriptName,
-                                                        List<String> events,
-                                                        List<String> conditions,
-                                                        List<Map<String, Object>> actions,
-                                                        Map<String, Object> cooldowns) {
-        Map<String, Object> defaults = new HashMap<>();
-        defaults.put("eliteScript" + "." + scriptName + "." + "Events", events);
-        defaults.put("eliteScript" + "." + scriptName + "." + "Conditions", conditions);
-        defaults.put("eliteScript" + "." + scriptName + "." + "Actions", actions);
-        defaults.put("eliteScript" + "." + scriptName + "." + "Cooldowns", cooldowns);
-        return defaults;
     }
 
     public void setEffect(String configured) {

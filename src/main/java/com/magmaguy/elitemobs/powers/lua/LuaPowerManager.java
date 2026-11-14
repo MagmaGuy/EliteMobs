@@ -16,8 +16,6 @@ import java.util.*;
 
 public final class LuaPowerManager {
 
-    private static final Map<String, ScriptDefinition> definitions = new LinkedHashMap<>();
-
     private LuaPowerManager() {
     }
 
@@ -41,10 +39,6 @@ public final class LuaPowerManager {
         for (File file : ContentFileSelector.select(candidates, LuaPowersConfig::filenameKey))
             discoverFile(file, discoveredPowers, metadata, premades);
         return discoveredPowers;
-    }
-
-    public static void shutdown() {
-        definitions.clear();
     }
 
     private static void collectSources(File directory, List<File> candidates,
@@ -168,25 +162,20 @@ public final class LuaPowerManager {
                 sourceFile,
                 source,
                 new EliteMobsScriptProvider(sourceFile.getParentFile().toPath()));
-        definitions.put(registryKey, definition);
         return new Registration(
-                registryKey,
                 definition,
                 new LuaPowerConfigFields(registryKey, sourceFile, definition, effect, powerType));
     }
 
     /** Opaque EliteMobs-owned handle for one exact canonical Lua definition. */
     public static final class Registration implements AutoCloseable {
-        private final String registryKey;
         private final ScriptDefinition definition;
         private final LuaPowerConfigFields configFields;
         private boolean closed;
 
         private Registration(
-                String registryKey,
                 ScriptDefinition definition,
                 LuaPowerConfigFields configFields) {
-            this.registryKey = registryKey;
             this.definition = definition;
             this.configFields = configFields;
         }
@@ -213,7 +202,6 @@ public final class LuaPowerManager {
         public void close() {
             if (closed) return;
             closed = true;
-            definitions.remove(registryKey, definition);
         }
     }
 }

@@ -140,7 +140,6 @@ public class CustomBossesConfigFields extends CustomConfigFields {
     @Getter
     @Setter
     private String customModel = null;
-    private boolean customModelExists = false;
     /**
      * Announcement priority:
      * 0 - no messages
@@ -566,7 +565,7 @@ public class CustomBossesConfigFields extends CustomConfigFields {
 
     public boolean isCustomModelExists() {
         if (CustomModel.customModelsEnabled() && CustomModel.modelExists(customModel))
-            return customModelExists = true;
+            return true;
         return false;
     }
 

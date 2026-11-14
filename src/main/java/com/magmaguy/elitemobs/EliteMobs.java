@@ -77,7 +77,6 @@ import com.magmaguy.elitemobs.peacebanner.PeaceBannerManager;
 import com.magmaguy.elitemobs.playerdata.ElitePlayerInventory;
 import com.magmaguy.elitemobs.playerdata.database.PlayerData;
 import com.magmaguy.elitemobs.playerdata.statusscreen.*;
-import com.magmaguy.elitemobs.powers.lua.LuaPowerManager;
 import com.magmaguy.elitemobs.powers.meta.CombatEnterScanPower;
 import com.magmaguy.elitemobs.powers.meta.ElitePower;
 import com.magmaguy.elitemobs.powers.scripts.ScriptAction;
@@ -182,7 +181,6 @@ public class EliteMobs extends JavaPlugin {
         new PartyConfig();
         new WormholesConfig();
         new ArenasConfig();
-        //ModelsConfig.initializeConfig();
         new DungeonsConfig();
         new AdvancedCombatSystemConfig();
         new CommandMessagesConfig();
@@ -818,7 +816,6 @@ public class EliteMobs extends JavaPlugin {
         shutdownStep(DynamicQuest::shutdown);
         shutdownStep(DungeonInstance::shutdown);
         shutdownStep(ArenaInstance::shutdown);
-        shutdownStep(LuaPowerManager::shutdown);
         shutdownStep(NPCScriptManager::shutdown);
         // Final pass memory leak fixes
         shutdownStep(ElitePower::shutdown);
