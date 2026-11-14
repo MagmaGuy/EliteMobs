@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.playerdata.statusscreen;
 
+import com.magmaguy.elitemobs.menus.EliteMenu;
 import com.magmaguy.elitemobs.config.SkillsConfig;
 import com.magmaguy.elitemobs.config.menus.premade.PlayerStatusMenuConfig;
 import com.magmaguy.elitemobs.config.menus.premade.SkillBonusMenuConfig;
@@ -203,6 +204,7 @@ public class SkillsPage {
         private static final Map<Inventory, Map<Integer, SkillType>> pageInventories = new HashMap<>();
 
         public static void shutdown() {
+            EliteMenu.closeViewers(pageInventories.keySet());
             pageInventories.clear();
         }
 

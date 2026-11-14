@@ -39,6 +39,7 @@ public class ArenaMenu {
         private static final Map<Inventory, MenuContainer> menus = new HashMap<>();
 
         public static void shutdown() {
+            EliteMenu.closeViewers(menus.keySet());
             menus.clear();
         }
 

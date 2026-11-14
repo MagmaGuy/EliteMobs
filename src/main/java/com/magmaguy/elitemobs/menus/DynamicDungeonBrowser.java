@@ -32,6 +32,7 @@ public class DynamicDungeonBrowser extends EliteMenu {
     private static final int BACK_SLOT = 17;
 
     public static void shutdown() {
+        EliteMenu.closeViewers(inventories.keySet());
         inventories.clear();
     }
 

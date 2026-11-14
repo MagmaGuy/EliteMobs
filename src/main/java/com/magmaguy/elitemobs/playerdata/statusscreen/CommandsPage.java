@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.playerdata.statusscreen;
 
+import com.magmaguy.elitemobs.menus.EliteMenu;
 import com.magmaguy.elitemobs.config.menus.premade.PlayerStatusMenuConfig;
 import net.md_5.bungee.api.chat.ClickEvent;
 import net.md_5.bungee.api.chat.TextComponent;
@@ -63,6 +64,7 @@ public class CommandsPage {
         private static final Set<Inventory> pageInventories = new HashSet<>();
 
         public static void shutdown() {
+            EliteMenu.closeViewers(pageInventories);
             pageInventories.clear();
         }
 

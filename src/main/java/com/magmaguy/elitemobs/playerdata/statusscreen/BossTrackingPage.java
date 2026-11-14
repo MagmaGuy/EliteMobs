@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.playerdata.statusscreen;
 
+import com.magmaguy.elitemobs.menus.EliteMenu;
 import com.magmaguy.elitemobs.config.DefaultConfig;
 import com.magmaguy.elitemobs.config.MobCombatSettingsConfig;
 import com.magmaguy.elitemobs.config.menus.premade.PlayerStatusMenuConfig;
@@ -109,6 +110,7 @@ public class BossTrackingPage {
         private static final Map<Inventory, Map<Integer, CustomBossEntity>> pageInventories = new HashMap<>();
 
         public static void shutdown() {
+            EliteMenu.closeViewers(pageInventories.keySet());
             pageInventories.clear();
         }
 

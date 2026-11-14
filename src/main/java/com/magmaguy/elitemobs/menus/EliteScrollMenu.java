@@ -7,6 +7,7 @@ import com.magmaguy.elitemobs.items.EliteScroll;
 import com.magmaguy.magmacore.util.ChatColorConverter;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
+import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -56,6 +57,16 @@ public class EliteScrollMenu extends EliteMenu {
         private static final Set<Inventory> menus = new HashSet<>();
 
         public static void shutdown() {
+            // onClose is already unregistered here, so hand the inputs back the way it would, then close.
+            for (Inventory inventory : List.copyOf(menus)) {
+                menus.remove(inventory);
+                for (HumanEntity viewer : List.copyOf(inventory.getViewers())) {
+                    if (viewer.getOpenInventory().getTopInventory() != inventory) continue;
+                    EliteMenu.cancel(viewer, inventory, viewer.getInventory(),
+                            new ArrayList<>(List.of(EliteScrollMenuConfig.getEliteScrollItemSlot(), EliteScrollMenuConfig.getNonEliteItemSlot())));
+                    viewer.closeInventory();
+                }
+            }
             menus.clear();
         }
 

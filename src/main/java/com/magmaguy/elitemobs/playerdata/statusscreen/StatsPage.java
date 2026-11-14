@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.playerdata.statusscreen;
 
+import com.magmaguy.elitemobs.menus.EliteMenu;
 import com.magmaguy.elitemobs.config.menus.premade.PlayerStatusMenuConfig;
 import com.magmaguy.elitemobs.economy.EconomyHandler;
 import com.magmaguy.elitemobs.playerdata.database.PlayerData;
@@ -153,6 +154,7 @@ public class StatsPage {
         private static final Set<Inventory> pageInventories = new HashSet<>();
 
         public static void shutdown() {
+            EliteMenu.closeViewers(pageInventories);
             pageInventories.clear();
         }
 

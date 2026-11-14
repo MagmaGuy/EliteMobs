@@ -45,6 +45,7 @@ public class ProceduralShopMenu {
 
     public static void shutdown() {
         cooldownPlayers.clear();
+        EliteMenu.closeViewers(ProceduralShopMenuEvents.menus);
         ProceduralShopMenuEvents.menus.clear();
     }
 

@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.playerdata.statusscreen;
 
+import com.magmaguy.elitemobs.menus.EliteMenu;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryCloseEvent;
@@ -21,6 +22,7 @@ public final class StatusInventorySafety implements Listener {
     }
 
     public static void shutdown() {
+        EliteMenu.closeViewers(protectedInventories);
         protectedInventories.clear();
     }
 

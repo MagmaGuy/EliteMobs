@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.playerdata.statusscreen;
 
+import com.magmaguy.elitemobs.menus.EliteMenu;
 import com.magmaguy.elitemobs.commands.guild.AdventurersGuildCommand;
 import com.magmaguy.elitemobs.config.AdvancedCombatSystemConfig;
 import com.magmaguy.elitemobs.config.SkillsConfig;
@@ -154,6 +155,7 @@ public class CoverPage {
         private static final Map<Inventory, Integer> classesSlots = new HashMap<>();
 
         public static void shutdown() {
+            EliteMenu.closeViewers(pageInventories);
             pageInventories.clear();
             classesSlots.clear();
         }

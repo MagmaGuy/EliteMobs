@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.advancedcombat.menu;
 
+import com.magmaguy.elitemobs.menus.EliteMenu;
 import com.magmaguy.magmacore.util.ChatColorConverter;
 import com.magmaguy.magmacore.util.ItemStackGenerator;
 import org.bukkit.Bukkit;
@@ -174,6 +175,7 @@ final class ClassMenuInventoryAdapter implements ClassMenuRenderer, Listener {
     }
 
     void shutdown() {
+        EliteMenu.closeViewers(sessions.keySet());
         sessions.clear();
     }
 

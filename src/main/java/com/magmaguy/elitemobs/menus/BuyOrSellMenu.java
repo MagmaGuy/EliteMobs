@@ -51,6 +51,7 @@ public class BuyOrSellMenu {
         private static final Map<Inventory, Runnable> menus = new HashMap<>();
 
         public static void shutdown() {
+            EliteMenu.closeViewers(menus.keySet());
             menus.clear();
         }
 

@@ -39,6 +39,7 @@ public class CustomShopMenu {
 
     public static void shutdown() {
         cooldownPlayers.clear();
+        EliteMenu.closeViewers(CustomShopMenu.CustomShopMenuEvents.menus);
         CustomShopMenu.CustomShopMenuEvents.menus.clear();
     }
 

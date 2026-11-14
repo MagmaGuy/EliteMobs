@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.playerdata.statusscreen;
 
+import com.magmaguy.elitemobs.menus.EliteMenu;
 import com.magmaguy.elitemobs.commands.DungeonCommands;
 import com.magmaguy.elitemobs.config.menus.premade.PlayerStatusMenuConfig;
 import com.magmaguy.elitemobs.dungeons.CombatContent;
@@ -172,6 +173,7 @@ public class TeleportsPage {
         private static final Map<Inventory, TeleportMenuState> pageInventories = new HashMap<>();
 
         public static void shutdown() {
+            EliteMenu.closeViewers(pageInventories.keySet());
             pageInventories.clear();
         }
 

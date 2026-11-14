@@ -40,6 +40,17 @@ public class EliteMenu {
         inventories.add(inventory);
     }
 
+    /**
+     * Closes every viewer that still has one of these menus as its top inventory. Shutdowns call this before they
+     * clear a registry: once the registry forgets an inventory its click guard stops cancelling clicks, and the
+     * displayed items could be taken out of a menu left open across a reload.
+     */
+    public static void closeViewers(Collection<Inventory> inventories) {
+        for (Inventory inventory : List.copyOf(inventories))
+            for (HumanEntity viewer : List.copyOf(inventory.getViewers()))
+                if (viewer.getOpenInventory().getTopInventory() == inventory) viewer.closeInventory();
+    }
+
     public static boolean isEliteMenu(InventoryClickEvent event, Set<Inventory> inventories) {
         return inventories.contains(event.getInventory());
     }
