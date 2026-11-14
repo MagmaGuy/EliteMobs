@@ -38,6 +38,9 @@ public class RegionalBossEntity extends CustomBossEntity {
     private static final ArrayListMultimap<CustomBossesConfigFields, RegionalBossEntity> regionalBossesFromConfigFields = ArrayListMultimap.create();
     // Saved spawn points in worlds that are not loaded. They become holders when their world loads.
     private static final PendingRegionalSpawns pendingSpawns = new PendingRegionalSpawns();
+    // Boss files that lost a holder to permanentlyRemove. The holder leaves the registry, so these keep the file in
+    // the save loop even when no holder of it remains, and the removed point is written out of spawnLocations.
+    private static final Set<CustomBossesConfigFields> ownersWithRemovedHolders = new LinkedHashSet<>();
     @Getter
     private final double leashRadius;
     //Format: worldName,x,y,z,pitch,yaw:unixTimeForRespawn
@@ -165,6 +168,12 @@ public class RegionalBossEntity extends CustomBossEntity {
     public static void regionalBossesShutdown() {
         regionalBossesFromConfigFields.clear();
         pendingSpawns.clear();
+        ownersWithRemovedHolders.clear();
+    }
+
+    /** Whether a holder of this boss file was permanently removed this session, so its file must be saved from the registry. */
+    public static boolean hasRemovedHolders(CustomBossesConfigFields customBossesConfigFields) {
+        return ownersWithRemovedHolders.contains(customBossesConfigFields);
     }
 
     public static List<RegionalBossEntity> getRegionalBossEntities(CustomBossesConfigFields customBossesConfigFields) {
@@ -196,6 +205,7 @@ public class RegionalBossEntity extends CustomBossEntity {
     private static void save(boolean flush) {
         Set<CustomBossesConfigFields> owners = new LinkedHashSet<>(regionalBossesFromConfigFields.keySet());
         owners.addAll(pendingSpawns.owners());
+        owners.addAll(ownersWithRemovedHolders);
         for (CustomBossesConfigFields fields : owners) {
             if (!fields.isFilesOutOfSync()) continue;
             List<String> locations = getPersistedSpawnLocations(fields);
@@ -488,6 +498,15 @@ public class RegionalBossEntity extends CustomBossEntity {
         if (!isTemporary()) {
             var persistedConfig = phaseBossEntity == null ? getCustomBossesConfigFields() : phaseBossEntity.getPhase1Config();
             persistedConfig.setFilesOutOfSync(true);
+            // Drop the holder from the registry so it stops being counted, listed and retained.
+            var ownerEntries = regionalBossesFromConfigFields.entries().iterator();
+            while (ownerEntries.hasNext()) {
+                var entry = ownerEntries.next();
+                if (entry.getValue() != this) continue;
+                ownersWithRemovedHolders.add(entry.getKey());
+                ownerEntries.remove();
+            }
+            ownersWithRemovedHolders.add(persistedConfig);
         }
     }
 

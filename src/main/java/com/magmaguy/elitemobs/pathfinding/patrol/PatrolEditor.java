@@ -494,7 +494,7 @@ public final class PatrolEditor implements Listener {
                 YamlConfiguration prepared = detached(raw);
                 List<RegionalBossEntity> actors = RegionalBossEntity.getRegionalBossEntities(fields);
                 // Includes points still waiting for an unloaded world, which have no actor yet.
-                List<String> locations = actors.isEmpty()
+                List<String> locations = actors.isEmpty() && !RegionalBossEntity.hasRemovedHolders(fields)
                         ? new ArrayList<>(raw.getStringList("spawnLocations"))
                         : RegionalBossEntity.getPersistedSpawnLocations(fields);
                 prepared.set("spawnLocations", locations);
