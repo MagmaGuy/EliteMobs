@@ -12,7 +12,6 @@ import com.magmaguy.magmacore.util.HealthBarText;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.Location;
-import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 
@@ -124,9 +123,9 @@ final class EliteOverheadHealthDisplay {
     private static List<Player> viewers(Location base, LivingEntity vehicle, CustomModel model) {
         Set<UUID> modelViewers = vehicle != null && model != null ? model.getModelViewers() : null;
         List<Player> viewers = new ArrayList<>();
-        for (Entity entity : base.getWorld().getNearbyEntities(base, VIEW_DISTANCE, VIEW_DISTANCE, VIEW_DISTANCE,
-                entity -> entity instanceof Player)) {
-            Player player = (Player) entity;
+        // Every player within the sphere also lies in the box an entity scan would search, so walking the world's
+        // players picks the same viewers without visiting every other entity nearby.
+        for (Player player : base.getWorld().getPlayers()) {
             if (player.getLocation().distanceSquared(base) > VIEW_DISTANCE * VIEW_DISTANCE) continue;
             // A Java rider on a body the client does not track would be left where it spawned.
             if (modelViewers != null && !BedrockChecker.isBedrock(player)

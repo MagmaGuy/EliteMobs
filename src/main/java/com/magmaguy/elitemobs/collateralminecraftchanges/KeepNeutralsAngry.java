@@ -6,6 +6,7 @@ import com.magmaguy.elitemobs.mobconstructor.custombosses.CustomBossEntity;
 import com.magmaguy.magmacore.util.AttributeManager;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.Location;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Mob;
 import org.bukkit.entity.Player;
@@ -62,14 +63,21 @@ public class KeepNeutralsAngry {
                         ((Mob) eliteEntity.getLivingEntity()).getTarget() != null)
                     return;
 
-                for (Player player : Bukkit.getOnlinePlayers())
-                    if (!player.getGameMode().equals(GameMode.SPECTATOR) && !player.getGameMode().equals(GameMode.CREATIVE) &&
-                            Objects.equals(player.getLocation().getWorld(), eliteEntity.getLocation().getWorld()) &&
-                            player.getLocation().distanceSquared(eliteEntity.getLocation()) <
-                                    Math.pow(AttributeManager.getAttributeBaseValue(eliteEntity.getLivingEntity(), "generic_follow_range"), 2)) {
+                //The elite's location and follow range do not change during this loop, so each is read at most once
+                Location eliteLocation = null;
+                double followRangeSquared = Double.NaN;
+                for (Player player : Bukkit.getOnlinePlayers()) {
+                    if (player.getGameMode().equals(GameMode.SPECTATOR) || player.getGameMode().equals(GameMode.CREATIVE))
+                        continue;
+                    if (eliteLocation == null) eliteLocation = eliteEntity.getLocation();
+                    if (!Objects.equals(player.getLocation().getWorld(), eliteLocation.getWorld())) continue;
+                    if (Double.isNaN(followRangeSquared))
+                        followRangeSquared = Math.pow(AttributeManager.getAttributeBaseValue(eliteEntity.getLivingEntity(), "generic_follow_range"), 2);
+                    if (player.getLocation().distanceSquared(eliteLocation) < followRangeSquared) {
                         ((Mob) eliteEntity.getLivingEntity()).setTarget(player);
                         return;
                     }
+                }
 
                 ((Mob) eliteEntity.getLivingEntity()).setTarget(null);
 

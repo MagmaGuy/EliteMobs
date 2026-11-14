@@ -6,7 +6,6 @@ import org.bukkit.entity.Player;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 
 /**
  * Configuration for the skill leveling system.
@@ -69,10 +68,13 @@ public class SkillsConfig extends ConfigurationFile {
         if (excludedWorlds == null || excludedWorlds.isEmpty()) return false;
         if (worldName == null || worldName.isBlank()) return false;
         String normalizedWorldName = worldName.trim();
-        return excludedWorlds.stream()
-                .filter(Objects::nonNull)
-                .map(String::trim)
-                .anyMatch(excludedWorld -> !excludedWorld.isEmpty() && excludedWorld.equalsIgnoreCase(normalizedWorldName));
+        //Plain loop: this runs on every player move, so it avoids building a stream each time
+        for (String excludedWorld : excludedWorlds) {
+            if (excludedWorld == null) continue;
+            String trimmed = excludedWorld.trim();
+            if (!trimmed.isEmpty() && trimmed.equalsIgnoreCase(normalizedWorldName)) return true;
+        }
+        return false;
     }
 
     @Override
