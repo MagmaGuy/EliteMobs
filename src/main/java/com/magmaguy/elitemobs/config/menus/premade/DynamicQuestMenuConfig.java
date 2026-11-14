@@ -128,7 +128,7 @@ public class DynamicQuestMenuConfig extends MenusConfigFields {
         rewardsDefaultSummaryLine = ConfigurationEngine.setString(file, fileConfiguration, "rewardsDefaultSummaryLine", "&2➤$amountx $rewardName &8($chance%)", true);
 
         ongoingColorCode = ConfigurationEngine.setString(file, fileConfiguration, "ongoingQuestColorCode", "&c", false);
-        completedColorCode = ConfigurationEngine.setString(file, fileConfiguration, "ongoingQuestColorCode", "&2", false);
+        completedColorCode = ConfigurationEngine.setString(file, fileConfiguration, "completedQuestColorCode", "&2", false);
 
     }
 }
