@@ -44,7 +44,7 @@ public final class TransportModule implements Listener, AutoCloseable {
 
     private TransportModule(Plugin plugin) throws Exception {
         this.plugin = plugin;
-        files = new TransportFiles(plugin.getDataFolder().toPath(), plugin.getLogger());
+        files = new TransportFiles(plugin.getDataFolder().toPath());
         editor = new TransportEditor(this, plugin);
         menu = new TransportMenu(this, plugin);
         pendingLanding = new NamespacedKey(plugin, "pending_flight_landing");

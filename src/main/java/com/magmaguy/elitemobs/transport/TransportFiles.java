@@ -5,7 +5,6 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.*;
-import java.util.logging.Logger;
 
 /** Loads and saves authored route definitions. */
 final class TransportFiles {
@@ -15,7 +14,7 @@ final class TransportFiles {
     private final Map<String, TransportNetwork> loadedNetworks = new TreeMap<>();
     private com.magmaguy.elitemobs.config.transport.TransportRoutesConfig configuration;
     private com.magmaguy.elitemobs.config.transport.TransportNetworksConfig networkConfiguration;
-    TransportFiles(Path data, Logger logger) throws IOException {
+    TransportFiles(Path data) throws IOException {
         routes = data.resolve("transport_routes");
         Files.createDirectories(routes);
         networks = data.resolve("transport_networks");

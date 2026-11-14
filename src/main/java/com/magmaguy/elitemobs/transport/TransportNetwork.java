@@ -121,9 +121,7 @@ public record TransportNetwork(String id, String world, String transportEntity, 
                 path.stream().map(TransportNode::location).toList());
     }
 
-    public static TransportNetwork load(String id, ConfigurationSection yaml, Consumer<String> warn) { return read(id, yaml, warn); }
-
-    static TransportNetwork read(String id, ConfigurationSection yaml, Consumer<String> warn) {
+    public static TransportNetwork load(String id, ConfigurationSection yaml, Consumer<String> warn) {
         List<TransportNode> raw = new ArrayList<>();
         ConfigurationSection section = yaml.getConfigurationSection("nodes");
         if (yaml.contains("nodes") && section == null) warn.accept("nodes must be a map of node sections");

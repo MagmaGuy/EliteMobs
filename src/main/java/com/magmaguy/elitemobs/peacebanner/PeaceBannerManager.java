@@ -144,8 +144,11 @@ public class PeaceBannerManager {
     }
 
     private static String locationKey(Location loc) {
-        return loc.getWorld().getUID() + ":" + loc.getBlockX() + ":" +
-                loc.getBlockY() + ":" + loc.getBlockZ();
+        return locationKey(loc.getWorld().getUID(), loc.getBlockX(), loc.getBlockY(), loc.getBlockZ());
+    }
+
+    private static String locationKey(UUID worldUUID, int x, int y, int z) {
+        return worldUUID + ":" + x + ":" + y + ":" + z;
     }
 
     // --- Persistence ---
@@ -182,7 +185,7 @@ public class PeaceBannerManager {
 
             BannerData data = new BannerData(worldName, worldUUID, x, y, z, chunkRadius);
 
-            String location = worldUUID + ":" + x + ":" + y + ":" + z;
+            String location = locationKey(worldUUID, x, y, z);
             addRecord(location, data);
             World world = Bukkit.getWorld(worldUUID);
             if (world != null) activate(location, data);
@@ -272,13 +275,6 @@ public class PeaceBannerManager {
      */
     public static Map<String, BannerData> getAllBannerData() {
         return Collections.unmodifiableMap(bannerDataMap);
-    }
-
-    /**
-     * Returns total banner count.
-     */
-    public static int getBannerCount() {
-        return bannerDataMap.size();
     }
 
     public static void shutdown() {

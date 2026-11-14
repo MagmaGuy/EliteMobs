@@ -8,7 +8,6 @@ import com.magmaguy.elitemobs.config.custombosses.CustomBossesConfig;
 import com.magmaguy.elitemobs.config.custombosses.CustomBossesConfigFields;
 import com.magmaguy.elitemobs.config.customtreasurechests.CustomTreasureChestConfigFields;
 import com.magmaguy.elitemobs.config.customtreasurechests.CustomTreasureChestsConfig;
-import com.magmaguy.elitemobs.dungeons.EMPackage;
 import com.magmaguy.elitemobs.instanced.MatchInstance;
 import com.magmaguy.elitemobs.instanced.dungeons.DungeonInstance;
 import com.magmaguy.elitemobs.instanced.dungeons.DynamicDungeonInstance;
@@ -22,7 +21,6 @@ import com.magmaguy.elitemobs.utils.WeightedProbability;
 import com.magmaguy.magmacore.util.Logger;
 import com.magmaguy.magmacore.util.Round;
 import lombok.Getter;
-import lombok.Setter;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -73,9 +71,6 @@ public class TreasureChest implements PersistentObject {
     private long restockTime;
     private BukkitTask restockTask;
     private PersistentObjectHandler persistentObjectHandler;
-    @Getter
-    @Setter
-    private EMPackage emPackage = null;
 
     public TreasureChest(CustomTreasureChestConfigFields customTreasureChestConfigFields, String locationString, long restockTime) {
         this.customTreasureChestConfigFields = customTreasureChestConfigFields;
@@ -83,7 +78,6 @@ public class TreasureChest implements PersistentObject {
         this.worldName = ConfigurationLocation.worldName(locationString);
         this.location = blockLocation(ConfigurationLocation.serialize(locationString));
         this.restockTime = restockTime;
-        this.emPackage = EMPackage.getContent(customTreasureChestConfigFields.getFilename());
 
         if (!customTreasureChestConfigFields.isEnabled())
             return;
@@ -110,7 +104,6 @@ public class TreasureChest implements PersistentObject {
         this.worldName = blueprint.worldName;
         this.location = blockLocation(ConfigurationLocation.serializeWithInstance(instancedWorld, locationString));
         this.restockTime = 0;
-        this.emPackage = blueprint.emPackage;
 
         if (!hasValidConfiguration() || location == null) return;
         registerPersistentHandler();
@@ -121,17 +114,6 @@ public class TreasureChest implements PersistentObject {
     public static void initializeInstancedTreasureChests(String instanceWorldName, World instancedWorld) {
         List<TreasureChest> chests = instancedTreasureChests.get(instanceWorldName);
         chests.forEach(blueprint -> new TreasureChest(blueprint, instancedWorld));
-    }
-
-    public static void clearTreasureChests() {
-        Set<TreasureChest> activeChests = Collections.newSetFromMap(new IdentityHashMap<>());
-        activeChests.addAll(treasureChestHashMap.values());
-        activeChests.forEach(treasureChest -> {
-            treasureChest.cancelRestock();
-            treasureChest.unregisterPersistentHandler();
-        });
-        treasureChestHashMap.clear();
-        itemSources.clear();
     }
 
     public static void removeInstancedTreasureChests(World world) {

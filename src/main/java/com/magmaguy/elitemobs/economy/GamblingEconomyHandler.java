@@ -84,10 +84,6 @@ public class GamblingEconomyHandler {
         }
     }
 
-    public static void saveHouseEarnings() {
-        saveHouseEarnings(saveGeneration);
-    }
-
     private static void saveHouseEarnings(long generation) {
         synchronized (houseWriteLock) {
             if (generation != saveGeneration || houseDataConfig == null) return;
@@ -174,34 +170,6 @@ public class GamblingEconomyHandler {
     }
 
     /**
-     * Gets the maximum bet a player can make based on their balance and available credit.
-     *
-     * @param uuid The player's UUID
-     * @return The maximum amount they can bet
-     */
-    public static double getMaxBet(UUID uuid) {
-        if (!GamblingConfig.isGamblingEnabled() || uuid == null) return 0;
-        double balance = EconomyHandler.checkCurrency(uuid);
-        double currentDebt = PlayerData.getGamblingDebt(uuid);
-        double availableCredit = MAX_DEBT - currentDebt;
-        double maxBet = balance + availableCredit;
-        return Double.isFinite(maxBet) ? Math.max(0, maxBet) : 0;
-    }
-
-    /**
-     * Gets the player's available credit (how much more debt they can take on).
-     *
-     * @param uuid The player's UUID
-     * @return The available credit amount
-     */
-    public static double getAvailableCredit(UUID uuid) {
-        if (!GamblingConfig.isGamblingEnabled() || uuid == null) return 0;
-        double currentDebt = PlayerData.getGamblingDebt(uuid);
-        double availableCredit = MAX_DEBT - currentDebt;
-        return Double.isFinite(availableCredit) ? Math.max(0, availableCredit) : 0;
-    }
-
-    /**
      * Places a bet for a player. This should be called BEFORE any visual animations.
      * SAFETY: This method processes the bet immediately to prevent exploit-by-disconnect.
      *
@@ -255,7 +223,7 @@ public class GamblingEconomyHandler {
      * Central resolution point for all gambling game outcomes.
      * MUST be called before any visual animation begins.
      * Idempotent — calling multiple times for the same session is safe (returns 0 on subsequent calls).
-     * All games MUST use this instead of calling {@link #awardWinnings} directly.
+     * All games MUST use this for payouts.
      *
      * @param uuid          The player's UUID
      * @param payoutAmount  Total payout (0 for loss, betAmount for push, &gt; betAmount for win)
@@ -296,15 +264,6 @@ public class GamblingEconomyHandler {
         }
     }
 
-    /** Direct callers receive a failure instead of a false successful payout. */
-    public static void awardWinnings(UUID uuid, double amount) {
-        if (uuid == null || !isPositiveAmount(amount)) return;
-        amount = Round.twoDecimalPlaces(amount);
-        if (!EconomyHandler.tryCredit(uuid, amount))
-            throw new IllegalStateException("Provider rejected gambling payout for " + uuid);
-        recordHouseLoss(amount);
-    }
-
     private static void transactionFailure(UUID uuid, String reason) {
         Logger.warn(reason + "; player=" + uuid);
         var player = org.bukkit.Bukkit.getPlayer(uuid);
@@ -340,22 +299,6 @@ public class GamblingEconomyHandler {
      */
     public static double getBalance(UUID uuid) {
         return EconomyHandler.checkCurrency(uuid);
-    }
-
-    /**
-     * Formats the player's financial status as a string for display.
-     *
-     * @param uuid The player's UUID
-     * @return A formatted string showing balance and debt
-     */
-    public static String getFinancialStatus(UUID uuid) {
-        double balance = getBalance(uuid);
-        double debt = getDebt(uuid);
-
-        if (debt > 0) {
-            return String.format("Balance: %.2f | Debt: %.2f", balance, debt);
-        }
-        return String.format("Balance: %.2f", balance);
     }
 
     /**
