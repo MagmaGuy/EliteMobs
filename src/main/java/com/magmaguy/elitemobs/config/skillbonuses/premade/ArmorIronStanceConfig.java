@@ -11,7 +11,7 @@ public class ArmorIronStanceConfig extends SkillBonusConfigFields {
     public ArmorIronStanceConfig() {
         super("armor_iron_stance.yml", true, "&7Iron Stance",
               List.of("&7Take less damage while", "&7standing still."),
-              SkillType.ARMOR, SkillBonusType.CONDITIONAL, 1, 0.30, 0.006, Material.IRON_CHESTPLATE);
+              SkillType.ARMOR, SkillBonusType.CONDITIONAL, 1, Material.IRON_CHESTPLATE);
         this.loreTemplates = List.of(
                 "&7Gain damage reduction when standing still",
                 "&7Damage Reduction: $reduction%",

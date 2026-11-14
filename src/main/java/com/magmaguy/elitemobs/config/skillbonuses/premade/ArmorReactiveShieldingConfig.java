@@ -2,6 +2,7 @@ package com.magmaguy.elitemobs.config.skillbonuses.premade;
 
 import com.magmaguy.elitemobs.config.skillbonuses.SkillBonusConfigFields;
 import com.magmaguy.elitemobs.skills.SkillType;
+import com.magmaguy.elitemobs.skills.bonuses.SkillBonusType;
 import org.bukkit.Material;
 
 import java.util.List;
@@ -10,7 +11,7 @@ public class ArmorReactiveShieldingConfig extends SkillBonusConfigFields {
     public ArmorReactiveShieldingConfig() {
         super("armor_reactive_shielding.yml", true, "&bReactive Shielding",
               List.of("&7Big hits activate a shield", "&7that reduces damage. 30s CD."),
-              SkillType.ARMOR, 4, 1.0, 0.02, 0.0, 30.0, Material.SHIELD, true);
+              SkillType.ARMOR, SkillBonusType.COOLDOWN, 4, Material.SHIELD);
         this.loreTemplates = List.of(
                 "&7Activate damage reduction shield when taking a big hit",
                 "&7Triggers on hits dealing 20%+ of max health",

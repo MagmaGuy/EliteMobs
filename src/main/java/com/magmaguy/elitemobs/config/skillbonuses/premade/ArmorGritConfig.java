@@ -11,7 +11,7 @@ public class ArmorGritConfig extends SkillBonusConfigFields {
     public ArmorGritConfig() {
         super("armor_grit.yml", true, "&8Grit",
               List.of("&7Take less damage when", "&7below 50% health."),
-              SkillType.ARMOR, SkillBonusType.CONDITIONAL, 3, 0.50, 0.01, Material.LEATHER_CHESTPLATE);
+              SkillType.ARMOR, SkillBonusType.CONDITIONAL, 3, Material.LEATHER_CHESTPLATE);
         this.loreTemplates = List.of(
                 "&7Gain increased damage reduction when below 50% health",
                 "&7Lower health = more damage reduction",

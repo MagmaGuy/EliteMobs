@@ -28,7 +28,7 @@ public class CrossbowsQuickReloadConfig extends SkillBonusConfigFields {
     public CrossbowsQuickReloadConfig() {
         super("crossbows_quick_reload.yml", true, "&eQuick Reload",
               DESCRIPTION,
-              SkillType.CROSSBOWS, SkillBonusType.PASSIVE, 1, 0.5, 0.01, Material.SUGAR);
+              SkillType.CROSSBOWS, SkillBonusType.PASSIVE, 1, Material.SUGAR);
         this.loreTemplates = LORE;
         this.formattedBonusTemplate = FORMATTED_BONUS;
     }

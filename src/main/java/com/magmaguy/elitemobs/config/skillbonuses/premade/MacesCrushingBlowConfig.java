@@ -2,6 +2,7 @@ package com.magmaguy.elitemobs.config.skillbonuses.premade;
 
 import com.magmaguy.elitemobs.config.skillbonuses.SkillBonusConfigFields;
 import com.magmaguy.elitemobs.skills.SkillType;
+import com.magmaguy.elitemobs.skills.bonuses.SkillBonusType;
 import org.bukkit.Material;
 
 import java.util.List;
@@ -25,7 +26,7 @@ public class MacesCrushingBlowConfig extends SkillBonusConfigFields {
     public MacesCrushingBlowConfig() {
         super("maces_crushing_blow.yml", true, "&eCrushing Blow",
               DESCRIPTION,
-              SkillType.MACES, 1, 0.25, 0.003, 0.12, Material.ANVIL);
+              SkillType.MACES, SkillBonusType.PROC, 1, Material.ANVIL);
         this.loreTemplates = LORE;
         this.formattedBonusTemplate = FORMATTED_BONUS;
     }

@@ -11,7 +11,7 @@ public class SpearsPhalanxConfig extends SkillBonusConfigFields {
     public SpearsPhalanxConfig() {
         super("spears_phalanx.yml", true, "&bPhalanx",
               List.of("&7Reduced damage from", "&7frontal attacks."),
-              SkillType.SPEARS, SkillBonusType.PASSIVE, 2, 0.15, 0.002, Material.SHIELD);
+              SkillType.SPEARS, SkillBonusType.PASSIVE, 2, Material.SHIELD);
         this.loreTemplates = List.of(
                 "&7Frontal Damage Reduction: &f$value%"
         );

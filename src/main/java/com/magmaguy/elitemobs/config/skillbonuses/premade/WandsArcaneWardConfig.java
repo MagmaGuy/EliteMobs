@@ -11,7 +11,7 @@ public class WandsArcaneWardConfig extends SkillBonusConfigFields {
     public WandsArcaneWardConfig() {
         super("wands_arcane_ward.yml", true, "&dArcane Ward",
               List.of("&7Take less damage from projectiles", "&7while holding a wand."),
-              SkillType.WANDS, SkillBonusType.PASSIVE, 1, 0.1, 0.001, Material.AMETHYST_SHARD);
+              SkillType.WANDS, SkillBonusType.PASSIVE, 1, Material.AMETHYST_SHARD);
         this.loreTemplates = List.of(
                 "&7Projectile damage taken: &f-$reduction%"
         );

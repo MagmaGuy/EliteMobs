@@ -11,7 +11,7 @@ public class TridentsReturningHasteConfig extends SkillBonusConfigFields {
     public TridentsReturningHasteConfig() {
         super("tridents_returning_haste.yml", true, "&aReturning Haste",
               List.of("&7Consecutive throws increase", "&7damage. Stacks up to 5x."),
-              SkillType.TRIDENTS, SkillBonusType.STACKING, 3, 0.06, 0.0012, Material.ENDER_PEARL);
+              SkillType.TRIDENTS, SkillBonusType.STACKING, 3, Material.ENDER_PEARL);
         this.loreTemplates = List.of(
                 "&7Max Stacks: &f$maxStacks",
                 "&7Per Stack: &f+$bonusPerStack%",

@@ -11,7 +11,7 @@ public class HoesSoulSiphonConfig extends SkillBonusConfigFields {
     public HoesSoulSiphonConfig() {
         super("hoes_soul_siphon.yml", true, "&dSoul Siphon",
               List.of("&7Kills grant soul stacks.", "&7Stacks increase damage."),
-              SkillType.HOES, SkillBonusType.STACKING, 2, 0.03, 0.0006, Material.SOUL_LANTERN);
+              SkillType.HOES, SkillBonusType.STACKING, 2, Material.SOUL_LANTERN);
         this.loreTemplates = List.of(
                 "&7Bonus per Stack: &f+$bonusPerStack%",
                 "&7Max Stacks: &f$maxStacks",

@@ -11,7 +11,7 @@ public class CrossbowsSteadyAimConfig extends SkillBonusConfigFields {
     public CrossbowsSteadyAimConfig() {
         super("crossbows_steady_aim.yml", true, "&aSteady Aim",
               List.of("&7Stand still for bonus damage.", "&7Damage increases over time."),
-              SkillType.CROSSBOWS, SkillBonusType.CONDITIONAL, 1, 0.25, 0.005, Material.SPYGLASS);
+              SkillType.CROSSBOWS, SkillBonusType.CONDITIONAL, 1, Material.SPYGLASS);
         this.loreTemplates = List.of(
                 "&7Base Bonus: &f$value%",
                 "&7Max Bonus: &f3x base",

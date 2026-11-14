@@ -11,7 +11,7 @@ public class StavesWildfireConfig extends SkillBonusConfigFields {
     public StavesWildfireConfig() {
         super("staves_wildfire.yml", true, "&6Wildfire",
               List.of("&7Fireballs hit harder when", "&7enemies crowd together."),
-              SkillType.STAVES, SkillBonusType.CONDITIONAL, 2, 0.1, 0.001, Material.FLINT_AND_STEEL);
+              SkillType.STAVES, SkillBonusType.CONDITIONAL, 2, Material.FLINT_AND_STEEL);
         this.loreTemplates = List.of(
                 "&7Per nearby enemy: &f+$bonusPerEnemy% damage",
                 "&7Maximum: &f+$maxBonus%",

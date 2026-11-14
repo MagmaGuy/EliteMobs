@@ -2,6 +2,7 @@ package com.magmaguy.elitemobs.config.skillbonuses.premade;
 
 import com.magmaguy.elitemobs.config.skillbonuses.SkillBonusConfigFields;
 import com.magmaguy.elitemobs.skills.SkillType;
+import com.magmaguy.elitemobs.skills.bonuses.SkillBonusType;
 import org.bukkit.Material;
 
 import java.util.List;
@@ -10,7 +11,7 @@ public class SwordsFlurryConfig extends SkillBonusConfigFields {
     public SwordsFlurryConfig() {
         super("swords_flurry.yml", true, "&eFlurry",
               List.of("&7Consecutive hits increase your", "&7attack speed. Stacks decay over time."),
-              SkillType.SWORDS, 2, 5, 0.05, 0.001, Material.BLAZE_POWDER);
+              SkillType.SWORDS, SkillBonusType.STACKING, 2, Material.BLAZE_POWDER);
         this.loreTemplates = List.of(
                 "&7Max Stacks: &f$maxStacks",
                 "&7Attack Speed per Stack: &f+$perStack%",

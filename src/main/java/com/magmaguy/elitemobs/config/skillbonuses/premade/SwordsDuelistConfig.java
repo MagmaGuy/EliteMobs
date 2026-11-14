@@ -11,7 +11,7 @@ public class SwordsDuelistConfig extends SkillBonusConfigFields {
     public SwordsDuelistConfig() {
         super("swords_duelist.yml", true, "&6Duelist",
               List.of("&7Deal bonus damage when fighting", "&7a single enemy (no others nearby)."),
-              SkillType.SWORDS, SkillBonusType.CONDITIONAL, 3, 0.25, 0.005, Material.GOLDEN_SWORD);
+              SkillType.SWORDS, SkillBonusType.CONDITIONAL, 3, Material.GOLDEN_SWORD);
         this.loreTemplates = List.of(
                 "&7Damage Bonus: &f+$value%",
                 "&7Condition: No other elites within 10 blocks",

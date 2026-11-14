@@ -28,7 +28,7 @@ public class BowsPackHunterConfig extends SkillBonusConfigFields {
     public BowsPackHunterConfig() {
         super("bows_pack_hunter.yml", true, "&6Pack Hunter",
               DESCRIPTION,
-              SkillType.BOWS, SkillBonusType.CONDITIONAL, 1, 0.10, 0.002, Material.WOLF_SPAWN_EGG);
+              SkillType.BOWS, SkillBonusType.CONDITIONAL, 1, Material.WOLF_SPAWN_EGG);
         this.loreTemplates = LORE;
         this.formattedBonusTemplate = FORMATTED_BONUS;
     }

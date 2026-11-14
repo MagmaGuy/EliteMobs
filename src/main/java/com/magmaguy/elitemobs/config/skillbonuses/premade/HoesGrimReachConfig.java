@@ -28,7 +28,7 @@ public class HoesGrimReachConfig extends SkillBonusConfigFields {
     public HoesGrimReachConfig() {
         super("hoes_grim_reach.yml", true, "&7Grim Reach",
               DESCRIPTION,
-              SkillType.HOES, SkillBonusType.PASSIVE, 1, 0.5, 0.01, Material.IRON_HOE);
+              SkillType.HOES, SkillBonusType.PASSIVE, 1, Material.IRON_HOE);
         this.loreTemplates = LORE;
         this.formattedBonusTemplate = FORMATTED_BONUS;
     }

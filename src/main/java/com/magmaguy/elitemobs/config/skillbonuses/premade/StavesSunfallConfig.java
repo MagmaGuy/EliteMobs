@@ -2,6 +2,7 @@ package com.magmaguy.elitemobs.config.skillbonuses.premade;
 
 import com.magmaguy.elitemobs.config.skillbonuses.SkillBonusConfigFields;
 import com.magmaguy.elitemobs.skills.SkillType;
+import com.magmaguy.elitemobs.skills.bonuses.SkillBonusType;
 import org.bukkit.Material;
 
 import java.util.List;
@@ -10,7 +11,7 @@ public class StavesSunfallConfig extends SkillBonusConfigFields {
     public StavesSunfallConfig() {
         super("staves_sunfall.yml", true, "&6Sunfall",
               List.of("&7Your next fireball every 20", "&7seconds lands with triple force."),
-              SkillType.STAVES, 4, 1.5, 0.01, 20.0, Material.SUNFLOWER, true);
+              SkillType.STAVES, SkillBonusType.COOLDOWN, 4, Material.SUNFLOWER);
         this.loreTemplates = List.of(
                 "&7Bonus: &f+$bonus% fireball damage",
                 "&7Cooldown: &f$cooldown seconds",
