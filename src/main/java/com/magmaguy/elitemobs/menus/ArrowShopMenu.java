@@ -26,8 +26,12 @@ public class ArrowShopMenu {
 
     private static final Map<Integer, ArrowItem> slotToArrow = new HashMap<>();
 
-    static {
-        // Initialize arrow items with their slots
+    /**
+     * Rebuilds the offers from the current config, so /em reload applies arrow_shop_menu.yml edits.
+     * Open shops are closed on reload, so every open shop uses the offers it was built with.
+     */
+    private static void loadOffers() {
+        slotToArrow.clear();
         slotToArrow.put(10, new ArrowItem(Material.ARROW,
                 ArrowShopMenuConfig.getArrowSmallStackAmount(),
                 ArrowShopMenuConfig.getArrowSmallStackPrice(),
@@ -73,6 +77,7 @@ public class ArrowShopMenu {
      * Opens the arrow shop for a player.
      */
     public static void openArrowShop(Player player) {
+        loadOffers();
         String menuName = ArrowShopMenuConfig.getShopName();
 
         Inventory inventory = Bukkit.createInventory(player, 27, menuName);

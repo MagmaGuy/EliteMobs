@@ -30,7 +30,6 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
@@ -40,7 +39,6 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public class ProceduralShopMenu {
 
-    private static final List<Integer> validSlots = ProceduralShopMenuConfig.storeSlots;
     public static Set<UUID> cooldownPlayers = new HashSet<>();
 
     public static void shutdown() {
@@ -82,7 +80,7 @@ public class ProceduralShopMenu {
     }
 
     private static void shopContents(Inventory shopInventory, Player player) {
-        for (int i : validSlots) {
+        for (int i : ProceduralShopMenuConfig.storeSlots) {
             var itemType = MaterialGenerator.generateRandomItemType();
             if (itemType == null) continue;
 
@@ -180,7 +178,7 @@ public class ProceduralShopMenu {
                 return;
             }
 
-            if (!validSlots.contains(event.getSlot()) || !ItemTagger.isEliteItem(event.getCurrentItem())) {
+            if (!ProceduralShopMenuConfig.storeSlots.contains(event.getSlot()) || !ItemTagger.isEliteItem(event.getCurrentItem())) {
                 event.setCancelled(true);
                 return;
             }
