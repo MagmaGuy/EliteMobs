@@ -15,7 +15,6 @@ import com.magmaguy.elitemobs.quests.playercooldowns.PlayerQuestCooldowns;
 import com.magmaguy.elitemobs.skills.SkillType;
 import com.magmaguy.elitemobs.skills.CombatLevelCalculator;
 import com.magmaguy.elitemobs.utils.ConfigurationLocation;
-import com.magmaguy.elitemobs.utils.ObjectSerializer;
 import com.google.gson.JsonElement;
 import com.magmaguy.magmacore.util.Logger;
 import lombok.Getter;
@@ -265,11 +264,15 @@ public class PlayerData {
     }
 
     public static void updateQuestStatus(UUID uuid) {
-        List<Quest> playerQuests = getQuests(uuid);
+        PlayerData playerData = playerDataHashMap.get(uuid);
+        // A player who is not loaded has no quest changes to save: their stored quests are already current.
+        if (playerData == null) return;
+        List<Quest> playerQuests = playerData.quests == null ? new ArrayList<>() : playerData.quests;
         try {
-            setDatabaseValue(uuid, "QuestStatus", ObjectSerializer.toString((ArrayList) playerQuests));
-            if (playerDataHashMap.containsKey(uuid))
-                playerDataHashMap.get(uuid).quests = playerQuests;
+            if (!isUnreadable(uuid, StoredValue.QUESTS))
+                setDatabaseValue(uuid, StoredValue.QUESTS.jsonColumn(),
+                        QuestStatusCodec.encode(playerQuests, playerData.unresolvedQuestRecords));
+            playerData.quests = playerQuests;
         } catch (Exception ex) {
             Logger.warn("Failed to serialize player quest data!");
             ex.printStackTrace();
@@ -387,9 +390,14 @@ public class PlayerData {
         Quest.releasePlayerSession(uuid);
         ArrayList<Quest> resetQuests = new ArrayList<>();
         try {
-            setDatabaseValue(uuid, "QuestStatus", ObjectSerializer.toString(resetQuests));
-            if (playerDataHashMap.containsKey(uuid))
-                playerDataHashMap.get(uuid).quests = resetQuests;
+            // An explicit reset replaces the stored quests, including any that could not be read.
+            setDatabaseValue(uuid, StoredValue.QUESTS.jsonColumn(), QuestStatusCodec.encode(resetQuests, List.of()));
+            clearUnreadable(uuid, StoredValue.QUESTS);
+            PlayerData playerData = playerDataHashMap.get(uuid);
+            if (playerData != null) {
+                playerData.quests = resetQuests;
+                playerData.unresolvedQuestRecords = new ArrayList<>();
+            }
         } catch (Exception ex) {
             Logger.warn("Failed to reset player quest data!");
             ex.printStackTrace();
@@ -427,12 +435,15 @@ public class PlayerData {
     }
 
     public static void resetPlayerQuestCooldowns(UUID uuid) {
+        // An explicit reset replaces the stored cooldowns, including ones that could not be read.
+        clearUnreadable(uuid, StoredValue.QUEST_COOLDOWNS);
         updatePlayerQuestCooldowns(uuid, PlayerQuestCooldowns.initializePlayer());
     }
 
     public static void updatePlayerQuestCooldowns(UUID uuid, PlayerQuestCooldowns playerQuestCooldowns) {
         try {
-            setDatabaseValue(uuid, "PlayerQuestCooldowns", ObjectSerializer.toString(playerQuestCooldowns));
+            if (!isUnreadable(uuid, StoredValue.QUEST_COOLDOWNS))
+                setDatabaseValue(uuid, StoredValue.QUEST_COOLDOWNS.jsonColumn(), CooldownCodec.encode(playerQuestCooldowns));
             if (playerDataHashMap.containsKey(uuid))
                 playerDataHashMap.get(uuid).playerQuestCooldowns = playerQuestCooldowns;
         } catch (Exception ex) {
@@ -460,7 +471,9 @@ public class PlayerData {
         try {
             // Clean up expired lockouts before saving
             dungeonBossLockout.cleanupExpiredLockouts();
-            setDatabaseValue(uuid, "DungeonBossLockouts", ObjectSerializer.toString(dungeonBossLockout));
+            if (!isUnreadable(uuid, StoredValue.DUNGEON_BOSS_LOCKOUTS))
+                setDatabaseValue(uuid, StoredValue.DUNGEON_BOSS_LOCKOUTS.jsonColumn(),
+                        LockoutCodec.encode(dungeonBossLockout.getLockouts()));
             if (playerDataHashMap.containsKey(uuid))
                 playerDataHashMap.get(uuid).dungeonBossLockout = dungeonBossLockout;
         } catch (Exception ex) {
@@ -485,6 +498,8 @@ public class PlayerData {
     }
 
     public static void resetQuestLockouts(UUID uuid) {
+        // An explicit reset replaces the stored lockouts, including ones that could not be read.
+        clearUnreadable(uuid, StoredValue.QUEST_LOCKOUTS);
         updateQuestLockout(uuid, new com.magmaguy.elitemobs.quests.QuestLockout());
     }
 
@@ -492,7 +507,8 @@ public class PlayerData {
         try {
             // Clean up expired lockouts before saving
             questLockout.cleanupExpiredLockouts();
-            setDatabaseValue(uuid, "QuestLockouts", ObjectSerializer.toString(questLockout));
+            if (!isUnreadable(uuid, StoredValue.QUEST_LOCKOUTS))
+                setDatabaseValue(uuid, StoredValue.QUEST_LOCKOUTS.jsonColumn(), LockoutCodec.encode(questLockout.getLockouts()));
             if (playerDataHashMap.containsKey(uuid))
                 playerDataHashMap.get(uuid).questLockout = questLockout;
         } catch (Exception ex) {
