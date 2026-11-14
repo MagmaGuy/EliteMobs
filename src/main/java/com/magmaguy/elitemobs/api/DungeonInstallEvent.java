@@ -21,6 +21,10 @@ public class DungeonInstallEvent extends Event {
         this.dungeonFilename = contentPackagesConfigFields.getFilename();
     }
 
+    public static HandlerList getHandlerList() {
+        return handlers;
+    }
+
     @Override
     public HandlerList getHandlers() {
         return handlers;

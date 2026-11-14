@@ -22,6 +22,10 @@ public class DungeonUninstallEvent extends Event implements Cancellable {
         this.dungeonFilename = contentPackagesConfigFields.getFilename();
     }
 
+    public static HandlerList getHandlerList() {
+        return handlers;
+    }
+
     @Override
     public HandlerList getHandlers() {
         return handlers;
