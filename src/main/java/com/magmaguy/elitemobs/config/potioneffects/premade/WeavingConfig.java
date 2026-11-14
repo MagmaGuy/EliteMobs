@@ -7,7 +7,7 @@ public class WeavingConfig extends PotionEffectsConfigFields {
         super("weaving",
                 true,
                 "Weaving",
-                3 * 60 * 20,
+                180,
                 10);
     }
 }

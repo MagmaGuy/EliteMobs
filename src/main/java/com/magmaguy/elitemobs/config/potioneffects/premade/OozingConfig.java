@@ -7,7 +7,7 @@ public class OozingConfig extends PotionEffectsConfigFields {
         super("oozing",
                 true,
                 "Oozing",
-                3 * 60 * 20,
+                180,
                 10);
     }
 }

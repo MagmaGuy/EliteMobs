@@ -7,7 +7,7 @@ public class RaidOmenConfig extends PotionEffectsConfigFields {
         super("raid_omen",
                 true,
                 "Raid Omen",
-                20 * 30,
+                30,
                 10);
     }
 }

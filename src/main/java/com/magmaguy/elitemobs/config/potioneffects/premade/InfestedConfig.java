@@ -7,7 +7,7 @@ public class InfestedConfig extends PotionEffectsConfigFields {
         super("infested",
                 true,
                 "Infested",
-                3 * 60 * 20,
+                180,
                 10);
     }
 }

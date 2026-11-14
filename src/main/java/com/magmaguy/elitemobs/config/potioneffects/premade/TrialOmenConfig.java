@@ -7,7 +7,7 @@ public class TrialOmenConfig extends PotionEffectsConfigFields {
         super("trial_omen",
                 true,
                 "Trial Omen",
-                60 * 20 * 15,
+                900,
                 10);
     }
 }

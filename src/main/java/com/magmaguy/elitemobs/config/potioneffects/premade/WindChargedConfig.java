@@ -7,7 +7,7 @@ public class WindChargedConfig extends PotionEffectsConfigFields {
         super("wind_charged",
                 true,
                 "Wind Charged",
-                3 * 60 * 20,
+                180,
                 10);
     }
 }
