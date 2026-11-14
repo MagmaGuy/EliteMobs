@@ -642,6 +642,13 @@ public class PlayerDamagedByEliteMobEvent extends EliteDamageEvent {
 
             //Calculate the damage for the event
             double newDamage = eliteToPlayerDamageFormula(player, eliteEntity, event, specialMultiplier);
+            // A projectile spawned with the Lua custom_damage option deals exactly that damage instead of the
+            // level-scaled formula, the same unscaled meaning deal_custom_damage(amount) has. Test overrides,
+            // shield blocking and power bypass below still take precedence.
+            double customProjectileDamage = projectile == null ? -1
+                    : com.magmaguy.elitemobs.powers.meta.ProjectileTagger.getProjectileCustomDamage(projectile);
+            boolean customProjectileDamageApplied = customProjectileDamage >= 0 && Double.isFinite(customProjectileDamage);
+            if (customProjectileDamageApplied) newDamage = customProjectileDamage;
             double damageAfterFormula = newDamage;
             // Test damage override: bypass defense formula during automated testing
             boolean testOverrideHit = CombatSimulator.getTestDamageOverride(event) >= 0;
@@ -679,6 +686,9 @@ public class PlayerDamagedByEliteMobEvent extends EliteDamageEvent {
             if (DebugMessage.isDebugEnabled(player)) {
                 DebugMessage.send(player, "§6── Post-formula adjustments ──");
                 DebugMessage.send(player, "§7After formula: §f" + String.format("%.2f", damageAfterFormula));
+                if (customProjectileDamageApplied)
+                    DebugMessage.send(player, "§7Projectile custom_damage replaced the formula damage with §f"
+                            + String.format("%.2f", customProjectileDamage));
                 if (testOverrideHit)
                     DebugMessage.send(player, "§7Test override (CombatSimulator) forced damage to §f"
                             + String.format("%.2f", damageAfterTestOverride));
