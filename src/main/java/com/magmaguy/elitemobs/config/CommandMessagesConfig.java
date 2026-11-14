@@ -123,12 +123,6 @@ public class CommandMessagesConfig extends ConfigurationFile {
     @Getter
     private static String eventNoValidBossesMessage;
     @Getter
-    private static String invalidMinidungeonMessage;
-    @Getter
-    private static String minidungeonNotInstalledMessage;
-    @Getter
-    private static String invalidAnchorPointMessage;
-    @Getter
     private static String packageDoneMessage;
     @Getter
     private static String packageDontForgetMessage;
@@ -142,8 +136,6 @@ public class CommandMessagesConfig extends ConfigurationFile {
     private static String packageNeedsNumberMessage;
     @Getter
     private static String packageNoSubdirectoryMessage;
-    @Getter
-    private static String packageFailedDirectoryMessage;
     @Getter
     private static String missingPermissionMessage;
     @Getter
@@ -224,8 +216,6 @@ public class CommandMessagesConfig extends ConfigurationFile {
     private static String eliteScrollConfigMessage;
     @Getter
     private static String scrollsNotEnabledMessage;
-    @Getter
-    private static String scrollInvalidNumberMessage;
     @Getter
     private static String scrollLevelZeroMessage;
     @Getter
@@ -381,10 +371,6 @@ public class CommandMessagesConfig extends ConfigurationFile {
     @Getter
     private static String versionCheckConnectionWarning;
     @Getter
-    private static String versionOutdatedMessage;
-    @Getter
-    private static String resourcePackUpdatedMessage;
-    @Getter
     private static String contentUpdatesAvailable;
     @Getter
     private static String contentUpdateEntry;
@@ -394,8 +380,6 @@ public class CommandMessagesConfig extends ConfigurationFile {
     private static String versionUseSetupMessage;
     @Getter
     private static String versionClickDownloadHover;
-    @Getter
-    private static String versionNoDownloadLink;
     @Getter
     private static String versionDownloadAtMessage;
     @Getter
@@ -414,8 +398,6 @@ public class CommandMessagesConfig extends ConfigurationFile {
     private static String versionAutoUpdateHover;
     @Getter
     private static String versionOutdatedEntryPrefix;
-    @Getter
-    private static String versionNightbreakHover;
     @Getter
     private static String versionWikiHover;
     @Getter
@@ -459,63 +441,9 @@ public class CommandMessagesConfig extends ConfigurationFile {
     @Getter
     private static String invalidTreasureChestFilename;
 
-    // RelativeCoordinatesCommand messages
-    @Getter
-    private static String relativePositionMessage;
-
     // GetTierCommand display names
     @Getter
     private static String cheatSwordDisplayName;
-
-    // Download all content command
-    @Getter
-    private static String downloadAllNoTokenMessage;
-    @Getter
-    private static String downloadAllNothingMessage;
-    @Getter
-    private static String downloadAllNoAccessMessage;
-    @Getter
-    private static String downloadAllFoundMessage;
-    @Getter
-    private static String downloadAllProgressMessage;
-    @Getter
-    private static String downloadAllDownloadedMoreMessage;
-    @Getter
-    private static String downloadAllDownloadedMessage;
-    @Getter
-    private static String downloadAllFailedMessage;
-    @Getter
-    private static String downloadAllCompleteMessage;
-    @Getter
-    private static String downloadAllReloadingMessage;
-    @Getter
-    private static String downloadAllAlreadyRunningMessage;
-    @Getter
-    private static String downloadAllFailedListMessage;
-    @Getter
-    private static String downloadAllSetupClickMessage;
-    @Getter
-    private static String downloadAllSetupClickHover;
-
-    // Update content command
-    @Getter
-    private static String updateNoTokenMessage;
-    @Getter
-    private static String updateAllUpToDateMessage;
-    @Getter
-    private static String updateFoundOutdatedMessage;
-    @Getter
-    private static String updateCompleteMessage;
-    @Getter
-    private static String updateReloadingMessage;
-    @Getter
-    private static String updateProgressMessage;
-    @Getter
-    private static String updateDownloadedMoreMessage;
-    @Getter
-    private static String updateDownloadedMessage;
-    @Getter
-    private static String updateFailedMessage;
 
     public CommandMessagesConfig() {
         super("command_messages.yml");
@@ -690,15 +618,6 @@ public class CommandMessagesConfig extends ConfigurationFile {
         eventNoValidBossesMessage = ConfigurationEngine.setString(
                 List.of("Sets the message sent when none of an event's boss filenames are valid", "$event - the event name"),
                 file, fileConfiguration, "eventNoValidBossesMessage", "&8[EliteMobs] &4Event $event failed to start because none of its boss filenames are valid! Check that the bossFilenames in the event config point to existing custom boss files.", true);
-        invalidMinidungeonMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when a minidungeon name is not valid", "$name - the minidungeon name"),
-                file, fileConfiguration, "invalidMinidungeonMessage", "&8[EliteMobs] &4Minidungeons name $name isn't valid!", true);
-        minidungeonNotInstalledMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when a minidungeon is not installed"),
-                file, fileConfiguration, "minidungeonNotInstalledMessage", "&8[EliteMobs] &4Minidungeon isn't installed! Can't get the relative location for uninstalled Minidungeons!", true);
-        invalidAnchorPointMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when an anchor point is not valid"),
-                file, fileConfiguration, "invalidAnchorPointMessage", "&8[EliteMobs] &4Something went wrong and made the anchor point not valid!", true);
         packageDoneMessage = ConfigurationEngine.setString(
                 List.of("Sets the message sent when packaging is done"),
                 file, fileConfiguration, "packageDoneMessage", "&8[EliteMobs] &2Done! You can find your package in &9~/plugins/EliteMobs/exports &2. &6If you are making a dungeon, make sure to create your own dungeonpackages file!", true);
@@ -720,9 +639,6 @@ public class CommandMessagesConfig extends ConfigurationFile {
         packageNoSubdirectoryMessage = ConfigurationEngine.setString(
                 List.of("Sets the message sent when a subdirectory is not found", "$subdirectory - the subdirectory name"),
                 file, fileConfiguration, "packageNoSubdirectoryMessage", "[EliteMobs] Could not find any $subdirectory for this dungeon. This might be normal depending on your setup.", true);
-        packageFailedDirectoryMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when a directory fails to be created", "$path - the directory path"),
-                file, fileConfiguration, "packageFailedDirectoryMessage", "[EliteMobs] Failed to create directory $path", true);
         missingPermissionMessage = ConfigurationEngine.setString(
                 List.of("Sets the message sent when a player is missing a permission"),
                 file, fileConfiguration, "missingPermissionMessage", "Missing permission: elitemobs.adventurersguild.command / elitemobs.adventurersguild.teleport", true);
@@ -846,9 +762,6 @@ public class CommandMessagesConfig extends ConfigurationFile {
                 List.of("Sets the short message when elite scrolls are not enabled"),
                 file, fileConfiguration, "scrollsNotEnabledMessage",
                 "Elite Scrolls are not currently enabled on this server! Ask the admin to enable them in the EliteMobs DefaultConfig.yml", true);
-        scrollInvalidNumberMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when scroll level/amount is not a valid integer"),
-                file, fileConfiguration, "scrollInvalidNumberMessage", "Level and amount must be valid integers.", true);
         scrollLevelZeroMessage = ConfigurationEngine.setString(
                 List.of("Sets the message sent when scroll level is zero or negative"),
                 file, fileConfiguration, "scrollLevelZeroMessage", "Scroll level must be greater than zero.", true);
@@ -1083,13 +996,6 @@ public class CommandMessagesConfig extends ConfigurationFile {
         versionCheckConnectionWarning = ConfigurationEngine.setString(
                 List.of("Sets the warning message when connection to update servers fails"),
                 file, fileConfiguration, "versionCheckConnectionWarning", "&8[EliteMobs] &eWarning: Could not connect to update servers. Version checking is currently unavailable. Check your internet connection or try again later.", true);
-        versionOutdatedMessage = ConfigurationEngine.setString(
-                List.of("Sets the message prefix when the plugin is outdated.",
-                        "Followed by a clickable nightbreak.io/elitemobs link."),
-                file, fileConfiguration, "versionOutdatedMessage", "&cYour version of EliteMobs is outdated. &aYou can download the latest version from ", true);
-        resourcePackUpdatedMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when the resource pack has been updated"),
-                file, fileConfiguration, "resourcePackUpdatedMessage", "&8[EliteMobs] &cThe EliteMobs resource pack has updated! This means that the current resource pack will not fully work until you restart your server. You only need to restart once!", true);
         contentUpdatesAvailable = ConfigurationEngine.setString(
                 List.of("Sets the message header for content updates available", "$count - the number of updates available"),
                 file, fileConfiguration, "contentUpdatesAvailable", "&e$count content update(s) available:", true);
@@ -1106,9 +1012,6 @@ public class CommandMessagesConfig extends ConfigurationFile {
         versionClickDownloadHover = ConfigurationEngine.setString(
                 List.of("Hover text on outdated content entries with a download link."),
                 file, fileConfiguration, "versionClickDownloadHover", "&9Click to go to download link!", true);
-        versionNoDownloadLink = ConfigurationEngine.setString(
-                List.of("Suffix shown after an outdated content name when no download link is available."),
-                file, fileConfiguration, "versionNoDownloadLink", " &7(no download link available)", true);
         versionDownloadAtMessage = ConfigurationEngine.setString(
                 List.of("Message telling admins where to download updates."),
                 file, fileConfiguration, "versionDownloadAtMessage", "&8[EliteMobs]&f You can download the update at ", true);
@@ -1136,9 +1039,6 @@ public class CommandMessagesConfig extends ConfigurationFile {
         versionOutdatedEntryPrefix = ConfigurationEngine.setString(
                 List.of("Prefix for each outdated content entry in the list."),
                 file, fileConfiguration, "versionOutdatedEntryPrefix", "&c- ", true);
-        versionNightbreakHover = ConfigurationEngine.setString(
-                List.of("Hover text for the content link."),
-                file, fileConfiguration, "versionNightbreakHover", "Click for the content page", true);
         versionWikiHover = ConfigurationEngine.setString(
                 List.of("Hover text for the wiki link."),
                 file, fileConfiguration, "versionWikiHover", "Click for wiki link", true);
@@ -1158,85 +1058,6 @@ public class CommandMessagesConfig extends ConfigurationFile {
         wormholeAgSpawnRecommendation = ConfigurationEngine.setString(
                 List.of("Sets the OP-only message recommending where to place the Adventurer's Guild wormhole."),
                 file, fileConfiguration, "wormholeAgSpawnRecommendation", "&8[EliteMobs - OP-only message] &fThe official recommendation is to place this at your server's spawn so players can access the Adventurer's Guild through this portal!", true);
-
-        // Download all content command
-        downloadAllNoTokenMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when no account token is registered for download all"),
-                file, fileConfiguration, "downloadAllNoTokenMessage", "&c[EliteMobs] This server is not linked to a Nightbreak account. Run /nightbreaklogin first.", true);
-        downloadAllNothingMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when all available packages are already downloaded"),
-                file, fileConfiguration, "downloadAllNothingMessage", "&a[EliteMobs] No new content to download! All available packages are already downloaded.", true);
-        downloadAllNoAccessMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when no accessible content is found"),
-                file, fileConfiguration, "downloadAllNoAccessMessage", "&c[EliteMobs] No accessible content found. Connect this server and ensure you have access.", true);
-        downloadAllFoundMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when downloadable packages are found", "$count - the number of packages"),
-                file, fileConfiguration, "downloadAllFoundMessage", "&e[EliteMobs] Found $count packages to download. Starting...", true);
-        downloadAllProgressMessage = ConfigurationEngine.setString(
-                List.of("Sets the message showing download progress",
-                        "$current - current package number", "$total - total packages", "$name - package name"),
-                file, fileConfiguration, "downloadAllProgressMessage", "&7[EliteMobs] ($current/$total) Downloading: $name...", true);
-        downloadAllDownloadedMoreMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when a package is downloaded with more remaining",
-                        "$name - package name", "$remaining - number remaining"),
-                file, fileConfiguration, "downloadAllDownloadedMoreMessage", "&a[EliteMobs] Downloaded $name! &7Please hold on, $remaining more to go...", true);
-        downloadAllDownloadedMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when a package is downloaded (last one)", "$name - package name"),
-                file, fileConfiguration, "downloadAllDownloadedMessage", "&a[EliteMobs] Downloaded $name!", true);
-        downloadAllFailedMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when a package download fails", "$name - package name"),
-                file, fileConfiguration, "downloadAllFailedMessage", "&c[EliteMobs] Failed to download: $name", true);
-        downloadAllCompleteMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when all downloads are complete",
-                        "$completed - number of successful downloads", "$failed - number of failed downloads"),
-                file, fileConfiguration, "downloadAllCompleteMessage", "&a[EliteMobs] Download complete! Downloaded: $completed, Failed: $failed", true);
-        downloadAllReloadingMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when reloading to apply downloads"),
-                file, fileConfiguration, "downloadAllReloadingMessage", "&a[EliteMobs] Reloading to apply downloads...", true);
-        downloadAllAlreadyRunningMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when a bulk download is already in progress"),
-                file, fileConfiguration, "downloadAllAlreadyRunningMessage", "&c[EliteMobs] A bulk download is already in progress! Please wait for it to finish.", true);
-        downloadAllFailedListMessage = ConfigurationEngine.setString(
-                List.of("Sets the message listing which packages failed to download", "$names - comma-separated list of failed package names"),
-                file, fileConfiguration, "downloadAllFailedListMessage", "&c[EliteMobs] Failed packages: $names", true);
-        downloadAllSetupClickMessage = ConfigurationEngine.setString(
-                List.of("Clickable message to download all available content from the setup menu"),
-                file, fileConfiguration, "downloadAllSetupClickMessage", "&a[Click to download all available content]", true);
-        downloadAllSetupClickHover = ConfigurationEngine.setString(
-                List.of("Hover text for the download all button in setup menu"),
-                file, fileConfiguration, "downloadAllSetupClickHover", "&eRuns /em downloadall", true);
-
-        // Update content command
-        updateNoTokenMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when no account token is registered"),
-                file, fileConfiguration, "updateNoTokenMessage", "&c[EliteMobs] This server is not linked to a Nightbreak account. Run /nightbreaklogin first.", true);
-        updateAllUpToDateMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when all content is up to date"),
-                file, fileConfiguration, "updateAllUpToDateMessage", "&a[EliteMobs] All content is up to date!", true);
-        updateFoundOutdatedMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when outdated packages are found", "$count - the number of outdated packages"),
-                file, fileConfiguration, "updateFoundOutdatedMessage", "&e[EliteMobs] Found $count outdated packages. Starting updates...", true);
-        updateCompleteMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when updates are complete",
-                        "$completed - number of successful downloads", "$failed - number of failed downloads"),
-                file, fileConfiguration, "updateCompleteMessage", "&a[EliteMobs] Update complete! Downloaded: $completed, Failed: $failed", true);
-        updateReloadingMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when reloading to apply updates"),
-                file, fileConfiguration, "updateReloadingMessage", "&a[EliteMobs] Reloading to apply updates...", true);
-        updateProgressMessage = ConfigurationEngine.setString(
-                List.of("Sets the message showing download progress",
-                        "$current - current package number", "$total - total packages", "$name - package name"),
-                file, fileConfiguration, "updateProgressMessage", "&7[EliteMobs] ($current/$total) Downloading: $name...", true);
-        updateDownloadedMoreMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when a package is downloaded with more remaining",
-                        "$name - package name", "$remaining - number remaining"),
-                file, fileConfiguration, "updateDownloadedMoreMessage", "&a[EliteMobs] Downloaded $name! &7Please hold on, $remaining more to go...", true);
-        updateDownloadedMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when a package is downloaded (last one)", "$name - package name"),
-                file, fileConfiguration, "updateDownloadedMessage", "&a[EliteMobs] Downloaded $name!", true);
-        updateFailedMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when a package download fails", "$name - package name"),
-                file, fileConfiguration, "updateFailedMessage", "&c[EliteMobs] Failed to download: $name", true);
 
         // FarmingProtection messages
         farmingWarningMessage = ConfigurationEngine.setString(
@@ -1285,13 +1106,6 @@ public class CommandMessagesConfig extends ConfigurationFile {
         invalidTreasureChestFilename = ConfigurationEngine.setString(
                 List.of("Sets the message shown when a treasure chest file name is invalid."),
                 file, fileConfiguration, "invalidTreasureChestFilename", "&c[EliteMobs] Invalid Treasure Chest file name!", true);
-
-        // RelativeCoordinatesCommand messages
-        relativePositionMessage = ConfigurationEngine.setString(
-                List.of("Sets the message showing the relative position to an anchor point.",
-                        "$filename is the placeholder for the dungeon name.",
-                        "$coordinates is the placeholder for the relative coordinates."),
-                file, fileConfiguration, "relativePositionMessage", "&8[EliteMobs] &fRelative position to anchor point of &2$filename&f is &2$coordinates", true);
 
         // GetTierCommand display names
         cheatSwordDisplayName = ConfigurationEngine.setString(

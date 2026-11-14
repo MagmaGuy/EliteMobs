@@ -217,14 +217,6 @@ public class PlayerStatusMenuConfig extends MenusConfigFields {
     @Getter
     private static int commandsShareItemSlot;
     @Getter
-    private static String skillsItemDisplayName;
-    @Getter
-    private static String skillsItemLore1;
-    @Getter
-    private static String skillsItemLore2;
-    @Getter
-    private static String skillsItemClickLore;
-    @Getter
     private static String skillsPageHeader;
     @Getter
     private static String skillsPageLevelFormat;
@@ -593,7 +585,6 @@ public class PlayerStatusMenuConfig extends MenusConfigFields {
         migrateExactColorString("statsScoreItem.name", "&9&lAdventure Score &8• &f$score",
                 "<g:#355CA8:#5FA9E8>Adventure Score</g> &8• &f$score");
 
-        migrateExactColorString("skillsItemDisplayName", "&5&lSkills", SKILLS_TITLE);
         migrateExactColorString("skillsPageHeader", "&5&lYour Skills",
                 "<g:#6D3AA8:#A855F7>⚗ Your Skills</g>");
     }
@@ -1121,10 +1112,6 @@ public class PlayerStatusMenuConfig extends MenusConfigFields {
                                 "&fon chat!"))), true);
         commandsShareItemSlot = ConfigurationEngine.setInt(fileConfiguration, "commandsShareItemSlot", 15);
 
-        skillsItemDisplayName = ConfigurationEngine.setString(file, fileConfiguration, "skillsItemDisplayName", SKILLS_TITLE, true);
-        skillsItemLore1 = ConfigurationEngine.setString(file, fileConfiguration, "skillsItemLore1", "&7View your skill levels", true);
-        skillsItemLore2 = ConfigurationEngine.setString(file, fileConfiguration, "skillsItemLore2", "&7and XP progress.", true);
-        skillsItemClickLore = ConfigurationEngine.setString(file, fileConfiguration, "skillsItemClickLore", "&eClick to view!", true);
         skillsPageHeader = ConfigurationEngine.setString(file, fileConfiguration, "skillsPageHeader", "<g:#6D3AA8:#A855F7>⚗ Your Skills</g>", true);
         skillsPageLevelFormat = ConfigurationEngine.setString(file, fileConfiguration, "skillsPageLevelFormat", "&6$skillName &7Lv.&e$level", true);
         skillsPageXpFormat = ConfigurationEngine.setString(file, fileConfiguration, "skillsPageXpFormat", "&8$progressBar &7$currentXp/$nextXp", true);

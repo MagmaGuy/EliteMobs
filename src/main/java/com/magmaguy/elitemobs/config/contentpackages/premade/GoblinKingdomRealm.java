@@ -34,7 +34,6 @@ public class GoblinKingdomRealm extends ContentPackagesConfigFields {
                 "goblin_kingdom",
                 1,
                 false);
-        setHasCustomModels(true);
         setDifficulties(List.of(
                 Map.of("name", "Easy", "id", "easy"),
                 Map.of("name", "Medium", "id", "medium"),

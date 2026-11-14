@@ -13,7 +13,6 @@ import com.magmaguy.elitemobs.commands.CommandHandler;
 import com.magmaguy.elitemobs.combatsystem.LevelScaling;
 import com.magmaguy.elitemobs.combatsystem.antiexploit.AutoclickerThrottle;
 import com.magmaguy.elitemobs.config.*;
-import com.magmaguy.elitemobs.config.commands.CommandsConfig;
 import com.magmaguy.elitemobs.config.contentpackages.ContentPackagesConfig;
 import com.magmaguy.elitemobs.config.customarenas.CustomArenasConfig;
 import com.magmaguy.elitemobs.config.custombosses.CustomBossesConfig;
@@ -173,7 +172,6 @@ public class EliteMobs extends JavaPlugin {
         MobPropertiesConfig.initializeConfigs();
 
         new MobCombatSettingsConfig();
-        CommandsConfig.initializeConfigs();
         new DiscordSRVConfig();
         new PeaceBannerConfig();
         new QuestsConfig();

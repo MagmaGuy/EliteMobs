@@ -13,6 +13,5 @@ public class NormalSurfaceSpawn extends CustomSpawnConfigFields {
         setSurfaceSpawn(true);
         setCanSpawnInLight(true);
         setValidWorldEnvironments(new ArrayList<>(new ArrayList<>(List.of(World.Environment.NORMAL, World.Environment.CUSTOM))));
-        setBypassWorldGuard(false);
     }
 }

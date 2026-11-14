@@ -45,9 +45,6 @@ public class CustomSpawnConfigFields extends CustomConfigFields {
     private MoonPhaseDetector.MoonPhase moonPhase = null;
     @Getter
     @Setter
-    private boolean bypassWorldGuard = false;
-    @Getter
-    @Setter
     private boolean canSpawnInLight = false;
     @Getter
     @Setter
@@ -86,7 +83,6 @@ public class CustomSpawnConfigFields extends CustomConfigFields {
         this.earliestTime = processLong("earliestTime", earliestTime, 0, false);
         this.latestTime = processLong("latestTime", latestTime, 24000, false);
         this.moonPhase = processEnum("moonPhase", moonPhase, null, MoonPhaseDetector.MoonPhase.class, false);
-        this.bypassWorldGuard = processBoolean("bypassWorldGuard", bypassWorldGuard, false, false);
         this.canSpawnInLight = processBoolean("canSpawnInLight", canSpawnInLight, false, false);
         this.isSurfaceSpawn = processBoolean("isSurfaceSpawn", isSurfaceSpawn, false, false);
         this.canSpawnOnWater = processBoolean("canSpawnOnWater", canSpawnOnWater, false, false);

@@ -34,10 +34,6 @@ public class ContentPackagesConfigFields extends CustomConfigFields {
     @Setter
     private List<String> customInfo = null;
     @Getter
-    private List<String> relativeBossLocations = null;
-    @Getter
-    private List<String> relativeTreasureChestLocations = null;
-    @Getter
     @Setter
     private String downloadLink = "";
     @Getter
@@ -50,15 +46,11 @@ public class ContentPackagesConfigFields extends CustomConfigFields {
     @Getter
     private List<String> retiredWorldNames = null;
     @Getter
-    private String schematicName = null;
-    @Getter
     private World.Environment environment = World.Environment.NORMAL;
     @Getter
     private boolean protect = true;
     @Getter
     private Location anchorPoint;
-    @Getter
-    private String defaultSchematicRotationString = null;
     @Getter
     @Setter
     private Integer calculatedRotation = 0;
@@ -77,18 +69,11 @@ public class ContentPackagesConfigFields extends CustomConfigFields {
     private List<String> worldGuardFlags = null;
     @Getter
     @Setter
-    private boolean hasCustomModels = false;
-    @Getter
-    @Setter
     private boolean defaultDungeon = false;
     @Getter
     private Location teleportLocation = null;
     @Getter
     private String teleportLocationString = null;
-    @Getter
-    private String teleportLocationOffsetString = null;
-    @Getter
-    private Location teleportLocationOffset = null;
     @Getter
     private String permission = null;
     @Getter
@@ -363,8 +348,6 @@ public class ContentPackagesConfigFields extends CustomConfigFields {
         this.name = translatableText(filename, "name", processString("name", name, null, true));
         this.downloadLink = processString("downloadLink" , downloadLink, downloadLink, false);
         this.customInfo = translatableText(filename, "customInfo", processStringList("customInfo", customInfo, null, true));
-        this.relativeBossLocations = processStringList("relativeBossLocations", relativeBossLocations, null, false);
-        this.relativeTreasureChestLocations = processStringList("relativeTreasureChestLocations", relativeTreasureChestLocations, null, false);
         this.dungeonSizeCategory = processEnum("dungeonSizeCategory", dungeonSizeCategory, null, DungeonSizeCategory.class, false);
         if (dungeonSizeCategory == null) {
             Logger.warn("File " + filename + " does not have a valid dungeonSizeCategory!");
@@ -374,11 +357,9 @@ public class ContentPackagesConfigFields extends CustomConfigFields {
         this.worldName = processString("worldName", worldName, null, false);
         this.wormholeWorldName = processString("wormholeWorldName", wormholeWorldName, null, false);
         this.retiredWorldNames = processStringList("retiredWorldNames", retiredWorldNames, null, false);
-        this.schematicName = processString("schematicName", schematicName, null, false);
         this.environment = processEnum("environment", environment, null, World.Environment.class, false);
         this.protect = processBoolean("protect", protect, true, true);
         this.anchorPoint = processLocation("anchorPoint", anchorPoint, null, false);
-        this.defaultSchematicRotationString = processString("defaultSchematicRotation", defaultSchematicRotationString, null, false);
         this.calculatedRotation = processInt("calculatedRotation", calculatedRotation, 0, false);
         this.corner1 = processVector("corner1", corner1, null, false);
         this.corner2 = processVector("corner2", corner2, null, false);
@@ -386,12 +367,8 @@ public class ContentPackagesConfigFields extends CustomConfigFields {
         this.playerInfo = translatableText(filename, "playerInfo", processString("playerInfo", playerInfo, null, false));
         this.regionEnterMessage = translatableText(filename, "regionEnterMessage", processString("regionEnterMessage", regionEnterMessage, null, false));
         this.regionLeaveMessage = translatableText(filename, "regionLeaveMessage", processString("regionLeaveMessage", regionLeaveMessage, null, false));
-        this.hasCustomModels = processBoolean("hasCustomModels", hasCustomModels, false, false);
         this.startLocationString = processString("startLocation", startLocationString, null, false);
         this.teleportLocationString = processString("teleportLocation", teleportLocationString, null, false);
-        this.teleportLocationOffsetString = processString("teleportLocationOffset", teleportLocationOffsetString, null, false);
-        if (teleportLocationOffsetString != null && !teleportLocationOffsetString.isEmpty())
-            this.teleportLocationOffset = ConfigurationLocation.serialize(teleportLocationOffsetString);
         this.permission = processString("permission", permission, null, false);
         this.minPlayerCount = processInt("minPlayerCount", minPlayerCount, 1, false);
         this.maxPlayerCount = processInt("maxPlayerCount", maxPlayerCount, 5, false);

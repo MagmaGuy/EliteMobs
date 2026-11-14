@@ -79,8 +79,6 @@ public class DefaultConfig extends ConfigurationFile {
     @Getter
     private static String enchantmentChallengeSuccessMessage;
     @Getter
-    private static String enchantmentChallengeInventoryFullMessage;
-    @Getter
     private static String enchantmentChallengeConsequencesMessage;
     @Getter
     private static String enchantmentChallengeCriticalFailureMessage;
@@ -88,10 +86,6 @@ public class DefaultConfig extends ConfigurationFile {
     private static String enchantmentChallengeStartMessage;
     @Getter
     private static boolean useRandomizedScalingForElites;
-    @Getter
-    private static double bedrockNPCRoleYOffset;
-    @Getter
-    private static boolean autoDownloadPluginUpdates;
     @Getter
     private static boolean autoUpdateTranslations;
 
@@ -257,10 +251,6 @@ public class DefaultConfig extends ConfigurationFile {
                 List.of("Sets the message sent to players when they succeed an enchantment challenge"),
                 file, fileConfiguration, "enchantmentChallengeSuccessMessage", "&8[EliteMobs] &2Successful enchantment!", true);
 
-        enchantmentChallengeInventoryFullMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent to players when their inventory is full during an enchantment challenge"),
-                file, fileConfiguration, "enchantmentChallengeInventoryFullMessage", "&8[EliteMobs] &cYour inventory was full so the item you were trying to upgrade has been deleted! It will be restored if your item is not full by the time you leave the instanced dungeon.", true);
-
         enchantmentChallengeConsequencesMessage = ConfigurationEngine.setString(
                 List.of("Sets the message sent to players about the consequences of an enchantment challenge"),
                 file, fileConfiguration, "enchantmentChallengeConsequencesMessage", "&cThere's a 10% chance of losing your item if you lose the fight! Leaving the arena counts as losing.", true);
@@ -278,14 +268,7 @@ public class DefaultConfig extends ConfigurationFile {
                 List.of("Sets whether the scale (size) of the elites will be slightly randomized, for variety.",
                         "May mess with spawners, which may or may not be a good thing (I think it is >:] )"),
                 fileConfiguration, "useRandomizedScalingForElites", false);
-        bedrockNPCRoleYOffset = ConfigurationEngine.setDouble(
-                List.of("Height (in blocks above the NPC's feet) of the role tag shown to Bedrock (Geyser) players.",
-                        "Bedrock clients can't render the Java TextDisplay role tag, so Bedrock players are instead shown",
-                        "an armor-stand name at this height, meant to sit just above the disguised NPC's name.",
-                        "Java players are unaffected (they keep the normal role tag). Tune this with a Bedrock client.",
-                        "Floodgate or Geyser must also run on this backend so EliteMobs can identify Bedrock players.",
-                        "A proxy-only install without a backend identity API cannot provide this fallback."),
-                fileConfiguration, "bedrockNPCRoleYOffset", 2.2);
-        autoDownloadPluginUpdates = NightbreakPluginUpdater.setAutoDownloadConfigDefault(fileConfiguration);
+        // MagmaCore's NightbreakPluginUpdater reads this key itself; this call only writes its default.
+        NightbreakPluginUpdater.setAutoDownloadConfigDefault(fileConfiguration);
     }
 }

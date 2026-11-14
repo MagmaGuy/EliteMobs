@@ -32,8 +32,6 @@ public class SpecialItemSystemsConfig extends ConfigurationFile {
     @Getter
     private static String insufficientFundsMessage;
     @Getter
-    private static String newFundsMessage;
-    @Getter
     private static boolean announceImportantEnchantments;
     @Getter
     private static String successAnnouncement;
@@ -159,10 +157,6 @@ public class SpecialItemSystemsConfig extends ConfigurationFile {
         insufficientFundsMessage = ConfigurationEngine.setString(
                 List.of("Sets the message sent when players do not have enough elite coins to enchant an item"),
                 file, fileConfiguration, "insufficientFundsMessage", "&8[EliteMobs] &c$price $currencyName is required to enchant $itemName, but you only have $currentAmount!", true);
-
-        newFundsMessage = ConfigurationEngine.setString(
-                List.of("Sets the message sent when players after deducting the funds"),
-                file, fileConfiguration, "newFundsMessage", "&8[EliteMobs] &fYou just spent $price $currencyName! You now have $currentAmount $currencyName.", true);
 
         announceImportantEnchantments = ConfigurationEngine.setBoolean(
                 List.of("Sets if enchantments of items with more than 10 enchantments in them will be announced"),

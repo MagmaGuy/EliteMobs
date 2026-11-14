@@ -38,10 +38,6 @@ public class DungeonsConfig extends ConfigurationFile {
     @Getter
     private static int dungeonFoodRegenerationIntervalSeconds;
     @Getter
-    private static String dungeonFoodRegenerationCombatStartMessage;
-    @Getter
-    private static String dungeonFoodRegenerationCombatEndMessage;
-    @Getter
     private static String dynamicDungeonLevelSelectionMenuTitle;
     @Getter
     private static String dynamicDungeonLevelSelectionItemTitle;
@@ -286,12 +282,6 @@ public class DungeonsConfig extends ConfigurationFile {
     @Getter
     private static String skillStackFormat;
 
-    // Taze messages
-    @Getter
-    private static String tazeShockedTitle;
-    @Getter
-    private static String tazeShockedSubtitle;
-
     // LegionsDisciplineSkill messages
     @Getter
     private static String legionsDisciplineBrokenMessage;
@@ -411,12 +401,6 @@ public class DungeonsConfig extends ConfigurationFile {
         dungeonFoodRegenerationIntervalSeconds = Math.max(1, ConfigurationEngine.setInt(
                 List.of("Seconds between level-I saturation pulses while an eligible player is out of combat."),
                 fileConfiguration, "dungeonFoodRegenerationIntervalSeconds", 5));
-        dungeonFoodRegenerationCombatStartMessage = ConfigurationEngine.setString(
-                List.of("Action bar message shown when dungeon combat starts."),
-                file, fileConfiguration, "dungeonFoodRegenerationCombatStartMessage", "&cCombat start", true);
-        dungeonFoodRegenerationCombatEndMessage = ConfigurationEngine.setString(
-                List.of("Action bar message shown when dungeon combat ends."),
-                file, fileConfiguration, "dungeonFoodRegenerationCombatEndMessage", "&aCombat end", true);
         dynamicDungeonLevelSelectionMenuTitle = ConfigurationEngine.setString(
                 List.of("Sets the title for the dynamic dungeon level selection menu"),
                 file, fileConfiguration, "dynamicDungeonLevelSelectionMenuTitle", "&8Select Dungeon Level", true);
@@ -839,15 +823,6 @@ public class DungeonsConfig extends ConfigurationFile {
                         "$current is the placeholder for the current stack count.",
                         "$max is the placeholder for the maximum stack count."),
                 file, fileConfiguration, "skillStackFormat", "&6&l$skillName &7($current/$max stacks)", true);
-
-        // Taze messages
-        tazeShockedTitle = ConfigurationEngine.setString(
-                List.of("Title shown on screen when a player is hit by the Taze power.",
-                        "Leave empty for subtitle only."),
-                file, fileConfiguration, "tazeShockedTitle", "", true);
-        tazeShockedSubtitle = ConfigurationEngine.setString(
-                List.of("Sets the subtitle shown when a player is tazed by an elite mob."),
-                file, fileConfiguration, "tazeShockedSubtitle", "Shocked!", true);
 
         // LegionsDisciplineSkill messages
         legionsDisciplineBrokenMessage = ConfigurationEngine.setString(

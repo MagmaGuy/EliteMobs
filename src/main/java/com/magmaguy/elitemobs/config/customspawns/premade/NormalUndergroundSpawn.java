@@ -13,6 +13,5 @@ public class NormalUndergroundSpawn extends CustomSpawnConfigFields {
         setSurfaceSpawn(false);
         setCanSpawnInLight(false);
         setValidWorldEnvironments(new ArrayList<>(new ArrayList<>(List.of(World.Environment.NORMAL, World.Environment.CUSTOM))));
-        setBypassWorldGuard(false);
     }
 }

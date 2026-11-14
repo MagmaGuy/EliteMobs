@@ -130,16 +130,6 @@ public class PartyConfig extends ConfigurationFile {
     @Getter
     private static String sidebarQuestLine;
     @Getter
-    private static String sidebarHealthGlyph;
-    @Getter
-    private static String sidebarHealthHealthyColor;
-    @Getter
-    private static String sidebarHealthWoundedColor;
-    @Getter
-    private static String sidebarHealthCriticalColor;
-    @Getter
-    private static String sidebarHealthMissingColor;
-    @Getter
     private static String sidebarDownedDisplay;
     @Getter
     private static String sidebarLivesDisplay;
@@ -323,11 +313,6 @@ public class PartyConfig extends ConfigurationFile {
         sidebarLeaderLine = message("sidebarLeaderLine", "&6★ &f$player$health$lives");
         sidebarMemberLine = message("sidebarMemberLine", "&a● &f$player$health$lives");
         sidebarQuestLine = message("sidebarQuestLine", "&bQuest: &f$quest");
-        sidebarHealthGlyph = message("sidebarHealthGlyph", "❤");
-        sidebarHealthHealthyColor = message("sidebarHealthHealthyColor", "&a");
-        sidebarHealthWoundedColor = message("sidebarHealthWoundedColor", "&e");
-        sidebarHealthCriticalColor = message("sidebarHealthCriticalColor", "&c");
-        sidebarHealthMissingColor = message("sidebarHealthMissingColor", "&8");
         sidebarDownedDisplay = message("sidebarDownedDisplay", " &c☠");
         sidebarLivesDisplay = message("sidebarLivesDisplay", " &b◆&f$lives");
         sidebarInviteAction = message("sidebarInviteAction", "&b✉ &f/em party invite <player>");

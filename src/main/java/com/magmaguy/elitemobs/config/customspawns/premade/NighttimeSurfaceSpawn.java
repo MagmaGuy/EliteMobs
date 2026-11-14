@@ -13,6 +13,5 @@ public class NighttimeSurfaceSpawn extends CustomSpawnConfigFields {
         setSurfaceSpawn(true);
         setValidWorldEnvironments(new ArrayList<>(new ArrayList<>(List.of(World.Environment.NORMAL, World.Environment.CUSTOM))));
         setEarliestTime(12000);
-        setBypassWorldGuard(false);
     }
 }

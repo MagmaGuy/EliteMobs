@@ -19,8 +19,6 @@ public class ArenasConfig extends ConfigurationFile {
     @Getter
     private static String arenaStartHintMessage;
     @Getter
-    private static String arenaQuitHintMessage;
-    @Getter
     private static String arenaJoinPlayerMessage;
     @Getter
     private static String arenaJoinSpectatorMessage;
@@ -73,9 +71,6 @@ public class ArenasConfig extends ConfigurationFile {
         arenaStartHintMessage = ConfigurationEngine.setString(
                 List.of("Message that appears to remind players how to start an arena after joining as a player."),
                 file, fileConfiguration, "instanceStartHintMessage", "&2[EliteMobs] &aYou can start the instance by doing &2/em start", true);
-        arenaQuitHintMessage = ConfigurationEngine.setString(
-                List.of("Message that appears to remind players how to leave an arena."),
-                file, fileConfiguration, "instanceQuitHintMessage", "&4[EliteMobs] &cYou can leave the instance by doing &4/em quit", true);
         arenaJoinPlayerMessage = ConfigurationEngine.setString(
                 List.of("Message that appears when players join an arena."),
                 file, fileConfiguration, "arenaJoinPlayerMessage", "&2[EliteMobs] &aYou can start the arena by doing &2/em start &aif there are at least &2$count &aplayers in it! \nYou can leave the arena by doing &c/em quit", true);

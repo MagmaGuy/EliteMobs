@@ -65,8 +65,6 @@ public class EconomySettingsConfig extends ConfigurationFile {
     @Getter
     private static String shopBuyMessage;
     @Getter
-    private static String shopSellMessage;
-    @Getter
     private static String shopInsufficientFundsMessage;
     @Getter
     private static String shopSaleInstructions;
@@ -275,10 +273,6 @@ public class EconomySettingsConfig extends ConfigurationFile {
                 List.of("Message showing the price of an item the player cannot afford.",
                         "Placeholders: $item_value, $currency_name"),
                 file, fileConfiguration, "shopItemCostMessage", "That item costs &c$item_value $currency_name.", true);
-        shopSellMessage = ConfigurationEngine.setString(
-                List.of("Message shown when a player sells an item to the shop.",
-                        "Placeholders: $item_name, $currency_amount, $currency_name"),
-                file, fileConfiguration, "shopSellMessage", "&aYou have sold $item_name &afor $currency_amount $currency_name!", true);
         shopSaleOthersItems = ConfigurationEngine.setString(
                 List.of("Message shown when a player tries to sell an item that is not soulbound to them."),
                 file, fileConfiguration, "shopSalePlayerItemsWarning", "&cYou can't sell items that are not currently soulbound to you!", true);

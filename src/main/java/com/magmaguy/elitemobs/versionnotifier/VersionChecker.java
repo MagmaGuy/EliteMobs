@@ -720,9 +720,6 @@ public class VersionChecker {
                         }
                         Logger.sendSimpleMessage(event.getPlayer(), NightbreakChatStyle.separator());
                     }
-                    if (SHA1Updated) {
-                        event.getPlayer().sendMessage(CommandMessagesConfig.getResourcePackUpdatedMessage());
-                    }
                 }
             }.runTaskLater(MetadataHandler.PLUGIN, 20L * 3);
         }

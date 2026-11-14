@@ -41,8 +41,6 @@ public class CustomTreasureChestConfigFields extends CustomConfigFields {
     private List<String> restockTimers = null;
     private final Map<UUID, Long> cooldowns = new HashMap<>();
     @Getter
-    private List<String> effects = null;
-    @Getter
     private String worldName;
     @Getter
     private Location location;
@@ -64,7 +62,8 @@ public class CustomTreasureChestConfigFields extends CustomConfigFields {
     }
 
     /**
-     * Called to write defaults for a new Custom Boss Mob Entity
+     * Called to write defaults for a new Custom Boss Mob Entity.
+     * {@code effects} is accepted for compatibility and ignored: treasure chest effects were never implemented.
      */
     public CustomTreasureChestConfigFields(String fileName,
                                            boolean isEnabled,
@@ -93,7 +92,6 @@ public class CustomTreasureChestConfigFields extends CustomConfigFields {
         this.mimicCustomBossesList = mimicCustomBossesList;
         this.restockTime = restockTime;
         this.restockTimers = restockTimers;
-        this.effects = effects;
     }
 
     @Override
@@ -126,7 +124,6 @@ public class CustomTreasureChestConfigFields extends CustomConfigFields {
                 Logger.warn("Invalid restock timer in " + filename + ": " + entry);
             }
         }
-        this.effects = processStringList("effects", effects, new ArrayList<>(), false);
         this.locationsString = processStringList("locations", locationsString, new ArrayList<>(), false);
         this.locationString = processString("location", locationString, null, false);
         this.instanced = processBoolean("instanced", instanced, false, false);
