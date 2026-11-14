@@ -66,11 +66,14 @@ public class EliteExplosionEvent extends Event implements Cancellable {
     public void visualExplosionEffect(PowersConfigFields powersConfigFields) {
         VisualExplosionEffectType visualExplosionEffectType;
 
-        if (powersConfigFields == null)
+        // Compared without the extension: these powers are now registered as .lua files, and their legacy .yml
+        // names resolve to the same .lua entry through PowersConfig.getPower.
+        String powerName = powersConfigFields == null ? null : powerBaseName(powersConfigFields.getFilename());
+        if (powerName == null)
             visualExplosionEffectType = VisualExplosionEffectType.NORMAL;
-        else if (powersConfigFields.getFilename().equals("ender_dragon_empowered_lightning.yml"))
+        else if (powerName.equals("ender_dragon_empowered_lightning"))
             visualExplosionEffectType = VisualExplosionEffectType.ASCEND;
-        else if (powersConfigFields.getFilename().equalsIgnoreCase("ender_dragon_tornado.yml")) {
+        else if (powerName.equals("ender_dragon_tornado")) {
             visualExplosionEffectType = VisualExplosionEffectType.HIGH_POWER;
         } else
             visualExplosionEffectType = VisualExplosionEffectType.NORMAL;
@@ -105,6 +108,14 @@ public class EliteExplosionEvent extends Event implements Cancellable {
 
             CrashFix.registerVisualFallingBlock(fallingBlock);
         }
+    }
+
+    private static String powerBaseName(String filename) {
+        if (filename == null) return null;
+        String name = filename.toLowerCase(java.util.Locale.ROOT);
+        for (String extension : new String[]{".yml", ".yaml", ".lua"})
+            if (name.endsWith(extension)) return name.substring(0, name.length() - extension.length());
+        return name;
     }
 
     public enum VisualExplosionEffectType {
