@@ -141,6 +141,7 @@ public class ArrowShopMenu {
     }
 
     public static void shutdown() {
+        EliteMenu.closeViewers(ArrowShopMenuEvents.menus);
         ArrowShopMenuEvents.menus.clear();
     }
 

@@ -801,6 +801,8 @@ public class EliteMobs extends JavaPlugin {
         shutdownStep(ArenaMenu.ArenaMenuEvents::shutdown);
         shutdownStep(ItemEnchantmentMenu.ItemEnchantMenuEvents::shutdown);
         shutdownStep(EliteScrollMenu.EliteScrollMenuEvents::shutdown);
+        shutdownStep(ArrowShopMenu::shutdown);
+        shutdownStep(SkillBonusMenu.SkillBonusMenuEvents::shutdown);
         // Third pass memory leak fixes
         shutdownStep(CrashFix::shutdown);
         shutdownStep(com.magmaguy.elitemobs.commands.admin.RemoveCommand::shutdown);

@@ -249,6 +249,8 @@ public class SkillBonusMenu {
         private static final Map<Inventory, SkillMenuData> skillSelectMenus = new HashMap<>();
 
         public static void shutdown() {
+            EliteMenu.closeViewers(weaponSelectMenus);
+            EliteMenu.closeViewers(skillSelectMenus.keySet());
             weaponSelectMenus.clear();
             skillSelectMenus.clear();
         }
