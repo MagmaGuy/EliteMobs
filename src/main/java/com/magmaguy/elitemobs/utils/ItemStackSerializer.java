@@ -5,7 +5,6 @@ import com.magmaguy.magmacore.util.ChatColorConverter;
 import com.magmaguy.magmacore.util.ItemStackGenerator;
 import com.magmaguy.magmacore.util.Logger;
 import org.bukkit.Material;
-import org.bukkit.configuration.Configuration;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
@@ -48,11 +47,6 @@ public class ItemStackSerializer {
         if (fileConfiguration.contains(fullId + "name")) {
             if (file != null) {
                 String rawName = fileConfiguration.getString(fullId + "name");
-                if (!TranslationsConfig.isEnglish()) {
-                    fileConfiguration.set(fullId + "name", null);
-                    Configuration defaults = fileConfiguration.getDefaults();
-                    if (defaults != null) defaults.set(fullId + "name", null);
-                }
                 name = TranslationsConfig.add(file.getName(), identifier + ".name", rawName);
             } else {
                 name = ChatColorConverter.convert(fileConfiguration.getString(fullId + "name"));
@@ -63,11 +57,6 @@ public class ItemStackSerializer {
         if (fileConfiguration.contains(fullId + "lore")) {
             if (file != null) {
                 List<String> rawLore = fileConfiguration.getStringList(fullId + "lore");
-                if (!TranslationsConfig.isEnglish()) {
-                    fileConfiguration.set(fullId + "lore", null);
-                    Configuration defaults = fileConfiguration.getDefaults();
-                    if (defaults != null) defaults.set(fullId + "lore", null);
-                }
                 lore = TranslationsConfig.add(file.getName(), identifier + ".lore", rawLore);
             } else {
                 lore = ChatColorConverter.convert(fileConfiguration.getStringList(fullId + "lore"));
