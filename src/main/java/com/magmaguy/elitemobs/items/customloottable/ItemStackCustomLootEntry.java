@@ -10,6 +10,7 @@ import java.io.Serializable;
 import java.util.List;
 
 public class ItemStackCustomLootEntry extends CustomLootEntry implements Serializable {
+    private static final long serialVersionUID = 3568897908135999544L;
     private final String serializedItemStack;
 
     public ItemStackCustomLootEntry(List<CustomLootEntry> entries, ItemStack itemStack) {

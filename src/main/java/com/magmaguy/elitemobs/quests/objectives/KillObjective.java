@@ -9,6 +9,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 
 public abstract class KillObjective extends Objective {
+    private static final long serialVersionUID = 4117336758371444395L;
 
     protected KillObjective(int targetAmount, String objectiveName) {
         super(targetAmount, objectiveName);

@@ -10,6 +10,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 
 public class ArenaObjective extends Objective {
+    private static final long serialVersionUID = 70064666117434549L;
 
     @Getter
     public String arenaFilename;

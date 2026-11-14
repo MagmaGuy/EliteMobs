@@ -6,6 +6,7 @@ import com.magmaguy.elitemobs.mobconstructor.custombosses.CustomBossEntity;
 import lombok.Getter;
 
 public class CustomKillObjective extends KillObjective {
+    private static final long serialVersionUID = -7701257530515359027L;
 
     @Getter
     private final String customBossFilename;

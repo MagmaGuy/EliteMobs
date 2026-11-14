@@ -7,6 +7,7 @@ import lombok.Setter;
 import org.bukkit.entity.EntityType;
 
 public class DynamicKillObjective extends KillObjective {
+    private static final long serialVersionUID = 7476094205166547181L;
 
     @Getter
     private final EntityType entityType;

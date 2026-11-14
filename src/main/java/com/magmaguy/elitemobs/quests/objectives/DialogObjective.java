@@ -10,6 +10,7 @@ import org.bukkit.entity.Player;
 import java.util.List;
 
 public class DialogObjective extends Objective {
+    private static final long serialVersionUID = 3642398760462474058L;
 
     @Getter
     private final String targetLocation;

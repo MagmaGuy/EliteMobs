@@ -10,6 +10,7 @@ import org.bukkit.entity.Player;
 import java.io.Serializable;
 
 public abstract class Objective implements Serializable {
+    private static final long serialVersionUID = 7663097038283981646L;
     //todo: add the ability to have multiple quest objective types in here instead of just the one
     //todo: this class should be the one that handles giving out quest rewards
 
