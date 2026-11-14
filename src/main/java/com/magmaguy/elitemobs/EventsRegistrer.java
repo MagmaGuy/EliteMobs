@@ -3,7 +3,6 @@ package com.magmaguy.elitemobs;
 import com.magmaguy.elitemobs.api.*;
 import com.magmaguy.elitemobs.collateralminecraftchanges.*;
 import com.magmaguy.elitemobs.combatsystem.EliteMobDamagedByEliteMobHandler;
-import com.magmaguy.elitemobs.combatsystem.EliteMobGenericDamagedHandler;
 import com.magmaguy.elitemobs.combatsystem.antiexploit.*;
 import com.magmaguy.elitemobs.combatsystem.combattag.CombatTag;
 import com.magmaguy.elitemobs.combatsystem.combattag.DungeonCombatRuntime;
@@ -146,7 +145,6 @@ public class EventsRegistrer {
         register(new com.magmaguy.elitemobs.dungeons.RetiredWorldRedirect());
 
         //Mob damage
-        register(new EliteMobGenericDamagedHandler());
         register(new EliteMobDamagedByEliteMobHandler());
         if (MobCombatSettingsConfig.isEnableDeathMessages())
             register(new PlayerDeathMessageByEliteMob());

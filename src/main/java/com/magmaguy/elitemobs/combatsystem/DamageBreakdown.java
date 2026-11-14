@@ -89,13 +89,6 @@ public class DamageBreakdown {
     }
 
     /**
-     * Gets the active breakdown for a player by UUID.
-     */
-    public static DamageBreakdown getActiveBreakdown(UUID uuid) {
-        return activeBreakdowns.get(uuid);
-    }
-
-    /**
      * Stops tracking and returns the breakdown.
      */
     public static DamageBreakdown stopTracking(Player player) {
@@ -253,47 +246,6 @@ public class DamageBreakdown {
         sb.append(String.format("§7Formula Damage: §f%.1f\n", formulaDamage));
         sb.append(String.format("§7After Multipliers: §f%.1f\n", finalDamage));
         sb.append(String.format("§6§lFINAL DAMAGE: §f§l%.1f\n", finalDamage));
-
-        return sb.toString();
-    }
-
-    /**
-     * Generates a compact one-line summary.
-     */
-    public String toCompactString() {
-        compute();
-        return String.format("§7[SkLv%d WpLv%d vs Lv%d] §fBase:%.1f × Skill:%.2f × Wpn:%.2f = §e%.1f%s",
-                playerSkillLevel, itemLevel, eliteLevel,
-                baseDamage, skillAdjustment, weaponAdjustment,
-                finalDamage,
-                isCriticalHit ? " §cCRIT" : "");
-    }
-
-    /**
-     * Generates a comparison of expected vs actual damage.
-     */
-    public String toComparisonString(double actualDamage) {
-        compute();
-
-        double expected = finalDamage;
-        double difference = actualDamage - expected;
-        double percentDiff = expected > 0 ? (difference / expected) * 100 : 0;
-
-        StringBuilder sb = new StringBuilder();
-        sb.append("§6=== EXPECTED VS ACTUAL ===\n");
-        sb.append(String.format("§7Expected Damage: §f%.1f\n", expected));
-        sb.append(String.format("§7Actual Damage: §f%.1f\n", actualDamage));
-        sb.append(String.format("§7Difference: §%s%.1f (%.1f%%)\n",
-                Math.abs(percentDiff) < 5 ? "a" : "c",
-                difference, percentDiff));
-
-        if (Math.abs(percentDiff) > 10) {
-            sb.append("\n§c⚠ Large discrepancy detected! Check:\n");
-            sb.append("§7- Skill bonuses active?\n");
-            sb.append("§7- Enchantment effects?\n");
-            sb.append("§7- Boss damage modifiers?\n");
-            sb.append("§7- Plugin conflicts?\n");
-        }
 
         return sb.toString();
     }

@@ -59,17 +59,13 @@ public class Explosion {
         regenerateAllPendingBlocks();
     }
 
-    public static void regenerateAllPendingBlocks() {
+    private static void regenerateAllPendingBlocks() {
         for (Explosion explosion : List.copyOf(explosions))
             explosion.resetAllBlocks();
     }
 
     public static void generateFakeExplosion(List<Block> blockList, Entity entity, PowersConfigFields powersConfigFields, Location explosionSourceLocation) {
         generateExplosion(blockList, entity, powersConfigFields, explosionSourceLocation);
-    }
-
-    public static void generateFakeExplosion(List<Block> blockList, Entity entity) {
-        generateExplosion(blockList, entity, null, null);
     }
 
     private static void generateExplosion(EntityExplodeEvent event) {

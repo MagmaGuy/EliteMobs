@@ -43,7 +43,6 @@ public class ActionEvent extends CustomEvent {
         super(customEventsConfigFields);
         this.chance = customEventsConfigFields.getChance();
         this.breakableMaterials = customEventsConfigFields.getBreakableMaterials();
-        setPrimaryCustomBossFilenames(primaryCustomBossFilenames);
     }
 
     public static void shutdown() {

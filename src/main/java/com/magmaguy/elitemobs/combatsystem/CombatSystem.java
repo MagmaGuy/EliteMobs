@@ -14,12 +14,6 @@ public class CombatSystem {
     //DPS increase per tier
     public static final double DPS_PER_LEVEL = 1.6;
 
-    /**
-     * Maximum level for the skill system.
-     * Beyond this level, soft caps apply and progression becomes exponentially harder.
-     */
-    public static final int MAX_SKILL_LEVEL = 100;
-
     private CombatSystem() {
     }
 

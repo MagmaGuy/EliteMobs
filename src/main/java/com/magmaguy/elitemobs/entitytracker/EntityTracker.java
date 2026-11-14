@@ -175,12 +175,6 @@ public class EntityTracker implements Listener {
     }
 
 
-    //Events
-//    @EventHandler(ignoreCancelled = true)
-//    public void onUnload(ChunkUnloadEvent event) {
-//        EntityTracker.wipeChunk(event.getChunk(), RemovalReason.CHUNK_UNLOAD);
-//    }
-
     public static void wipeShutdown() {
         if (ManagedEntityTask != null)
             ManagedEntityTask.cancel();

@@ -34,11 +34,6 @@ public class PotionCombatModifierCalculator {
         return potionEffect.getAmplifier() + 1;
     }
 
-    public static double getIncomingDamageMultiplier(LivingEntity entity) {
-        return getIncomingDamageMultiplier(
-                getEffectLevel(entity, PotionEffectType.RESISTANCE));
-    }
-
     public static double getOutgoingDamageMultiplier(LivingEntity entity) {
         return getOutgoingDamageMultiplier(
                 getEffectLevel(entity, PotionEffectType.STRENGTH),

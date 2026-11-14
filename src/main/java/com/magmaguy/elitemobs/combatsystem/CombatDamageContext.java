@@ -33,10 +33,6 @@ public final class CombatDamageContext {
     private CombatDamageContext() {
     }
 
-    public static Scope bypassPlayerToElite() {
-        return push(PLAYER_TO_ELITE, new DamageOverride(true, 1.0));
-    }
-
     public static Scope bypassEliteToPlayer() {
         return push(ELITE_TO_PLAYER, new DamageOverride(true, 1.0));
     }
