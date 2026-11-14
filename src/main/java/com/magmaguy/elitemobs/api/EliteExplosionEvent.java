@@ -78,6 +78,18 @@ public class EliteExplosionEvent extends Event implements Cancellable {
         } else
             visualExplosionEffectType = VisualExplosionEffectType.NORMAL;
 
+        //One removal task for the whole explosion instead of one per block: it runs on the same tick and removes the
+        //blocks in the order they were spawned. It is scheduled first so blocks spawned before a failure still go.
+        java.util.List<FallingBlock> fallingBlocks = new java.util.ArrayList<>(blockStates.size());
+        new BukkitRunnable() {
+            @Override
+            public void run() {
+                for (FallingBlock fallingBlock : fallingBlocks)
+                    if (fallingBlock.isValid())
+                        fallingBlock.remove();
+            }
+        }.runTaskLater(MetadataHandler.PLUGIN, 20 * 4);
+
         for (BlockState blockState : blockStates) {
             FallingBlock fallingBlock = blockState.getBlock().getWorld().spawnFallingBlock(blockState.getLocation().add(new Vector(0, 0.2, 0)), blockState.getBlockData());
             fallingBlock.setDropItem(false);
@@ -98,13 +110,7 @@ public class EliteExplosionEvent extends Event implements Cancellable {
                     fallingBlock.setVelocity(fallingBlock.getLocation().clone().subtract(explosionSourceLocation).toVector().normalize().setY(1).multiply(0.5));
             }
 
-            new BukkitRunnable() {
-                @Override
-                public void run() {
-                    if (fallingBlock.isValid())
-                        fallingBlock.remove();
-                }
-            }.runTaskLater(MetadataHandler.PLUGIN, 20 * 4);
+            fallingBlocks.add(fallingBlock);
 
             CrashFix.registerVisualFallingBlock(fallingBlock);
         }

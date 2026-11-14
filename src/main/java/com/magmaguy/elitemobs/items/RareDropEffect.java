@@ -15,8 +15,9 @@ public class RareDropEffect implements Listener {
     public static void runEffect(Item item) {
 
         if (!ItemSettingsConfig.isEnableRareItemParticleEffects()) return;
-        if (!(ItemQualityColorizer.getItemQuality(item.getItemStack()).equals(ItemQualityColorizer.ItemQuality.LIGHT_BLUE) ||
-                ItemQualityColorizer.getItemQuality(item.getItemStack()).equals(ItemQualityColorizer.ItemQuality.GOLD)))
+        ItemQualityColorizer.ItemQuality quality = ItemQualityColorizer.getItemQuality(item.getItemStack());
+        if (!(quality.equals(ItemQualityColorizer.ItemQuality.LIGHT_BLUE) ||
+                quality.equals(ItemQualityColorizer.ItemQuality.GOLD)))
             return;
 
         new BukkitRunnable() {

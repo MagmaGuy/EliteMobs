@@ -49,9 +49,10 @@ public class ItemQualityColorizer {
 
         double enchantPercentage = 0;
 
-        //get percentage of max enchants it could have
-        if (maxRankCalculator(itemStack) > 0) {
-            enchantPercentage = enchantmentCount * 100 / maxRankCalculator(itemStack);
+        //get percentage of max enchants it could have; the max rank is computed once since it only reads config
+        int maxRank = maxRankCalculator(itemStack);
+        if (maxRank > 0) {
+            enchantPercentage = enchantmentCount * 100 / maxRank;
         }
 
         if (enchantPercentage > 100)
@@ -91,10 +92,11 @@ public class ItemQualityColorizer {
 
             double enchantPercentage = 0;
 
-            //get percentage of max enchants it could have
-            if (maxRankCalculator(itemStack) > 0) {
+            //get percentage of max enchants it could have; the max rank is computed once since it only reads config
+            int maxRank = maxRankCalculator(itemStack);
+            if (maxRank > 0) {
 
-                enchantPercentage = enchantmentCount * 100 / maxRankCalculator(itemStack);
+                enchantPercentage = enchantmentCount * 100 / maxRank;
 
             }
 

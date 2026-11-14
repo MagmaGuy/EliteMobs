@@ -170,16 +170,17 @@ public class Explosion {
                         if (x == 0 && y == 0 && z == 0) continue;
                         BlockPosition neighbor = new BlockPosition(key.world, key.x + x, key.y + y, key.z + z);
                         if (visited.contains(neighbor)) continue;
-                        BlockState adjacent = state.getBlock().getRelative(x, y, z).getState();
-                        if (isCodependentBlock(adjacent, y)) pending.addLast(adjacent);
+                        //The type decides codependency, so only qualifying neighbors pay for a full state snapshot
+                        Block adjacent = state.getBlock().getRelative(x, y, z);
+                        if (isCodependentBlock(adjacent.getType(), y)) pending.addLast(adjacent.getState());
                     }
         }
     }
 
-    private static boolean isCodependentBlock(BlockState blockState, int y) {
+    private static boolean isCodependentBlock(Material type, int y) {
         //Getter for blocks that will break if the block below breaks
         if (y == 1) {
-            switch (blockState.getType()) {
+            switch (type) {
                 case SUGAR_CANE:
                 case STRUCTURE_BLOCK:
                 case TALL_GRASS:
@@ -234,13 +235,13 @@ public class Explosion {
 
         //Getter for blocks that will break if the block above goes away
         if (y == -1) {
-            if (blockState.getType() == Material.VINE) {
+            if (type == Material.VINE) {
                 return true;
             }
         }
 
         //Generic getter for codependent blocks, blocks that would break if the adjacent block breaks
-        switch (blockState.getType()) {
+        switch (type) {
             case PAINTING:
             case LADDER:
             case LANTERN:
