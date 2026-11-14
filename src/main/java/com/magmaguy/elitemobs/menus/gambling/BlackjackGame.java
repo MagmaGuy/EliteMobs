@@ -57,10 +57,10 @@ public class BlackjackGame {
         try {
 
             // Deal initial cards
-            session.playerHand.add(drawCard(session));
-            session.dealerHand.add(drawCard(session));
-            session.playerHand.add(drawCard(session));
-            session.dealerHand.add(drawCard(session));
+            session.playerHand.add(drawCard());
+            session.dealerHand.add(drawCard());
+            session.playerHand.add(drawCard());
+            session.dealerHand.add(drawCard());
 
 
             String title = GamblingConfig.getBlackjackMenuTitle();
@@ -101,7 +101,7 @@ public class BlackjackGame {
     /**
      * Draws a card from the deck.
      */
-    private static Card drawCard(BlackjackSession session) {
+    private static Card drawCard() {
         int value = ThreadLocalRandom.current().nextInt(1, 14);
         int suit = ThreadLocalRandom.current().nextInt(0, 4);
         return new Card(value, suit);
@@ -278,7 +278,7 @@ public class BlackjackGame {
         if (session.gameState != GameState.PLAYING) return;
 
         // Draw card
-        session.playerHand.add(drawCard(session));
+        session.playerHand.add(drawCard());
         session.canDoubleDown = false;
 
         int total = calculateHandValue(session.playerHand);
@@ -330,7 +330,7 @@ public class BlackjackGame {
         session.canDoubleDown = false;
 
         // Draw exactly one card
-        session.playerHand.add(drawCard(session));
+        session.playerHand.add(drawCard());
 
         int total = calculateHandValue(session.playerHand);
 
@@ -359,7 +359,7 @@ public class BlackjackGame {
 
                 // Dealer draws until 17
                 if (dealerTotal < 17) {
-                    session.dealerHand.add(drawCard(session));
+                    session.dealerHand.add(drawCard());
                     updateDisplay(inventory, session, true);
                     player.playSound(player.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1.0f, 1.0f);
                 } else {
@@ -487,7 +487,7 @@ public class BlackjackGame {
         BlackjackMenuEvents.menus.remove(session.inventory);
         double payout = 0;
         if (session.gameState == GameState.DEALER_TURN) {
-            while (calculateHandValue(session.dealerHand) < 17) session.dealerHand.add(drawCard(session));
+            while (calculateHandValue(session.dealerHand) < 17) session.dealerHand.add(drawCard());
             int dealer = calculateHandValue(session.dealerHand);
             int player = calculateHandValue(session.playerHand);
             if (dealer > 21 || player > dealer)

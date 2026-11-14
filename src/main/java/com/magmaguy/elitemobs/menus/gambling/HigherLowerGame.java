@@ -254,7 +254,6 @@ public class HigherLowerGame {
 
         // Store for animation
         session.nextCard = nextCard;
-        session.lastGuessCorrect = playerWins;
 
         // STEP 2: Process outcome BEFORE animation
         if (playerWins) {
@@ -476,7 +475,6 @@ public class HigherLowerGame {
         int streak = 0;
         double multiplier = 1.0;
         boolean isProcessing = false;
-        boolean lastGuessCorrect = false;
         boolean gameOver = false;
         boolean forcedCashOut = false;
         double winAmount = 0;

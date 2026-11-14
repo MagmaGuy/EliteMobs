@@ -20,8 +20,8 @@ import java.util.*;
  */
 public class GetLootMenu extends EliteMenu implements Listener {
 
-    private static final List<Integer> lootSlots = new ArrayList<>(new ArrayList<>(List.of(10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31,
-            32, 33, 34, 37, 38, 39, 40, 41, 42, 43, 46, 47, 48, 49, 50, 51, 52)));
+    private static final List<Integer> lootSlots = new ArrayList<>(List.of(10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31,
+            32, 33, 34, 37, 38, 39, 40, 41, 42, 43, 46, 47, 48, 49, 50, 51, 52));
     public static HashMap<UUID, GetLootMenu> inventories = new HashMap<>();
 
     public GetLootMenu(Player player) {
@@ -161,7 +161,7 @@ public class GetLootMenu extends EliteMenu implements Listener {
                 return;
             }
 
-            if (currentItem == null || currentItem.getItemMeta() == null) return;
+            if (currentItem.getItemMeta() == null) return;
             //CASE: If it was the "back to home" button
             if (event.getSlot() == 4) {
                 new GetLootMenu(player);

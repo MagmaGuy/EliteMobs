@@ -198,26 +198,22 @@ public class ProceduralShopMenu {
                 }
 
             //These slots are for buying items
-            if (EliteMenu.isTopMenu(event)) {
+            if (!inventoryHasFreeSlots) {
 
-                if (!inventoryHasFreeSlots) {
+                player.sendMessage(ProceduralShopMenuConfig.messageFullInventory);
+                player.closeInventory();
 
-                    player.sendMessage(ProceduralShopMenuConfig.messageFullInventory);
-                    player.closeInventory();
-
-                } else {
-                    // Check gear restriction before allowing purchase
-                    if (!GearRestrictionHandler.canEquip(player, itemStack)) {
-                        GearRestrictionHandler.sendRestrictionMessage(player, itemStack);
-                        return;
-                    }
-
-                    // Player has enough money and meets skill requirements
-                    if (!SharedShopElements.purchase(player, itemStack, itemValue)) return;
-                    populateShop(event.getInventory(), Bukkit.getPlayer(event.getWhoClicked().getUniqueId()));
-                    SharedShopElements.buyMessage(player, itemDisplayName, itemValue);
-
+            } else {
+                // Check gear restriction before allowing purchase
+                if (!GearRestrictionHandler.canEquip(player, itemStack)) {
+                    GearRestrictionHandler.sendRestrictionMessage(player, itemStack);
+                    return;
                 }
+
+                // Player has enough money and meets skill requirements
+                if (!SharedShopElements.purchase(player, itemStack, itemValue)) return;
+                populateShop(event.getInventory(), Bukkit.getPlayer(event.getWhoClicked().getUniqueId()));
+                SharedShopElements.buyMessage(player, itemDisplayName, itemValue);
 
             }
 

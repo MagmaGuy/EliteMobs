@@ -172,9 +172,6 @@ public class SlotMachineGame {
         payoutLore.add(GamblingConfig.getSlotsPayoutsTitle());
         payoutLore.add("");
         for (Symbol symbol : Symbol.values()) {
-            String rarity = symbol.getChancePercent() >= 20 ? "&7" :
-                           symbol.getChancePercent() >= 10 ? "&e" :
-                           symbol.getChancePercent() >= 5 ? "&6" : "&b";
             String multiplier = String.format("%.1f", symbol.getPayoutMultiplier());
             String twoMatch = String.format("%.2f", symbol.getPayoutMultiplier() * 0.25);
             payoutLore.add(ChatColorConverter.convert(GamblingConfig.getSlotsPayoutSymbolFormat().replace("$symbol", symbol.displayName).replace("$multiplier", multiplier).replace("$twoMatch", twoMatch)));
@@ -235,8 +232,6 @@ public class SlotMachineGame {
 
         // STEP 2: Calculate payout BEFORE animation
         double payout = calculatePayout(results, session.betAmount);
-        session.winAmount = payout;
-        session.playerWon = payout > 0;
 
         // STEP 3: Resolve outcome BEFORE animation (safety-first)
         session.winAmount = GamblingEconomyHandler.resolveOutcome(player.getUniqueId(), payout);
@@ -525,7 +520,6 @@ public class SlotMachineGame {
     private static class SlotSession extends GamblingSession {
         Symbol[] results;
         boolean isSpinning = false;
-        boolean playerWon = false;
         double winAmount = 0;
         boolean gameOver = false;
 
@@ -562,7 +556,6 @@ public class SlotMachineGame {
                 session.gameOver = false;
                 session.isSpinning = false;
                 session.results = null;
-                session.playerWon = false;
                 session.winAmount = 0;
                 setupInitialDisplay(event.getInventory(), session);
             }

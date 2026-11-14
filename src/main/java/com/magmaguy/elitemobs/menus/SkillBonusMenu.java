@@ -115,7 +115,7 @@ public class SkillBonusMenu {
         skills.sort(Comparator.comparingInt(SkillBonusConfigFields::getUnlockTier));
 
         // Create menu data with slot mapping
-        SkillMenuData menuData = new SkillMenuData(skillType, player.getUniqueId());
+        SkillMenuData menuData = new SkillMenuData(skillType);
 
         // Group skills by tier
         Map<Integer, List<SkillBonusConfigFields>> tierMap = new LinkedHashMap<>();
@@ -391,13 +391,10 @@ public class SkillBonusMenu {
         @Getter
         private final SkillType skillType;
         @Getter
-        private final UUID playerUUID;
-        @Getter
         private final Map<Integer, SkillBonusConfigFields> slotToSkill = new HashMap<>();
 
-        public SkillMenuData(SkillType skillType, UUID playerUUID) {
+        public SkillMenuData(SkillType skillType) {
             this.skillType = skillType;
-            this.playerUUID = playerUUID;
         }
     }
 }

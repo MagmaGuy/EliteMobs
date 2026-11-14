@@ -28,10 +28,6 @@ public final class LootItemPolicy {
         return config.getWeaponType() != null || isEquipment(new ItemStack(config.getMaterial()));
     }
 
-    public static boolean keepsMobProvenance(ItemStack item) {
-        return keepsMobProvenance(item, null);
-    }
-
     public static boolean keepsMobProvenance(ItemStack item, ItemConstructionContext construction) {
         return isEquipment(item, construction) || item.getMaxStackSize() == 1;
     }

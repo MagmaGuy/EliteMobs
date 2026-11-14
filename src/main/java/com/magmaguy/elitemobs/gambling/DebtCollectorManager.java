@@ -188,21 +188,6 @@ public class DebtCollectorManager implements Listener {
     }
 
     /**
-     * Gets the Debt Collector targeting a specific player.
-     */
-    public static CustomBossEntity getDebtCollectorForPlayer(UUID playerUUID) {
-        return activeDebtCollectors.get(playerUUID);
-    }
-
-    /**
-     * Checks if a player has an active Debt Collector.
-     */
-    public static boolean hasActiveDebtCollector(UUID playerUUID) {
-        CustomBossEntity boss = activeDebtCollectors.get(playerUUID);
-        return boss != null && boss.exists();
-    }
-
-    /**
      * Shuts down the Debt Collector system.
      */
     public static void shutdown() {

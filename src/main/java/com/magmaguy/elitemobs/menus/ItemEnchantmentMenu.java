@@ -210,12 +210,9 @@ public class ItemEnchantmentMenu extends EliteMenu {
 
         private void handleBottomInventory(InventoryClickEvent event) {
             if (EliteEnchantmentItems.isEliteEnchantmentBook(event.getCurrentItem())) {
+                //Make sure enchant books themselves can't be enchanted
                 if (event.getInventory().getItem(ENCHANTED_BOOK_SLOT) == null)
                     moveOneItemUp(ENCHANTED_BOOK_SLOT, event);
-                else
-                //Make sure enchant books themselves can't be enchanted
-                {
-                }
             } else if (EliteEnchantmentItems.isEliteLuckyTicket(event.getCurrentItem()) &&
                     event.getView().getTopInventory().getItem(LUCKY_TICKET_SLOT) == null) {
                 moveOneItemUp(LUCKY_TICKET_SLOT, event);

@@ -111,7 +111,6 @@ public class UnbindMenu extends EliteMenu {
                 List<String> lore = new ArrayList<>();
                 for (String string : UnbinderMenuConfig.getConfirmButton().getItemMeta().getLore())
                     lore.add(string);
-                UnbinderMenuConfig.getConfirmButton().getItemMeta().setLore(lore);
                 ItemMeta clonedMeta = clonedConfirmButton.getItemMeta();
                 clonedMeta.setLore(lore);
                 clonedConfirmButton.setItemMeta(clonedMeta);
@@ -173,8 +172,6 @@ public class UnbindMenu extends EliteMenu {
                         }
 
             } else if (isTopMenu(event)) {
-
-                if (currentItem == null) return;
 
                 //return item to inventory
                 if (event.getSlot() == layout.consumable() || event.getSlot() == layout.item()) {

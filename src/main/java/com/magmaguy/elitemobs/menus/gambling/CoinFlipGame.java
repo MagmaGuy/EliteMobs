@@ -284,7 +284,6 @@ public class CoinFlipGame {
                             .replace("%amount%", String.format("%.2f", session.winAmount))
             );
 
-            session.gameOver = true;
             return;
         }
 
@@ -334,8 +333,6 @@ public class CoinFlipGame {
             GamblingDisplay.playLoseSound(player);
             GamblingDisplay.sendLoseMessage(player, session.betAmount, GamblingConfig.getBettingCoinFlipName());
         }
-
-        session.gameOver = true;
     }
 
     public static void shutdown() {
@@ -368,7 +365,6 @@ public class CoinFlipGame {
         boolean landedOnEdge = false; // 1% chance - 10x payout!
         boolean playerWon;
         double winAmount;
-        boolean gameOver = false;
 
         CoinFlipSession(UUID playerUUID, int betAmount) {
             super(playerUUID, betAmount);

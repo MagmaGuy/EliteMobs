@@ -1,7 +1,6 @@
 package com.magmaguy.elitemobs.menus;
 
 import org.bukkit.entity.HumanEntity;
-import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -12,7 +11,7 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.List;
 
-public class EliteMenu implements Listener {
+public class EliteMenu {
     protected static void validateSlots(int size, Collection<Integer> slots) {
         Set<Integer> occupied = new HashSet<>();
         for (Integer slot : slots)
@@ -73,22 +72,13 @@ public class EliteMenu implements Listener {
         event.getCurrentItem().setAmount(event.getCurrentItem().getAmount() - 1);
     }
 
-    //Returns true if there was an item loss
-    public static boolean moveItemDown(Inventory inventoryToClear, int slotToClear, HumanEntity player, boolean canDrop) {
-        boolean itemLoss = false;
-        if (inventoryToClear.getItem(slotToClear) == null) return itemLoss;
-        HashMap<Integer, ItemStack> leftovers = player.getInventory().addItem(inventoryToClear.getItem(slotToClear));
-        //Item is ultimately lost if the inventory is full and it can't be dropped
-        if (!leftovers.isEmpty() && canDrop)
-            leftovers.values().forEach(item -> player.getWorld().dropItem(player.getLocation(), item));
-        else if (!leftovers.isEmpty())
-            itemLoss = true;
-        inventoryToClear.setItem(slotToClear, null);
-        return itemLoss;
-    }
-
     public static void moveItemDown(Inventory inventoryToClear, int slotToClear, HumanEntity player) {
-        moveItemDown(inventoryToClear, slotToClear, player, true);
+        if (inventoryToClear.getItem(slotToClear) == null) return;
+        HashMap<Integer, ItemStack> leftovers = player.getInventory().addItem(inventoryToClear.getItem(slotToClear));
+        //Items that do not fit in the player's inventory are dropped at their feet
+        if (!leftovers.isEmpty())
+            leftovers.values().forEach(item -> player.getWorld().dropItem(player.getLocation(), item));
+        inventoryToClear.setItem(slotToClear, null);
     }
 
 }
