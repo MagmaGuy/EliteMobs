@@ -48,7 +48,7 @@ import javax.annotation.Nullable;
 import java.util.*;
 import java.util.logging.Level;
 
-public class CustomBossEntity extends EliteEntity implements Listener, PersistentObject, PersistentMovingEntity {
+public class CustomBossEntity extends EliteEntity implements PersistentObject, PersistentMovingEntity {
 
     public static Set<CustomBossEntity> dynamicLevelBossEntities = new HashSet<>();
     @Getter

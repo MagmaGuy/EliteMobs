@@ -164,10 +164,6 @@ public class CustomMusic {
                 beginPlayback(player);
     }
 
-    private void play(Player player) {
-        beginPlayback(player);
-    }
-
     private void beginPlayback(Player player) {
         if (!valid || !isPlaybackEligible(player)) return;
         UUID playerId = player.getUniqueId();
@@ -236,7 +232,7 @@ public class CustomMusic {
             @Override
             public void run() {
                 playerTasks.release(playerId, PlayerTaskRegistry.Role.DELAYED_START);
-                play(org.bukkit.Bukkit.getPlayer(playerId));
+                beginPlayback(org.bukkit.Bukkit.getPlayer(playerId));
             }
         }.runTaskLater(MetadataHandler.PLUGIN, 20);
         playerTasks.replace(playerId, PlayerTaskRegistry.Role.DELAYED_START, task::cancel);

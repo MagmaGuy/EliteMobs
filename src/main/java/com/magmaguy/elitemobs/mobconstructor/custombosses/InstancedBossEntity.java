@@ -8,8 +8,6 @@ import com.magmaguy.elitemobs.config.custombosses.CustomBossesConfigFields;
 import com.magmaguy.elitemobs.instanced.dungeons.DungeonInstance;
 import com.magmaguy.elitemobs.instanced.dungeons.DifficultyResolver;
 import com.magmaguy.elitemobs.instanced.dungeons.DynamicDungeonInstance;
-import com.magmaguy.elitemobs.mobconstructor.PersistentMovingEntity;
-import com.magmaguy.elitemobs.mobconstructor.PersistentObject;
 import com.magmaguy.elitemobs.playerdata.ElitePlayerInventory;
 import com.magmaguy.elitemobs.utils.ConfigurationLocation;
 import com.magmaguy.magmacore.util.AttributeManager;
@@ -25,7 +23,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-public class InstancedBossEntity extends RegionalBossEntity implements PersistentObject, PersistentMovingEntity {
+public class InstancedBossEntity extends RegionalBossEntity {
     private static final ArrayListMultimap<String, InstancedBossContainer> instancedBossEntities = ArrayListMultimap.create();
     @Getter
     private  DungeonInstance dungeonInstance = null;

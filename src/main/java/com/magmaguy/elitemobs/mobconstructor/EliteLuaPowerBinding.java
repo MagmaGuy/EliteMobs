@@ -56,13 +56,6 @@ final class EliteLuaPowerBinding implements AutoCloseable {
                 .toList();
     }
 
-    boolean containsPower(NamespacedKey key) {
-        for (AttachedPower attachedPower : attachedPowers) {
-            if (attachedPower.entry().key().equals(key)) return true;
-        }
-        return false;
-    }
-
     boolean matchesAttachmentOrder(List<ElitePower> currentPowers) {
         if (currentPowers.size() != attachedPowers.size()) return false;
         for (int index = 0; index < currentPowers.size(); index++) {
