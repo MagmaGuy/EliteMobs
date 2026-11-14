@@ -56,17 +56,11 @@ public class EnchantmentGenerator {
             if (entry == null) continue;
             EnchantmentsConfigFields enchantmentsConfigFields = EnchantmentsConfig.getEnchantment(entry.getKey().getKey().getKey().toLowerCase(Locale.ROOT) + ".yml");
             if (enchantmentsConfigFields == null || !enchantmentsConfigFields.isEnabled()) continue;
-            if (enchantmentMap.get(entry.getKey()) > entry.getKey().getMaxLevel()) {
-                if (EliteEnchantments.isPotentialEliteEnchantment(entry.getKey())) {
-                    if (enchantmentMap.get(entry.getKey()) > entry.getKey().getMaxLevel()) {
-                        writeNative(itemMeta, entry.getKey(), entry.getKey().getMaxLevel());
-                    } else
-                        writeNative(itemMeta, entry.getKey(), enchantmentMap.get(entry.getKey()));
-                } else
-                    writeNative(itemMeta, entry.getKey(), entry.getValue());
-            } else {
+            if (enchantmentMap.get(entry.getKey()) > entry.getKey().getMaxLevel()
+                    && EliteEnchantments.isPotentialEliteEnchantment(entry.getKey()))
+                writeNative(itemMeta, entry.getKey(), entry.getKey().getMaxLevel());
+            else
                 writeNative(itemMeta, entry.getKey(), entry.getValue());
-            }
         }
         return itemMeta;
     }
@@ -362,8 +356,6 @@ public class EnchantmentGenerator {
 
             if (newEnchantInt == 0) validEnchantments.remove(enchantment);
 
-            secondaryEnchantmentCount--;
-
         }
 
         //this applies the vanilla enchants
@@ -503,10 +495,8 @@ public class EnchantmentGenerator {
             if (ThreadLocalRandom.current().nextDouble() < 0.5)
                 return enchantmentMap;
 
-        if (enchantmentsConfigFields != null && enchantmentsConfigFields.isEnabled()) {
-            Enchantment enchantment = enchantmentsConfigFields.getEnchantment();
-            enchantmentMap.put(enchantment, enchantmentsConfigFields.getMaxLevel());
-        }
+        Enchantment enchantment = enchantmentsConfigFields.getEnchantment();
+        enchantmentMap.put(enchantment, enchantmentsConfigFields.getMaxLevel());
 
         return enchantmentMap;
 
