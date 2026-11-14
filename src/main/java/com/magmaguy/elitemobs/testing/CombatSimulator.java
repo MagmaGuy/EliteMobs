@@ -186,55 +186,6 @@ public class CombatSimulator {
     private BlockData savedBlockData = null;
 
     /**
-     * Updates a dummy's name to show it's currently being tested.
-     * <p>
-     * Note: Not used in batch testing mode, but available for single-skill testing.
-     */
-    public void markDummyAsTesting(String skillId, String skillName, SkillType skillType) {
-        CustomBossEntity dummy = dummies.get(skillId);
-        if (dummy != null && dummy.isValid() && dummy.getLivingEntity() != null) {
-            String displayName = "§6⚔ " + skillType.getDisplayName() + " §7- §e" + skillName + " §6[TESTING]";
-            dummy.getLivingEntity().setCustomName(displayName);
-        }
-    }
-
-    /**
-     * Updates a dummy's name to show the test passed.
-     * <p>
-     * Note: Not used in batch testing mode, but available for single-skill testing.
-     */
-    public void markDummyAsPassed(String skillId, String skillName, SkillType skillType, double procRate) {
-        CustomBossEntity dummy = dummies.get(skillId);
-        if (dummy != null && dummy.isValid() && dummy.getLivingEntity() != null) {
-            String displayName = String.format("§a✓ %s §7- §f%s §a[%.0f%%]",
-                    skillType.getDisplayName(), skillName, procRate * 100);
-            dummy.getLivingEntity().setCustomName(displayName);
-            dummy.getLivingEntity().setGlowing(false);
-        }
-    }
-
-    /**
-     * Updates a dummy's name to show the test failed.
-     * <p>
-     * Note: Not used in batch testing mode, but available for single-skill testing.
-     */
-    public void markDummyAsFailed(String skillId, String skillName, SkillType skillType, String reason) {
-        CustomBossEntity dummy = dummies.get(skillId);
-        if (dummy != null && dummy.isValid() && dummy.getLivingEntity() != null) {
-            String displayName = "§c✗ " + skillType.getDisplayName() + " §7- §f" + skillName + " §c[FAILED]";
-            dummy.getLivingEntity().setCustomName(displayName);
-            // Keep glowing red for failed tests
-        }
-    }
-
-    /**
-     * Gets a dummy by skill ID.
-     */
-    public CustomBossEntity getDummy(String skillId) {
-        return dummies.get(skillId);
-    }
-
-    /**
      * Gets the living entity for a dummy.
      */
     public LivingEntity getDummyEntity(String skillId) {
@@ -292,22 +243,6 @@ public class CombatSimulator {
             return spawnDummyForSkill(skill, spawnLoc);
         }
         return true;
-    }
-
-    /**
-     * Removes a specific dummy by skill ID.
-     */
-    public void removeDummy(String skillId) {
-        CustomBossEntity dummy = dummies.remove(skillId);
-        if (dummy != null && dummy.isValid() && dummy.getLivingEntity() != null) {
-            LivingEntity entity = dummy.getLivingEntity();
-            entity.setHealth(0);
-            entity.remove();
-            if (entity == currentDummyEntity) {
-                currentDummyEntity = null;
-            }
-        }
-        dummyLocations.remove(skillId);
     }
 
     /**
@@ -466,7 +401,6 @@ public class CombatSimulator {
     }
 
     // Track pending projectile damage for async measurement
-    private double lastProjectileDamage = 0;
     private String lastProjectileTarget = null;
     private double lastTargetHealthBefore = 0;
 
@@ -475,7 +409,6 @@ public class CombatSimulator {
      * to avoid stale data from previous tests.
      */
     public void resetProjectileTracking() {
-        lastProjectileDamage = 0;
         lastProjectileTarget = null;
         lastTargetHealthBefore = 0;
     }
@@ -655,13 +588,6 @@ public class CombatSimulator {
 
         double healthAfter = target.getHealth();
         return Math.max(0, healthBefore - healthAfter);
-    }
-
-    /**
-     * Gets the number of active dummies.
-     */
-    public int getDummyCount() {
-        return dummies.size();
     }
 
     /**
@@ -954,50 +880,6 @@ public class CombatSimulator {
         return breakdownDiagnostics.simulateMeleeAttack(skillId);
     }
 
-    /**
-     * Performs multiple melee attacks and returns an averaged breakdown summary.
-     *
-     * @param skillId   The skill ID for the dummy
-     * @param hitCount  Number of hits to simulate
-     * @return Formatted string with breakdown summary
-     */
-    public String simulateMultipleAttacksWithBreakdown(String skillId, int hitCount) {
-        return breakdownDiagnostics.simulateMultipleAttacks(skillId, hitCount);
-    }
-
-    /**
-     * Outputs a detailed damage breakdown to the player.
-     *
-     * @param breakdown The breakdown to display
-     */
-    public void sendBreakdownToPlayer(DamageBreakdown breakdown) {
-        breakdownDiagnostics.sendToPlayer(breakdown);
-    }
-
-    /**
-     * Runs a quick damage test and outputs the results.
-     * Spawns a temporary dummy, performs an attack, and shows the breakdown.
-     *
-     * @param dummyLevel The level of dummy to spawn (uses training_dummy_lv{level}.yml)
-     */
-    public void runQuickDamageTest(int dummyLevel) {
-        breakdownDiagnostics.runQuickDamageTest(dummyLevel);
-    }
-
-    /**
-     * Checks if the player has an active damage breakdown tracking session.
-     */
-    public boolean hasActiveBreakdownTracking() {
-        return breakdownDiagnostics.isTracking();
-    }
-
-    /**
-     * Stops breakdown tracking and returns the result.
-     */
-    public DamageBreakdown stopBreakdownTracking() {
-        return breakdownDiagnostics.stopTracking();
-    }
-
     // ===== DAMAGE TEST DUMMY =====
 
     /**
@@ -1017,61 +899,5 @@ public class CombatSimulator {
             blockingOverride = false;
             testDamageOverride = -1;
         }
-    }
-
-    /**
-     * Spawns the dedicated damage test dummy for baseline damage validation.
-     * Uses the premade {@link #DAMAGE_TEST_DUMMY_CONFIG} which is always available
-     * regardless of installed content packages.
-     *
-     * @param skillId The skill ID to associate with this dummy
-     * @return true if the dummy was spawned successfully
-     */
-    public boolean spawnDamageTestDummy(String skillId) {
-        // Kill the current singleton entity first
-        killCurrentDummy();
-        removeAllDummies();
-        resetProjectileTracking();
-
-        // Spawn 5 blocks in front of the player, at ground level
-        org.bukkit.util.Vector direction = player.getLocation().getDirection();
-        direction.setY(0).normalize();
-        Location spawnLoc = player.getLocation().add(direction.multiply(5));
-        int highestY = spawnLoc.getWorld().getHighestBlockYAt(spawnLoc);
-        spawnLoc.setY(highestY + 1);
-        spawnLoc.setDirection(player.getLocation().toVector().subtract(spawnLoc.toVector()).normalize());
-
-        String configToUse = DAMAGE_TEST_DUMMY_CONFIG;
-        CustomBossesConfigFields config = CustomBossesConfig.getCustomBoss(configToUse);
-        if (config == null) {
-            // Fallback to combat dummy if damage test dummy doesn't exist yet
-            config = CustomBossesConfig.getCustomBoss(COMBAT_DUMMY_CONFIG);
-            configToUse = COMBAT_DUMMY_CONFIG;
-        }
-        if (config == null) {
-            config = CustomBossesConfig.getCustomBoss(DUMMY_CONFIG);
-            configToUse = DUMMY_CONFIG;
-        }
-        if (config == null) return false;
-
-        CustomBossEntity dummy = RegionalBossEntity.createTemporaryRegionalBossEntity(configToUse, spawnLoc);
-        if (dummy == null) return false;
-
-        dummy.spawn(true);
-
-        if (dummy.getLivingEntity() != null) {
-            LivingEntity entity = dummy.getLivingEntity();
-            entity.setMaximumNoDamageTicks(0);
-            NMSManager.getAdapter().setDamageCooldownTicks(entity, 0);
-            entity.setCustomName("§eDamage Test Dummy §7[Baseline]");
-            entity.setCustomNameVisible(true);
-            entity.setGlowing(true);
-
-            currentDummyEntity = entity;
-            dummies.put(skillId, dummy);
-            dummyLocations.put(skillId, spawnLoc);
-            return true;
-        }
-        return false;
     }
 }
