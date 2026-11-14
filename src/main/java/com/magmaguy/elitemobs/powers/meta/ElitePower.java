@@ -1,8 +1,6 @@
 package com.magmaguy.elitemobs.powers.meta;
 
-import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.elitemobs.api.EliteMobDamagedByPlayerEvent;
-import com.magmaguy.elitemobs.api.PlayerDamagedByEliteMobEvent;
 import com.magmaguy.elitemobs.config.CustomConfigFields;
 import com.magmaguy.elitemobs.config.powers.LuaPowerConfigFields;
 import com.magmaguy.elitemobs.config.powers.PowersConfigFields;
@@ -14,7 +12,6 @@ import com.magmaguy.magmacore.util.Logger;
 import lombok.Getter;
 import lombok.Setter;
 import org.bukkit.entity.LivingEntity;
-import org.bukkit.scheduler.BukkitRunnable;
 import com.magmaguy.shaded.reflections.Reflections;
 
 import java.util.HashMap;
@@ -49,13 +46,7 @@ public class ElitePower {
     @Getter
     @Setter
     private int globalCooldownTime = 0;
-    @Getter
-    @Setter
-    private boolean inGlobalCooldown = false;
     private long powerCooldownExpiresAt;
-    @Getter
-    @Setter
-    private boolean isFiring = false;
     @Getter
     @Setter
     private EliteEntity ownerEntity = null;
@@ -141,9 +132,8 @@ public class ElitePower {
      * {@code ignoreGlobalCooldown} has exactly one caller,
      * {@link com.magmaguy.elitemobs.powers.meta.CustomSummonPower.CustomSummonPowerEvent#onHit}, and it exists so
      * that ON_HIT reinforcements roll their own configured chance on every qualifying hit instead of queueing behind
-     * the boss's power rotation. The flag used to skip only {@link #isInGlobalCooldown()}, which is a per-power flag
-     * that {@link CustomSummonPower} never sets - so the flag was a no-op while the boss-wide cooldown below still
-     * rejected the hit.
+     * the boss's power rotation. The flag used to skip only a per-power global-cooldown flag that nothing ever set
+     * (since removed) - so the flag was a no-op while the boss-wide cooldown below still rejected the hit.
      * <p>
      * That boss-wide flag is {@link EliteEntity#isInCooldown()}, set by {@link EliteEntity#doGlobalPowerCooldown(int)}
      * whenever <i>any</i> other power fires: every {@link EliteScript} with a {@code Cooldowns.global} entry, and every
@@ -159,26 +149,6 @@ public class ElitePower {
         if (event.getEliteMobEntity().getLivingEntity() == null) return false;
         if (!event.getEliteMobEntity().isAIActive()) return false;
         if (ignoreGlobalCooldown) return true;
-        if (elitePower.isInGlobalCooldown()) return false;
-        return !event.getEliteMobEntity().isInCooldown();
-    }
-
-    protected static boolean eventIsValid(EliteMobDamagedByPlayerEvent event, ElitePower elitePower) {
-        if (event.isCancelled()) return false;
-        if (event.getEliteMobEntity().getPowerSuppression().isSuppressed()) return false;
-        if (event.getEliteMobEntity().getLivingEntity() == null) return false;
-        if (!event.getEliteMobEntity().isAIActive()) return false;
-        if (elitePower.isInGlobalCooldown()) return false;
-        if (elitePower.isInCooldown(event.getEliteMobEntity())) return false;
-        return !event.getEliteMobEntity().isInCooldown();
-    }
-
-    protected static boolean eventIsValid(PlayerDamagedByEliteMobEvent event, ElitePower elitePower) {
-        if (event.isCancelled()) return false;
-        if (event.getEliteMobEntity().getPowerSuppression().isSuppressed()) return false;
-        if (event.getEliteMobEntity().getLivingEntity() == null) return false;
-        if (!event.getEliteMobEntity().isAIActive()) return false;
-        if (elitePower.isInGlobalCooldown()) return false;
         return !event.getEliteMobEntity().isInCooldown();
     }
 
@@ -237,15 +207,6 @@ public class ElitePower {
         return GameClock.getCurrentTick() < powerCooldownExpiresAt;
     }
 
-    public void setInCooldown(EliteEntity eliteEntity, boolean inCooldown) {
-        eliteEntity.setInCooldown(inCooldown);
-        setInGlobalCooldown(inCooldown);
-    }
-
-    public void doCooldown(EliteEntity eliteEntity) {
-        applyCooldowns(eliteEntity, 20);
-    }
-
     public void doCooldownTicks(EliteEntity eliteEntity) {
         applyCooldowns(eliteEntity, 1);
     }
@@ -256,27 +217,6 @@ public class ElitePower {
         if (powerCooldownTime > 0)
             powerCooldownExpiresAt = Math.max(powerCooldownExpiresAt,
                     GameClock.getCurrentTick() + (long) powerCooldownTime * ticksPerUnit);
-    }
-
-    protected void doGlobalCooldown(int ticks, EliteEntity eliteEntity) {
-        setInGlobalCooldown(true);
-        eliteEntity.doCooldown();
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                setInGlobalCooldown(false);
-            }
-        }.runTaskLater(MetadataHandler.PLUGIN, ticks);
-    }
-
-    protected void doGlobalCooldown(int ticks) {
-        setInGlobalCooldown(true);
-        new BukkitRunnable() {
-            @Override
-            public void run() {
-                setInGlobalCooldown(false);
-            }
-        }.runTaskLater(MetadataHandler.PLUGIN, ticks);
     }
 
 }

@@ -89,13 +89,6 @@ public class ProjectileDamage {
         }.runTaskTimer(MetadataHandler.PLUGIN, 0, 1);
     }
 
-    /**
-     * Creates a gold nugget projectile at the specified location with the given velocity.
-     */
-    public static FakeProjectile createGoldNuggetProjectile(Location location, Vector velocity) {
-        return new GoldNuggetBurst().create(location, velocity);
-    }
-
     /** Viewer candidates belong to one Lua context and one native tick. */
     public static final class GoldNuggetBurst {
         private long tick = Long.MIN_VALUE;
@@ -163,13 +156,6 @@ public class ProjectileDamage {
                     .build(spawnLocation);
         }
 
-        public void displayToNearbyPlayers(double radius) {
-            for (Entity entity : location.getWorld().getNearbyEntities(location, radius, radius, radius)) {
-                if (entity instanceof Player player) {
-                    fakeItem.displayTo(player);
-                }
-            }
-        }
 
         public void setGravity(boolean gravity) {
             this.hasGravity = gravity;
