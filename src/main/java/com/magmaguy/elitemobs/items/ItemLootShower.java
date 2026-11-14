@@ -168,9 +168,20 @@ public class ItemLootShower {
         return (int) (eliteMobTier / 2D * EconomySettingsConfig.getCurrencyShowerMultiplier());
     }
 
-    private void addDirectly(int baseCurrencyAmount) {
+    /**
+     * Credits currency handed straight to a player, with the Harvester coin bonus the dropped-coin path also applies.
+     * Shared by the direct elite-kill shower and direct currency loot entries.
+     *
+     * @return the amount credited after the bonus, for the caller's message
+     */
+    public static int awardCurrencyDirectly(Player player, int baseCurrencyAmount) {
         int currencyAmount = HarvesterSkill.applyEliteCoinBonus(player, baseCurrencyAmount);
         EconomyHandler.addCurrency(player.getUniqueId(), currencyAmount);
+        return currencyAmount;
+    }
+
+    private void addDirectly(int baseCurrencyAmount) {
+        int currencyAmount = awardCurrencyDirectly(player, baseCurrencyAmount);
         player.sendMessage(EconomySettingsConfig.getChatCurrencyShowerMessage()
                 .replace("$currency_name", EconomySettingsConfig.getCurrencyName())
                 .replace("$amount", currencyAmount + ""));

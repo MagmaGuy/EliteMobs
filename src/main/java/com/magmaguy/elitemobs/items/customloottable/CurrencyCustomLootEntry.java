@@ -50,9 +50,9 @@ public class CurrencyCustomLootEntry extends CustomLootEntry implements Serializ
     @Override
     public boolean directDrop(int itemTier, Player player) {
         if (currencyAmount <= 0 || getAmount() <= 0) return false;
-        EconomyHandler.addCurrency(player.getUniqueId(), currencyAmount);
+        int awardedAmount = ItemLootShower.awardCurrencyDirectly(player, currencyAmount);
         player.sendMessage(ItemSettingsConfig.getDirectDropCoinMessage()
-                .replace("$amount", currencyAmount + "")
+                .replace("$amount", awardedAmount + "")
                 .replace("$currencyName", EconomySettingsConfig.getCurrencyName()));
         return true;
     }
