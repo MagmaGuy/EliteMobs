@@ -4,11 +4,8 @@ import com.magmaguy.elitemobs.api.EliteMobDamagedByPlayerEvent;
 import com.magmaguy.elitemobs.mobconstructor.EliteEntity;
 import com.magmaguy.elitemobs.skills.SkillType;
 import com.magmaguy.elitemobs.skills.bonuses.SkillBonus;
-import com.magmaguy.elitemobs.skills.bonuses.SkillBonusRegistry;
 import com.magmaguy.elitemobs.skills.bonuses.SkillBonusType;
 import com.magmaguy.elitemobs.skills.bonuses.interfaces.ConditionalSkill;
-import org.bukkit.Particle;
-import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 
@@ -48,32 +45,6 @@ public class FirstStrikeSkill extends SkillBonus implements ConditionalSkill {
     @Override
     public double getConditionalBonus(int skillLevel) {
         return getDamageBonus(skillLevel);
-    }
-
-    /**
-     * Checks and applies First Strike damage bonus.
-     * Returns the damage multiplier to apply.
-     */
-    public double checkAndApply(Player player, EliteMobDamagedByPlayerEvent event) {
-        if (!isActive(player)) return 1.0;
-
-        EliteEntity eliteEntity = event.getEliteMobEntity();
-        if (eliteEntity == null || eliteEntity.getLivingEntity() == null) return 1.0;
-
-        LivingEntity target = eliteEntity.getLivingEntity();
-
-        // Check if target is at full health
-        if (target.getHealth() < target.getMaxHealth()) return 1.0;
-
-        int skillLevel = SkillBonusRegistry.getPlayerSkillLevel(player, SkillType.SPEARS);
-        double bonus = getDamageBonus(skillLevel);
-
-        // Visual feedback
-        target.getWorld().spawnParticle(Particle.CRIT,
-            target.getLocation().add(0, 1.5, 0), 10, 0.3, 0.3, 0.3, 0.1);
-        player.playSound(player.getLocation(), Sound.ENTITY_ARROW_HIT_PLAYER, 0.5f, 1.5f);
-
-        return 1.0 + bonus;
     }
 
     public double getDamageBonus(int skillLevel) {

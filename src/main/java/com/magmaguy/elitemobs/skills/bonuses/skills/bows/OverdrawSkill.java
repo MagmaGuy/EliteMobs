@@ -81,14 +81,6 @@ public class OverdrawSkill extends SkillBonus implements ConditionalSkill {
         return scaled(BASE_BONUS, 0.003, skillLevel); // 10% base + 0.3% per level -> 1.25x at level 50
     }
 
-    public double calculateBonus(Player player, int skillLevel) {
-        long drawTime = getDrawTime(player.getUniqueId());
-        if (drawTime < FULL_DRAW_TIME) return 0;
-        // Bonus scales with overdraw time, capped at 2x base bonus
-        double overdrawMultiplier = Math.min((drawTime - FULL_DRAW_TIME) / 1000.0, 2.0);
-        return getConditionalBonus(skillLevel) * (1 + overdrawMultiplier);
-    }
-
     /**
      * Simulates a full bow draw for testing purposes.
      * Backdates the draw start time so the skill thinks the bow was drawn for 2 seconds.

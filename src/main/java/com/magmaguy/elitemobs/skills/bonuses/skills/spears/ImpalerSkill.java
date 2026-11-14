@@ -80,15 +80,6 @@ public class ImpalerSkill extends SkillBonus implements CooldownSkill {
         cooldowns.remove(player.getUniqueId());
     }
 
-    /**
-     * Attempts to impale the target.
-     * Returns the damage multiplier if successful, 1.0 otherwise.
-     */
-    public double checkAndApply(Player player, EliteMobDamagedByPlayerEvent event) {
-        return activateIfEligible(player, event)
-                ? getDamageMultiplier(SkillBonusRegistry.getPlayerSkillLevel(player, SkillType.SPEARS)) : 1D;
-    }
-
     private boolean activateIfEligible(Player player, EliteMobDamagedByPlayerEvent event) {
         if (!isActive(player) || isOnCooldown(player)) return false;
 

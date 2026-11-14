@@ -49,13 +49,6 @@ public interface StackingSkill {
     double getBonusPerStack(int skillLevel);
 
     /**
-     * Gets the total bonus represented by the currently banked stacks.
-     */
-    default double getTotalStackBonus(Player player, int skillLevel) {
-        return getCurrentStacks(player) * getBonusPerStack(skillLevel);
-    }
-
-    /**
      * Whether this hit should add a stack. Skills that only stack on particular attack shapes
      * (e.g. thrown-trident hits) override this with their predicate.
      *

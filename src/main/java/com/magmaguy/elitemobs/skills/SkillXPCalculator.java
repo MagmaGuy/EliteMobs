@@ -134,17 +134,6 @@ public class SkillXPCalculator {
         return (double) progressXP / requiredXP;
     }
 
-    public static long killsToNextLevel(int currentLevel, int mobLevel) {
-        long xpPerKill = calculateMobXP(mobLevel);
-        if (xpPerKill == 0) return Long.MAX_VALUE;
-        long xpNeeded = xpToNextLevel(currentLevel);
-        return (xpNeeded + xpPerKill - 1) / xpPerKill;
-    }
-
-    public static long calculateArmorXP(long baseXP) {
-        return baseXP / 3;
-    }
-
     /**
      * Applies a skill type's XP multiplier to the base mob XP.
      *

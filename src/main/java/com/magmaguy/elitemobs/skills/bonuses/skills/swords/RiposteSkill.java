@@ -69,12 +69,6 @@ public class RiposteSkill extends SkillBonus implements CooldownSkill {
         cooldownEnds.remove(player.getUniqueId());
     }
 
-    @Override
-    public void onActivate(Player player, Object event) {
-        // Riposte is triggered from the damage bonus integration, not the generic handler
-        // Do nothing here - riposte ready check + damage is handled in onProc()
-    }
-
     public void onProc(Player player, Object context) {
         if (!(context instanceof EliteMobDamagedByPlayerEvent event)) return;
 

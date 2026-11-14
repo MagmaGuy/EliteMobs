@@ -85,30 +85,6 @@ public class SkillBonusesConfig extends CustomConfig {
     }
 
     /**
-     * Gets the total count of skill bonuses.
-     *
-     * @return The number of registered skill bonuses
-     */
-    public static int getSkillCount() {
-        return skillBonuses.size();
-    }
-
-    /**
-     * Gets the count of enabled skill bonuses.
-     *
-     * @return The number of enabled skill bonuses
-     */
-    public static int getEnabledSkillCount() {
-        int count = 0;
-        for (SkillBonusConfigFields config : skillBonuses.values()) {
-            if (config.isEnabled()) {
-                count++;
-            }
-        }
-        return count;
-    }
-
-    /**
      * Clears all loaded skill bonus configurations.
      */
     public static void shutdown() {

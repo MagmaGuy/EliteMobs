@@ -49,16 +49,6 @@ public class ReapWhatYouSowSkill extends SkillBonus implements ConditionalSkill 
         return getConditionalBonus(skillLevel) * (1D + (HEALTH_THRESHOLD - healthPercent) * 2D);
     }
 
-    /**
-     * Calculates the scaled bonus based on player's current health.
-     * Lower health = higher bonus.
-     */
-    public static double calculateRiskBonus(Player player, int skillLevel) {
-        SkillBonus skill = com.magmaguy.elitemobs.skills.bonuses.SkillBonusRegistry.getSkillById(SKILL_ID);
-        return skill instanceof ReapWhatYouSowSkill reapSkill
-                ? reapSkill.getConditionalBonus(player, skillLevel) : 0D;
-    }
-
     @Override
     public void applyBonus(Player player, int skillLevel) {
         activePlayers.add(player.getUniqueId());

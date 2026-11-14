@@ -76,10 +76,6 @@ public class RangersFocusSkill extends SkillBonus implements StackingSkill {
         return scaled(BASE_BONUS_PER_STACK, 0.0004, skillLevel); // 3% base + 0.04% per level
     }
 
-    public UUID getTargetedEnemy(Player player) {
-        return targetedEnemy.get(player.getUniqueId());
-    }
-
     public void setTargetedEnemy(Player player, UUID targetUUID) {
         // Retire the previous hit before assigning the current hit's target.
         getCurrentStacks(player);

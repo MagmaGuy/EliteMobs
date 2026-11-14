@@ -136,27 +136,6 @@ public class PlayerSkillSelection {
     }
 
     /**
-     * Checks whether a skill is active for a player.
-     */
-    public static boolean isSkillActive(UUID uuid, String skillId) {
-        if (skillId == null || skillId.isBlank()) return false;
-        String normalizedSkillId = skillId.toLowerCase(Locale.ROOT);
-        ensureLoaded(uuid);
-        Map<SkillType, List<String>> playerSkills = activeSkills.get(uuid);
-        if (playerSkills == null) return false;
-
-        return playerSkills.values().stream().anyMatch(skills -> skills.contains(normalizedSkillId));
-    }
-
-    public static int getActiveSkillCount(UUID uuid, SkillType skillType) {
-        return getActiveSkills(uuid, skillType).size();
-    }
-
-    public static boolean canAddSkill(UUID uuid, SkillType skillType) {
-        return getActiveSkillCount(uuid, skillType) < MAX_ACTIVE_SKILLS;
-    }
-
-    /**
      * Returns a snapshot of all active skill identifiers across skill types.
      */
     public static List<String> getAllActiveSkills(UUID uuid) {
@@ -281,11 +260,6 @@ public class PlayerSkillSelection {
         saveToDatabase(player.getUniqueId());
         activeSkills.remove(player.getUniqueId());
         failedLoads.remove(player.getUniqueId());
-    }
-
-    public static void clearCache(UUID uuid) {
-        activeSkills.remove(uuid);
-        failedLoads.remove(uuid);
     }
 
     /**

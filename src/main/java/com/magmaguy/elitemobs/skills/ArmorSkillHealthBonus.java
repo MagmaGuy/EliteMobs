@@ -150,24 +150,6 @@ public class ArmorSkillHealthBonus {
     }
 
     /**
-     * Gets the current bonus health from armor skill for a player.
-     *
-     * @param player The player to check
-     * @return The bonus health amount (in HP, not hearts)
-     */
-    public static double getBonusHealth(Player player) {
-        if (player == null) return 0;
-        if (!SkillsConfig.isArmorSkillHealthBonusEnabled()) return 0;
-        if (!isHealthBonusWorld(player)) return 0;
-
-        long armorXP = PlayerData.getSkillXP(player.getUniqueId(), SkillType.ARMOR);
-        int armorLevel = SkillXPCalculator.levelFromTotalXP(armorXP);
-
-        if (armorLevel <= 1) return 0;
-        return (armorLevel - 1) * 2.0;
-    }
-
-    /**
      * Gets the max health value used by armor skill progression for combat calculations.
      * Returns vanilla max health when the mechanic is disabled.
      */
@@ -189,10 +171,6 @@ public class ArmorSkillHealthBonus {
         return !SkillsConfig.isWorldExcludedFromSkills(player)
                 && (!AdvancedCombatSystemConfig.isEnabled()
                 || DungeonCombatRuntime.isInManagedCombatWorld(player));
-    }
-
-    public static int getBonusHearts(Player player) {
-        return (int) (getBonusHealth(player) / 2.0);
     }
 
 }

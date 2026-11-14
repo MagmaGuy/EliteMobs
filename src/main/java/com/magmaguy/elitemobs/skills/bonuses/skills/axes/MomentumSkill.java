@@ -62,13 +62,6 @@ public class MomentumSkill extends SkillBonus implements StackingSkill {
         cancelDecayTimer(player.getUniqueId());
     }
 
-    public static double getDamageMultiplier(Player player, int skillLevel) {
-        if (!activePlayers.contains(player.getUniqueId())) return 1.0;
-        int stacks = playerStacks.getOrDefault(player.getUniqueId(), 0);
-        double bonus = scaled(DAMAGE_PER_STACK, 0.0004, 0.08, skillLevel) * stacks;
-        return 1.0 + bonus;
-    }
-
     @Override
     public double getBonusPerStack(int skillLevel) {
         return scaled(DAMAGE_PER_STACK, 0.0004, 0.08, skillLevel);

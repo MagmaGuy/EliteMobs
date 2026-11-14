@@ -56,14 +56,6 @@ public class PackHunterSkill extends SkillBonus implements ConditionalSkill {
         return scaled(BASE_BONUS_PER_ALLY, 0.004, skillLevel); // 20% base + 0.4% per level -> 1.40x at level 50
     }
 
-    public double calculateBonus(Player player, int skillLevel) {
-        long nearbyPlayers = player.getNearbyEntities(ALLY_RANGE, ALLY_RANGE, ALLY_RANGE).stream()
-                .filter(e -> e instanceof Player && !e.equals(player))
-                .count();
-        // Bonus per nearby ally, capped at 3 allies
-        return getConditionalBonus(skillLevel) * Math.min(nearbyPlayers, 3);
-    }
-
     @Override
     public void applyBonus(Player player, int skillLevel) { activePlayers.add(player.getUniqueId()); }
     @Override

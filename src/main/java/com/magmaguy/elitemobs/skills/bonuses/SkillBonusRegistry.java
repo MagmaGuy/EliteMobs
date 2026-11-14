@@ -39,12 +39,6 @@ public class SkillBonusRegistry {
         bonusesById.put(bonus.getSkillId(), bonus);
     }
 
-    public static void unregisterBonus(SkillBonus bonus) {
-        List<SkillBonus> bonuses = bonusesBySkill.get(bonus.getSkillType());
-        if (bonuses != null) bonuses.remove(bonus);
-        bonusesById.remove(bonus.getSkillId(), bonus);
-    }
-
     /**
      * Gets a skill bonus by its unique ID.
      *
@@ -88,28 +82,6 @@ public class SkillBonusRegistry {
             all.addAll(bonusList);
         }
         return all;
-    }
-
-    public static List<SkillBonus> getAllEnabledBonuses() {
-        return getAllBonuses().stream().filter(SkillBonus::isEnabled).toList();
-    }
-
-    public static List<SkillBonus> getBonusesByTier(SkillType skillType, int unlockTier) {
-        return getBonuses(skillType).stream()
-                .filter(bonus -> bonus.getUnlockTier() == unlockTier)
-                .toList();
-    }
-
-    public static List<SkillBonus> getUnlockableBonuses(SkillType skillType, int skillLevel) {
-        return getEnabledBonuses(skillType).stream()
-                .filter(bonus -> bonus.canUnlock(skillLevel))
-                .toList();
-    }
-
-    public static List<SkillBonus> getBonusesSortedByTier(SkillType skillType) {
-        return getBonuses(skillType).stream()
-                .sorted(Comparator.comparingInt(SkillBonus::getUnlockTier))
-                .toList();
     }
 
     /**
@@ -169,19 +141,6 @@ public class SkillBonusRegistry {
         }
     }
 
-    public static Map<String, Double> getTotalBonuses(Player player, SkillType skillType) {
-        if (SkillsConfig.isWorldExcludedFromSkills(player)) return Collections.emptyMap();
-
-        Map<String, Double> totals = new LinkedHashMap<>();
-        int level = getPlayerSkillLevel(player, skillType);
-        for (String skillId : PlayerSkillSelection.getActiveSkills(player.getUniqueId(), skillType)) {
-            SkillBonus bonus = getSkillById(skillId);
-            if (bonus != null && bonus.isEnabled() && bonus.meetsLevelRequirement(level))
-                totals.put(bonus.getBonusName(), bonus.getBonusValue(level));
-        }
-        return totals;
-    }
-
     public static List<String> getFormattedBonuses(Player player, SkillType skillType) {
         if (SkillsConfig.isWorldExcludedFromSkills(player)) return Collections.emptyList();
 
@@ -193,26 +152,6 @@ public class SkillBonusRegistry {
                 formatted.add(bonus.getFormattedBonus(level));
         }
         return formatted;
-    }
-
-    /**
-     * Gets the count of registered skills for a skill type.
-     *
-     * @param skillType The skill type
-     * @return The number of registered skills
-     */
-    public static int getSkillCount(SkillType skillType) {
-        return getBonuses(skillType).size();
-    }
-
-    /**
-     * Gets the count of enabled skills for a skill type.
-     *
-     * @param skillType The skill type
-     * @return The number of enabled skills
-     */
-    public static int getEnabledSkillCount(SkillType skillType) {
-        return getEnabledBonuses(skillType).size();
     }
 
     /**

@@ -99,11 +99,6 @@ public class LegionsDisciplineSkill extends SkillBonus implements StackingSkill 
         }
     }
 
-    public double getDamageMultiplier(Player player, int skillLevel) {
-        int stacks = getCurrentStacks(player);
-        return 1.0 + (stacks * getBonusPerStack(skillLevel));
-    }
-
     @Override
     public void applyBonus(Player player, int skillLevel) {
         activePlayers.add(player.getUniqueId());

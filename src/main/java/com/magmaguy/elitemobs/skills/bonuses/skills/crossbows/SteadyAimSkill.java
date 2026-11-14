@@ -59,10 +59,6 @@ public class SteadyAimSkill extends SkillBonus implements ConditionalSkill {
         return scaled(BASE_BONUS, 0.003, skillLevel); // 25% base + 0.3% per level -> 1.40x at level 50
     }
 
-    public double calculateBonus(Player player, int skillLevel) {
-        return getConditionalBonus(player, skillLevel);
-    }
-
     @Override
     public double getConditionalBonus(Player player, int skillLevel) {
         Long stillSince = standingStillSince.get(player.getUniqueId());

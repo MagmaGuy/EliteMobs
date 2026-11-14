@@ -135,13 +135,6 @@ public abstract class SkillBonus {
     }
 
     /**
-     * Resets all proc counts. Used during shutdown or diagnostic cleanup.
-     */
-    public void resetAllProcCounts() {
-        procCounts.clear();
-    }
-
-    /**
      * Creates a new skill bonus.
      *
      * @param skillType     The skill type this bonus applies to
@@ -161,23 +154,6 @@ public abstract class SkillBonus {
         this.bonusType = bonusType;
         this.unlockTier = unlockTier;
         this.skillId = skillId;
-    }
-
-    /**
-     * Creates a new skill bonus from config fields.
-     *
-     * @param config The configuration fields for this skill
-     */
-    protected SkillBonus(SkillBonusConfigFields config) {
-        this.configFields = config;
-        this.skillType = config.getSkillType();
-        this.requiredLevel = config.getRequiredLevel();
-        this.bonusName = config.getName();
-        this.description = String.join(" ", config.getDescription());
-        this.bonusType = config.getBonusType();
-        this.unlockTier = config.getUnlockTier();
-        this.skillId = config.getSkillId();
-        this.enabled = config.isEnabled();
     }
 
     /**
@@ -336,16 +312,6 @@ public abstract class SkillBonus {
     }
 
     /**
-     * Checks if this skill can be unlocked at the given level.
-     *
-     * @param skillLevel The player's skill level
-     * @return true if the skill is unlockable
-     */
-    public boolean canUnlock(int skillLevel) {
-        return meetsLevelRequirement(skillLevel);
-    }
-
-    /**
      * Applies placeholder replacements to the formatted bonus template from config.
      *
      * @param replacements Key-value pairs where keys are placeholder names (without $) and values are their replacements
@@ -376,43 +342,6 @@ public abstract class SkillBonus {
     public void shutdown() {
         procCounts.clear();
         // Override in subclasses to clean up additional static resources
-    }
-
-    /**
-     * Returns the configured linear bonus at the player's current level.
-     */
-    protected double getScaledValue(Player player) {
-        return getScaledValue(SkillBonusRegistry.getPlayerSkillLevel(player, skillType));
-    }
-
-    /**
-     * Returns the configured linear bonus at a specific skill level.
-     */
-    protected double getScaledValue(int skillLevel) {
-        return configFields == null ? 1.0 : configFields.calculateValue(skillLevel);
-    }
-
-    /**
-     * Returns the configured proc chance at the player's current skill level.
-     */
-    protected double getScaledProcChance(Player player) {
-        if (configFields == null) return 0.1;
-        return configFields.calculateProcChance(SkillBonusRegistry.getPlayerSkillLevel(player, skillType));
-    }
-
-    /**
-     * Returns the configured cooldown at the player's current skill level.
-     */
-    protected double getScaledCooldown(Player player) {
-        if (configFields == null) return 30.0;
-        return configFields.calculateCooldown(SkillBonusRegistry.getPlayerSkillLevel(player, skillType));
-    }
-
-    /**
-     * Returns the configured cooldown at a specific skill level.
-     */
-    protected double getScaledCooldown(int skillLevel) {
-        return configFields == null ? 30.0 : configFields.calculateCooldown(skillLevel);
     }
 
     /**

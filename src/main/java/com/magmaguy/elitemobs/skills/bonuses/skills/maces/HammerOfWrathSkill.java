@@ -75,15 +75,6 @@ public class HammerOfWrathSkill extends SkillBonus implements CooldownSkill {
         cooldowns.remove(player.getUniqueId());
     }
 
-    /**
-     * Checks if Hammer of Wrath can be used on the target.
-     * Returns the damage multiplier if applicable, 1.0 if not.
-     */
-    public double checkAndApply(Player player, EliteMobDamagedByPlayerEvent event) {
-        return activateIfEligible(player, event)
-                ? getDamageMultiplier(SkillBonusRegistry.getPlayerSkillLevel(player, SkillType.MACES)) : 1D;
-    }
-
     private boolean activateIfEligible(Player player, EliteMobDamagedByPlayerEvent event) {
         if (!isActive(player) || isOnCooldown(player)) return false;
 

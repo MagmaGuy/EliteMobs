@@ -41,8 +41,6 @@ public class TimberSkill extends SkillBonus {
         return scaled(BASE_SHIELD_DISABLE_BONUS, 0.003, skillLevel);
     }
 
-    public static boolean hasActiveSkill(UUID uuid) { return activePlayers.contains(uuid); }
-
     @Override
     public void applyBonus(Player player, int skillLevel) { activePlayers.add(player.getUniqueId()); }
     @Override

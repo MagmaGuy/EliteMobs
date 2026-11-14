@@ -53,17 +53,6 @@ public class PolearmMasterySkill extends SkillBonus {
     }
 
     /**
-     * Gets the damage multiplier for this passive.
-     * Applied to all spear attacks when active.
-     */
-    public double getDamageMultiplier(int skillLevel) {
-        if (!activePlayers.isEmpty()) {
-            return 1.0 + getDamageBonus(skillLevel);
-        }
-        return 1.0;
-    }
-
-    /**
      * Applies the attack speed attribute modifier.
      * Uses MULTIPLY_SCALAR_1 so the 0.40 base value gives a real 40% increase
      * (ADD_NUMBER 0.40 on base 4.0 was only a 10% effective increase).
