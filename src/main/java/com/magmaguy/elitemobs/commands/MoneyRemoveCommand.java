@@ -23,6 +23,7 @@ public class MoneyRemoveCommand extends AdvancedCommand {
         Double parsedAmount = commandData.getDoubleArgument("amount");
         if (parsedAmount == null) return;
         CurrencyCommandsHandler.subtractCommand(
+                commandData.getCommandSender(),
                 commandData.getStringArgument("player"),
                 parsedAmount);
     }

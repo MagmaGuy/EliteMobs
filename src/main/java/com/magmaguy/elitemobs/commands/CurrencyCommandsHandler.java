@@ -3,6 +3,7 @@ package com.magmaguy.elitemobs.commands;
 import com.magmaguy.elitemobs.config.CommandMessagesConfig;
 import com.magmaguy.elitemobs.config.EconomySettingsConfig;
 import com.magmaguy.elitemobs.economy.EconomyHandler;
+import com.magmaguy.magmacore.util.Logger;
 import com.magmaguy.magmacore.util.Round;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -42,10 +43,22 @@ public class CurrencyCommandsHandler {
         double actuallyReceivedAmount = Round.twoDecimalPlaces(amount - amount * EconomySettingsConfig.getPlayerToPlayerTaxes());
         double taxes = Round.twoDecimalPlaces(amount * EconomySettingsConfig.getPlayerToPlayerTaxes());
 
-        //CASE: Successful payment
-        EconomyHandler.addCurrency(recipient.getUniqueId(), actuallyReceivedAmount);
-        EconomyHandler.subtractCurrency(sender.getUniqueId(), amount);
+        //Take the payment first, credit only what was taken, and give it back if the credit is rejected.
+        if (!EconomyHandler.tryWithdraw(sender.getUniqueId(), amount)) {
+            sender.sendMessage(
+                            EconomySettingsConfig.getEconomyPaymentInsufficientCurrency()
+                                    .replace("$currency_name", EconomySettingsConfig.getCurrencyName()));
+            return;
+        }
+        if (!EconomyHandler.tryCredit(recipient.getUniqueId(), actuallyReceivedAmount)) {
+            if (!EconomyHandler.refundPayment(sender.getUniqueId(), amount))
+                Logger.warn("Payment of " + amount + " from " + sender.getUniqueId() + " to " + recipient.getUniqueId()
+                        + " was taken, the credit was rejected and the refund failed; reconcile it manually.");
+            sender.sendMessage(EconomySettingsConfig.getShopTransactionFailedMessage());
+            return;
+        }
 
+        //CASE: Successful payment
         sender.sendMessage(
                         EconomySettingsConfig.getEconomyPayMessage()
                                 .replace("$amount_sent", EconomyHandler.formatCurrency(amount))
@@ -103,13 +116,18 @@ public class CurrencyCommandsHandler {
     }
 
     public static void subtractCommand(CommandSender commandSender, String onlinePlayer, int amount) {
+        subtractCommand(commandSender, onlinePlayer, (double) amount);
+    }
+
+    /** /em money remove: the validated counterpart of {@link #addCommand(CommandSender, String, double)}. */
+    public static void subtractCommand(CommandSender commandSender, String onlinePlayer, double amount) {
         Player player = Bukkit.getPlayer(onlinePlayer);
         if (player == null) {
             commandSender.sendMessage(CommandMessagesConfig.getCurrencyPlayerNotValidMessage().replace("$player", onlinePlayer));
             return;
         }
         if (!ready(commandSender, player)) return;
-        subtractCommand(onlinePlayer, amount);
+        EconomyHandler.subtractCurrency(player.getUniqueId(), amount);
         commandSender.sendMessage(CommandMessagesConfig.getCurrencySubtractedMessage().replace("$amount", EconomyHandler.formatCurrency(amount)).replace("$player", onlinePlayer));
         commandSender.sendMessage(CommandMessagesConfig.getCurrencyNowHasMessage().replace("$amount", EconomyHandler.formatCurrency(EconomyHandler.checkCurrency(player.getUniqueId()))));
     }
