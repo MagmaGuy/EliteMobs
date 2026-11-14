@@ -13,15 +13,6 @@ import org.bukkit.inventory.ItemStack;
  */
 public class LootCommand {
 
-    public static void get(Player player, String args1) {
-        CustomItem customItem = CustomItem.getCustomItem(args1);
-        if (customItem == null) {
-            player.sendMessage(CommandMessagesConfig.getInvalidItemFilenameMessage().replace("$filename", args1));
-            return;
-        }
-        giveItem(player, customItem.generateDefaultsItemStack(player, false, null, true));
-    }
-
     public static void give(CommandSender commandSender, String playerString, String args1) {
         CustomItem customItem = CustomItem.getCustomItem(args1);
         if (customItem == null) {

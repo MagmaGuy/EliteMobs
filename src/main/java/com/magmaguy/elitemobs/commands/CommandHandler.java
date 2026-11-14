@@ -19,13 +19,11 @@ import java.util.List;
 import java.util.Set;
 
 public class CommandHandler {
-    private  static CommandManager emCommand;
-    private  static CommandManager adventurersGuildCommand;
     private CommandHandler() {
     }
 
     public static void registerCommands() {
-        emCommand = new CommandManager(MetadataHandler.PLUGIN, "elitemobs");
+        CommandManager emCommand = new CommandManager(MetadataHandler.PLUGIN, "elitemobs");
 
         //Admin commands
         emCommand.registerCommand(new SetupCommand());
@@ -130,7 +128,6 @@ public class CommandHandler {
         emCommand.registerCommand(new PeaceBannerListCommand());
 
         //User commands
-//        emCommand.registerCommand(new AdventurersGuildCommand());
         emCommand.registerCommand(new ShareItemCommand());
         emCommand.registerCommand(new ShopDynamicCommand());
         emCommand.registerCommand(new ShopCustomCommand());
@@ -190,7 +187,7 @@ public class CommandHandler {
         emCommand.registerCommand(new EliteMobsCommand());
         emCommand.registerCommand(new HelpCommand());
 
-        adventurersGuildCommand =new CommandManager(MetadataHandler.PLUGIN, "adventurersguild");
+        CommandManager adventurersGuildCommand = new CommandManager(MetadataHandler.PLUGIN, "adventurersguild");
         adventurersGuildCommand.registerCommand(new AdventurersGuildCommand());
     }
 

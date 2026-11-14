@@ -37,11 +37,6 @@ public class SimLootCommand {
         Logger.info("Failed to generate loot within 1000 attempts. Review the configured drop chances.");
     }
 
-    public static void runMultipleTimes(Player player, int level, int timesToRun) {
-        for (int i = 0; i < timesToRun; i++)
-            run(player, level, true);
-    }
-
     public static void runMultipleTimes(CommandSender player, int level, int timesToRun, String playerName) {
         Player targetPlayer = Bukkit.getPlayer(playerName);
         if (targetPlayer == null) {
@@ -94,10 +89,5 @@ public class SimLootCommand {
         player.sendMessage(CommandMessagesConfig.getSimLootFinishedSingle()
                 .replace("$player", playerName)
                 .replace("$level", String.valueOf(level)));
-    }
-
-    public static void simulateSpecialLoot(Player player, int timesToRun) {
-        for (int i = 0; i < timesToRun; i++)
-            LootTables.generateSpecialLoot(player, 0, null);
     }
 }
