@@ -101,7 +101,6 @@ public class VorpalStrikeSkill extends SkillBonus implements CooldownSkill {
         }
 
         startCooldown(player, skillLevel);
-        incrementProcCount(player);
         SkillBonus.sendSkillActionBar(player, this);
     }
 

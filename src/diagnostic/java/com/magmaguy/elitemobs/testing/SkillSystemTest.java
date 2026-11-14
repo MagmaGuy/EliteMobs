@@ -8,12 +8,9 @@ import com.magmaguy.elitemobs.skills.bonuses.PlayerSkillSelection;
 import com.magmaguy.elitemobs.skills.bonuses.SkillBonus;
 import com.magmaguy.elitemobs.skills.bonuses.SkillBonusRegistry;
 import com.magmaguy.elitemobs.skills.bonuses.interfaces.CooldownSkill;
-import com.magmaguy.elitemobs.skills.bonuses.skills.armor.IronStanceSkill;
 import com.magmaguy.elitemobs.skills.bonuses.skills.armor.LastStandSkill;
 import com.magmaguy.elitemobs.skills.bonuses.skills.axes.ExecutionerSkill;
 import com.magmaguy.elitemobs.skills.bonuses.skills.bows.DeadEyeSkill;
-import com.magmaguy.elitemobs.skills.bonuses.skills.bows.OverdrawSkill;
-import com.magmaguy.elitemobs.skills.bonuses.skills.bows.PackHunterSkill;
 import com.magmaguy.elitemobs.skills.bonuses.skills.crossbows.HuntersPreySkill;
 import com.magmaguy.elitemobs.skills.bonuses.skills.crossbows.SteadyAimSkill;
 import com.magmaguy.elitemobs.skills.bonuses.skills.hoes.DeathsEmbraceSkill;
@@ -167,7 +164,6 @@ public class SkillSystemTest implements Listener {
     private boolean cleaning;
     private boolean stormStateCaptured;
     private World savedStormWorld;
-    private boolean packHunterOverrideActive;
     private final Set<BukkitTask> scheduledTasks = new HashSet<>();
     private BossBar progressBar;
     private MagicSkillScenarios magicScenarios;
@@ -493,11 +489,6 @@ public class SkillSystemTest implements Listener {
         // Set up conditional skill states
         setupConditionalSkillStates(skills);
 
-        // Reset all proc counts
-        for (SkillBonus skill : skills) {
-            skill.resetProcCount(player);
-        }
-
         // Update progress bar for this level
         updateOverallProgress();
 
@@ -561,13 +552,8 @@ public class SkillSystemTest implements Listener {
         boolean hasKillSkills = skills.stream()
                 .anyMatch(s -> KILL_REQUIRED_SKILLS.contains(s.getSkillId()));
 
-        // Enable PackHunter test override if present
-        boolean hasPackHunter = skills.stream()
-                .anyMatch(s -> PackHunterSkill.SKILL_ID.equals(s.getSkillId()));
-        if (hasPackHunter) {
-            PackHunterSkill.setTestOverrideNearbyPlayers(true);
-            packHunterOverrideActive = true;
-        }
+        // DISABLED: the Pack Hunter "nearby ally" override. Production no longer reads a test flag, so Pack
+        // Hunter's condition only holds when another player really stands within range of the tester.
 
         // Place water at dummy for water-dependent skills (e.g. Depth Charge)
         if (hasWaterSkills) {
@@ -764,12 +750,6 @@ public class SkillSystemTest implements Listener {
                 // made with a hoe.
                 combatSimulator.equipWeapon(currentType);
                 runKillPhase(testLevel, skills, dummyId);
-            }
-
-            // Disable PackHunter test override
-            if (hasPackHunter) {
-                PackHunterSkill.setTestOverrideNearbyPlayers(false);
-                packHunterOverrideActive = false;
             }
 
             // Restore water block if we placed one
@@ -998,15 +978,9 @@ public class SkillSystemTest implements Listener {
         complete &= cleanupSafely("weather", () -> {
             if (stormStateCaptured && savedStormWorld != null) savedStormWorld.setStorm(savedStormState);
         });
-        complete &= cleanupSafely("Pack Hunter override", () -> {
-            if (packHunterOverrideActive) PackHunterSkill.setTestOverrideNearbyPlayers(false);
-        });
         complete &= cleanupSafely("test dummies", combatSimulator::removeAllDummies);
         complete &= cleanupSafely("test projectiles", combatSimulator::cleanupTestEntities);
         complete &= cleanupSafely("player state", playerState::restore);
-        complete &= cleanupSafely("proc counts", () -> {
-            for (SkillBonus skill : SkillBonusRegistry.getAllBonuses()) skill.resetProcCount(player);
-        });
         cleaned = complete;
         if (cleaned) {
             HandlerList.unregisterAll(this);
@@ -1112,17 +1086,20 @@ public class SkillSystemTest implements Listener {
      */
     private void setupConditionalSkillStates(List<SkillBonus> skills) {
         for (SkillBonus skill : skills) {
-            if (skill.getTestStrategy() != SkillBonus.TestStrategy.CONDITION_SETUP) continue;
+            if (DiagnosticSkillStrategy.of(skill) != DiagnosticSkillStrategy.CONDITION_SETUP) continue;
 
-            if (skill instanceof OverdrawSkill) {
-                OverdrawSkill.simulateFullDraw(playerUUID);
+            if (skill instanceof ReturningHasteSkill returningHaste) {
+                // Staged through the skill's own API: three stacks, as the old simulateStacks(3) did.
+                for (int i = 0; i < 3; i++) returningHaste.addStack(player);
             } else if (skill instanceof SteadyAimSkill) {
-                SteadyAimSkill.simulateStationary(playerUUID, 3000); // 3 seconds standing still
-            } else if (skill instanceof ReturningHasteSkill) {
-                ReturningHasteSkill.simulateStacks(playerUUID, 3); // Pre-set 3 stacks
-            } else if (skill instanceof IronStanceSkill) {
-                IronStanceSkill.simulateStationary(playerUUID); // Mark as standing still
+                // Partly staged: this starts the standing-still clock, so the condition only holds once the
+                // tester has really stood still long enough (the old simulateStationary backdated it).
+                SteadyAimSkill.updatePlayerMovement(playerUUID, false);
             }
+            // DISABLED: Overdraw (simulateFullDraw) and Iron Stance (simulateStationary). Overdraw's condition
+            // now only reads the draw time stored on a released arrow, which the simulated hits do not carry, and
+            // Iron Stance only holds after the tester stands still for a second; neither has a production API
+            // that stages the state, so their damage bonus is not exercised here.
             // ExecutionerSkill and FinishingFlourishSkill use CONDITION_SETUP too,
             // but their condition (low HP dummy) is handled in testInstantLevel() via HEALTH_THRESHOLD_SKILLS
         }

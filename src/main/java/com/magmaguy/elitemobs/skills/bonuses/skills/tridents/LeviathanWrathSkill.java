@@ -7,7 +7,6 @@ import com.magmaguy.elitemobs.skills.SkillType;
 import com.magmaguy.elitemobs.skills.bonuses.SkillBonus;
 import com.magmaguy.elitemobs.skills.bonuses.SkillBonusType;
 import com.magmaguy.elitemobs.skills.bonuses.interfaces.CooldownSkill;
-import com.magmaguy.elitemobs.testing.CombatSimulator;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
 import org.bukkit.entity.LivingEntity;
@@ -96,15 +95,13 @@ public class LeviathanWrathSkill extends SkillBonus implements CooldownSkill {
         target.getWorld().spawnParticle(Particle.SPLASH, target.getLocation(), 200, 3, 2, 3, 0.5);
         target.getWorld().playSound(target.getLocation(), Sound.ENTITY_ELDER_GUARDIAN_CURSE, 1.0f, 0.5f);
 
-        // Strike lightning at multiple points (suppress during testing to avoid entity spam)
-        if (!CombatSimulator.isTestingActive(player)) {
-            for (int i = 0; i < 3; i++) {
-                target.getWorld().strikeLightningEffect(target.getLocation().add(
-                        (Math.random() - 0.5) * AOE_RADIUS,
-                        0,
-                        (Math.random() - 0.5) * AOE_RADIUS
-                ));
-            }
+        // Strike lightning at multiple points
+        for (int i = 0; i < 3; i++) {
+            target.getWorld().strikeLightningEffect(target.getLocation().add(
+                    (Math.random() - 0.5) * AOE_RADIUS,
+                    0,
+                    (Math.random() - 0.5) * AOE_RADIUS
+            ));
         }
 
         // Massive damage to all nearby enemies

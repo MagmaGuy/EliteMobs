@@ -45,14 +45,6 @@ public class IronStanceSkill extends SkillBonus implements ConditionalSkill {
         );
     }
 
-    /**
-     * Simulates the player being stationary for testing purposes.
-     * Removes movement tracking so conditionMet() returns true.
-     */
-    public static void simulateStationary(UUID uuid) {
-        lastMoveTime.remove(uuid);
-    }
-
     @Override
     public void removeBonus(Player player) {
         onDeactivate(player);
@@ -129,9 +121,6 @@ public class IronStanceSkill extends SkillBonus implements ConditionalSkill {
         return applyFormattedBonusTemplate(Map.of(
                 "reduction", String.format("%.1f", getConditionalBonus(skillLevel) * 100.0)));
     }
-
-    @Override
-    public TestStrategy getTestStrategy() { return TestStrategy.CONDITION_SETUP; }
 
     /**
      * Called to update player movement state.

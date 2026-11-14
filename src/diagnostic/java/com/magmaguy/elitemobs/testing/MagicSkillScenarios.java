@@ -209,9 +209,8 @@ final class MagicSkillScenarios implements Listener {
             expectNear("The burn totals the skill's share of the fireball hit",
                     () -> skill(SmolderSkill.SKILL_ID).getBonusValue(LEVEL) * nonCritical(burning, "A"),
                     () -> sideDamage("A", landed(burning)), DAMAGE_TOLERANCE);
-            check("Burn pulses do not trigger skills again",
-                    () -> skill(SmolderSkill.SKILL_ID).getProcCount(player) == 1,
-                    () -> "procs " + skill(SmolderSkill.SKILL_ID).getProcCount(player));
+            // DISABLED: "Burn pulses do not trigger skills again" read Smolder's proc count, which production
+            // no longer records.
             force(SmolderSkill.SKILL_ID, false);
             int plain = cast(MagicStrike.STAFF_FIREBALL, "A");
             waitAfterLanding(plain, 90);
@@ -578,9 +577,8 @@ final class MagicSkillScenarios implements Listener {
                         && close(echoes.get(0).damage(), damageOn(echoed, "A"), DAMAGE_TOLERANCE);
             }, () -> "echo ticks " + ticks(sideHits("A", landed(echoed)), landed(echoed))
                     + ", damages " + damages(sideHits("A", landed(echoed))) + ", missile " + describe(cast(echoed)));
-            if (witness)
-                check("The echo does not trigger other skills", () -> skill(HexBrandSkill.SKILL_ID).getProcCount(player) == 1,
-                        () -> "Hex Brand procs " + skill(HexBrandSkill.SKILL_ID).getProcCount(player));
+            // DISABLED: "The echo does not trigger other skills" read Hex Brand's proc count, which production
+            // no longer records. Hex Brand still rides along when enabled.
             force(EchoBoltSkill.SKILL_ID, false);
             force(HexBrandSkill.SKILL_ID, false);
             int plain = cast(MagicStrike.WAND_MISSILE, "A");
@@ -786,7 +784,6 @@ final class MagicSkillScenarios implements Listener {
             if (skill.getSkillType() != type) continue;
             if (skill.isActive(player)) skill.removeBonus(player);
             if (skill instanceof CooldownSkill cooldown) cooldown.endCooldown(player);
-            skill.resetProcCount(player);
         }
     }
 

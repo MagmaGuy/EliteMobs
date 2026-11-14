@@ -134,7 +134,6 @@ public class SkillBonusRegistry {
     public static void removeAllBonuses(Player player) {
         com.magmaguy.elitemobs.skills.bonuses.interfaces.ProcCooldownTracker.clear(player);
         for (SkillBonus bonus : getAllBonuses()) {
-            bonus.resetProcCount(player);
             if (bonus.isActive(player)) {
                 bonus.removeBonus(player);
             }

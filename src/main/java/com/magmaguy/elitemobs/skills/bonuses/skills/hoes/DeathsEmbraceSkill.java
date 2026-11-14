@@ -112,7 +112,6 @@ public class DeathsEmbraceSkill extends SkillBonus implements CooldownSkill {
 
         // Start cooldown
         deathsEmbrace.startCooldown(player, skillLevel);
-        deathsEmbrace.incrementProcCount(player);
 
         return true;
     }

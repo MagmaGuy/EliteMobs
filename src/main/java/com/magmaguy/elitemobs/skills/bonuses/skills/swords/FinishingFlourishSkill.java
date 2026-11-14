@@ -85,9 +85,6 @@ public class FinishingFlourishSkill extends SkillBonus implements ConditionalSki
     }
 
     @Override
-    public TestStrategy getTestStrategy() { return TestStrategy.CONDITION_SETUP; }
-
-    @Override
     public double getBonusValue(int skillLevel) {
         return getConditionalBonus(skillLevel);
     }

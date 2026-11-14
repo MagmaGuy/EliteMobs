@@ -143,9 +143,6 @@ public class GritSkill extends SkillBonus implements ConditionalSkill {
         return originalDamage * (1 - reduction);
     }
 
-    @Override
-    public TestStrategy getTestStrategy() { return TestStrategy.CONDITION_SETUP; }
-
     private int getPlayerSkillLevel(Player player) {
         return SkillBonusRegistry.getPlayerSkillLevel(player, SkillType.ARMOR);
     }

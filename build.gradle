@@ -158,6 +158,26 @@ tasks.named('compileTestJava', JavaCompile) {
     javaCompiler = javaToolchains.compilerFor { languageVersion = JavaLanguageVersion.of(25) }
 }
 
+// The in-server combat diagnostic (formerly /em debug combat, its premade test dummy and the active
+// ability balance analyzer) lives in its own source set. It compiles against the plugin so it cannot
+// rot, but it is not part of the shaded jar, the -min jar or the Maven publication, which all take the
+// main source set only. Compiling the tests compiles it too.
+sourceSets {
+    diagnostic {
+        java.srcDir 'src/diagnostic/java'
+        compileClasspath += sourceSets.main.output + sourceSets.main.compileClasspath
+    }
+}
+dependencies {
+    diagnosticCompileOnly 'org.projectlombok:lombok:1.18.34'
+    diagnosticAnnotationProcessor 'org.projectlombok:lombok:1.18.34'
+}
+tasks.named('compileDiagnosticJava', JavaCompile) {
+    options.encoding = 'UTF-8'
+}
+tasks.named('compileTestJava') { dependsOn 'compileDiagnosticJava' }
+tasks.named('check') { dependsOn 'diagnosticClasses' }
+
 artifacts { // task 'build' runs generates uberjar
     archives shadowJar
 }

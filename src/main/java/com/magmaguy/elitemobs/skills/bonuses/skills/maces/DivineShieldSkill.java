@@ -135,7 +135,6 @@ public class DivineShieldSkill extends SkillBonus implements CooldownSkill {
         }
 
         startCooldown(player, skillLevel);
-        incrementProcCount(player);
     }
 
     @Override

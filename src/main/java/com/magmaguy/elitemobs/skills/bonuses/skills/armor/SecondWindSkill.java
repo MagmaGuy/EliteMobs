@@ -179,7 +179,6 @@ public class SecondWindSkill extends SkillBonus implements CooldownSkill {
                 if (healed <= health) return;
                 player.setHealth(healed);
                 startCooldown(player, skillLevel);
-                incrementProcCount(player);
                 SkillBonus.sendSkillActionBar(player, this);
                 player.getWorld().spawnParticle(Particle.HEART,
                         player.getLocation().add(0, 1, 0), 10, 0.5, 0.5, 0.5, 0);

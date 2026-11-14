@@ -6,7 +6,6 @@ import com.magmaguy.elitemobs.skills.SkillType;
 import com.magmaguy.elitemobs.skills.bonuses.SkillBonus;
 import com.magmaguy.elitemobs.skills.bonuses.SkillBonusType;
 import com.magmaguy.elitemobs.skills.bonuses.interfaces.ProcSkill;
-import com.magmaguy.elitemobs.testing.CombatSimulator;
 import org.bukkit.entity.Arrow;
 import org.bukkit.entity.Player;
 import org.bukkit.util.Vector;
@@ -42,7 +41,6 @@ public class MultishotSkill extends SkillBonus implements ProcSkill {
 
     @Override
     public void onProc(Player player, Object context) {
-        if (CombatSimulator.isTestingActive(player)) return;
         if (!(context instanceof EliteMobDamagedByPlayerEvent event)) return;
         if (event.getEntityDamageByEntityEvent() == null
                 || !(event.getEntityDamageByEntityEvent().getDamager() instanceof org.bukkit.entity.Projectile origin)) return;

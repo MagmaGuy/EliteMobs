@@ -42,7 +42,6 @@ public class BattlemagesGuardSkill extends MagicWeaponSkill {
         if (attacker == null || !attacker.getWorld().equals(player.getWorld())
                 || attacker.getLocation().distanceSquared(player.getLocation()) > GUARD_RANGE * GUARD_RANGE)
             return damage;
-        guard.incrementProcCount(player);
         SkillBonus.sendSkillActionBar(player, guard);
         return damage * (1 - guard.reduction(guard.skillLevel(player)));
     }

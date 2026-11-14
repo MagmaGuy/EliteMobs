@@ -228,11 +228,6 @@ public class FlurrySkill extends SkillBonus implements StackingSkill {
     }
 
     @Override
-    public TestStrategy getTestStrategy() {
-        return TestStrategy.ATTRIBUTE_CHECK;
-    }
-
-    @Override
     public void shutdown() {
         for (BukkitRunnable task : decayTasks.values()) {
             task.cancel();

@@ -159,7 +159,6 @@ public class AvatarOfJudgmentSkill extends SkillBonus implements CooldownSkill {
         buffTasks.put(player.getUniqueId(), aura);
 
         startCooldown(player, skillLevel);
-        incrementProcCount(player);
     }
 
     /**

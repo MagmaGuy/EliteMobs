@@ -101,7 +101,6 @@ public class PhalanxSkill extends SkillBonus {
             double multiplier = phalanx.getDamageMultiplier(player, attacker);
             if (multiplier != 1.0) {
                 SkillBonus.sendSkillActionBar(player, skill);
-                skill.incrementProcCount(player);
             }
             return currentDamage * multiplier;
         }

@@ -32,6 +32,8 @@ final class SkillTestEvaluator {
     private final Map<SkillType, List<SkillBonus>> skillsByType;
 
     private final Map<String, Integer> totalProcCounts = new HashMap<>();
+    // Skills whose verdict depended on the proc counter that left the production jar.
+    private final java.util.Set<String> unverifiable = new java.util.LinkedHashSet<>();
     private final Map<String, Integer> totalHitCounts = new HashMap<>();
     private final Map<String, Map<Integer, Integer>> killStacksObserved = new HashMap<>();
     private final Map<String, Integer> killsLanded = new HashMap<>();
@@ -107,21 +109,22 @@ final class SkillTestEvaluator {
                 continue;
             }
 
-            worked = skill.getTestStrategy() == SkillBonus.TestStrategy.ATTRIBUTE_CHECK
-                    ? verifyAttributeEffect(skill)
-                    : skill.getProcCount(player) > 0;
-            if (shouldBeUnlocked && skill.getTestStrategy() != SkillBonus.TestStrategy.ATTRIBUTE_CHECK) {
-                totalProcCounts.merge(skill.getSkillId(), skill.getProcCount(player), Integer::sum);
-                totalHitCounts.merge(skill.getSkillId(), SkillSystemTest.HITS_PER_LEVEL + killPhaseHits, Integer::sum);
+            // DISABLED: proc-count verdicts. Production no longer counts procs, so a skill verified by proc
+            // count (including the CONDITION_SETUP ones) gets no pass/fail here; summarizeType reports it as
+            // skipped. Its hits still run, so the damage comparisons below keep covering it.
+            if (DiagnosticSkillStrategy.of(skill) != DiagnosticSkillStrategy.ATTRIBUTE_CHECK) {
+                unverifiable.add(skill.getSkillId());
+                continue;
             }
+            worked = verifyAttributeEffect(skill);
 
             results.computeIfAbsent(skill.getSkillId(), ignored -> new HashMap<>()).put(level, worked == shouldBeUnlocked);
             if (worked == shouldBeUnlocked) passed++;
             else {
                 failed++;
                 String issue = shouldBeUnlocked
-                        ? "No procs at Lv." + level + " (should be unlocked, strategy=" + skill.getTestStrategy().name() + ")"
-                        : "Procced at Lv." + level + " (should be LOCKED, unlock=" + skill.getRequiredLevel() + ")";
+                        ? "No effect at Lv." + level + " (should be unlocked, strategy=" + DiagnosticSkillStrategy.of(skill).name() + ")"
+                        : "Took effect at Lv." + level + " (should be LOCKED, unlock=" + skill.getRequiredLevel() + ")";
                 issues.computeIfAbsent(skill.getSkillId(), ignored -> new ArrayList<>()).add(issue);
             }
         }
@@ -139,7 +142,15 @@ final class SkillTestEvaluator {
         for (SkillBonus skill : skills) {
             Map<Integer, Boolean> skillResults = results.get(skill.getSkillId());
             List<String> skillIssues = issues.get(skill.getSkillId());
-            if (skillResults == null) continue;
+            if (skillResults == null) {
+                if (!unverifiable.contains(skill.getSkillId())) continue;
+                player.sendMessage("  §7- " + skill.getBonusName() + " §8(not verified: no proc counter)");
+                SkillTestResult skipped = new SkillTestResult(
+                        skill.getSkillId(), skill.getBonusName(), skill.getSkillType(), skill.getRequiredLevel());
+                skipped.markSkipped(DiagnosticSkillStrategy.PROC_COUNT_UNAVAILABLE);
+                report.addSkippedResult(skipped);
+                continue;
+            }
 
             boolean allPassed = skillResults.values().stream().filter(Boolean::booleanValue).count()
                     == SkillSystemTest.TEST_LEVELS.length;
@@ -256,12 +267,11 @@ final class SkillTestEvaluator {
         return switch (skill.getSkillId()) {
             case SwiftStrikesSkill.SKILL_ID -> player.getWalkSpeed() > 0.2f;
             case PoiseSkill.SKILL_ID -> hasModifier(Attribute.KNOCKBACK_RESISTANCE, PoiseSkill.MODIFIER_KEY_STRING);
-            case FlurrySkill.SKILL_ID -> skill.getProcCount(player) > 0
-                    || hasModifier(Attribute.ATTACK_SPEED, FlurrySkill.MODIFIER_KEY_STRING);
+            case FlurrySkill.SKILL_ID -> hasModifier(Attribute.ATTACK_SPEED, FlurrySkill.MODIFIER_KEY_STRING);
             case GrimReachSkill.SKILL_ID -> hasEntityInteractionRangeModifier(GrimReachSkill.MODIFIER_KEY_STRING);
             case LongReachSkill.SKILL_ID -> hasEntityInteractionRangeModifier(LongReachSkill.MODIFIER_KEY_STRING);
             case PolearmMasterySkill.SKILL_ID -> hasModifier(Attribute.ATTACK_SPEED, PolearmMasterySkill.MODIFIER_KEY_STRING);
-            default -> skill.getProcCount(player) > 0;
+            default -> false;
         };
     }
 
@@ -293,7 +303,7 @@ final class SkillTestEvaluator {
         }
         Integer procs = totalProcCounts.get(skill.getSkillId());
         Integer hits = totalHitCounts.get(skill.getSkillId());
-        return switch (skill.getTestStrategy()) {
+        return switch (DiagnosticSkillStrategy.of(skill)) {
             case ATTRIBUTE_CHECK -> "(ATTR OK)";
             case CONDITION_SETUP -> procs != null && hits != null && hits > 0
                     ? String.format("(COND %d/%d %.0f%%)", procs, hits, (double) procs / hits * 100)

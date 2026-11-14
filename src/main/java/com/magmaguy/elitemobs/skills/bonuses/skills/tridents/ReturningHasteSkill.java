@@ -118,15 +118,6 @@ public class ReturningHasteSkill extends SkillBonus implements StackingSkill {
         return activePlayers.contains(player.getUniqueId());
     }
 
-    /**
-     * Simulates having stacks for testing. Pre-sets the stack count and timestamp
-     * so the stacking bonus is active during test attacks.
-     */
-    public static void simulateStacks(UUID uuid, int stacks) {
-        playerStacks.put(uuid, stacks);
-        lastThrowTime.put(uuid, System.currentTimeMillis());
-    }
-
     @Override
     public List<String> getLoreDescription(int skillLevel) {
         double bonusPerStack = getBonusPerStack(skillLevel) * 100;
@@ -137,9 +128,6 @@ public class ReturningHasteSkill extends SkillBonus implements StackingSkill {
                 "maxBonus", String.format("%.1f", maxBonus)
         ));
     }
-
-    @Override
-    public TestStrategy getTestStrategy() { return TestStrategy.CONDITION_SETUP; }
 
     @Override
     public double getBonusValue(int skillLevel) {

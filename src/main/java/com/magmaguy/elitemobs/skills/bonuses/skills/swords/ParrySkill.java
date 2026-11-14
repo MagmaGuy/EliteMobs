@@ -64,10 +64,6 @@ public class ParrySkill extends SkillBonus implements ConditionalSkill {
         double reduction = Math.min(0.60, BASE_DAMAGE_REDUCTION + (skillLevel * 0.005));
 
         double reducedDamage = currentDamage * (1 - reduction);
-        if (reducedDamage != currentDamage) {
-            SkillBonus parrySkill = SkillBonusRegistry.getSkillById(SKILL_ID);
-            if (parrySkill != null) parrySkill.incrementProcCount(player);
-        }
         return reducedDamage;
     }
 

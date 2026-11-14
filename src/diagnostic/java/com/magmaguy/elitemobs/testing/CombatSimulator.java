@@ -107,6 +107,9 @@ public class CombatSimulator {
         }
     }
 
+    // DISABLED in effect: PlayerDamagedByEliteMobEvent and the skills used to read isTestingActive,
+    // isBlockingOverride and getTestDamageOverride. Production no longer does, so the overrides staged by
+    // damagePlayer below are recorded but have no effect on the hit, and skills run their live effects.
     public static boolean isTestingActive(Player player) {
         return player != null && player.getUniqueId().equals(testingPlayer);
     }

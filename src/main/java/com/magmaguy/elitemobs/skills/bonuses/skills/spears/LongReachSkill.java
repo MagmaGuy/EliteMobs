@@ -139,11 +139,6 @@ public class LongReachSkill extends SkillBonus {
     }
 
     @Override
-    public TestStrategy getTestStrategy() {
-        return TestStrategy.ATTRIBUTE_CHECK;
-    }
-
-    @Override
     public void shutdown() {
         activePlayers.clear();
     }

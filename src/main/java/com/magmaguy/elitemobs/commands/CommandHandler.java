@@ -146,10 +146,6 @@ public class CommandHandler {
         emCommand.registerCommand(new SkillSetCommand());
         emCommand.registerCommand(new SkillSetAllCommand());
         emCommand.registerCommand(new SkillCheckCommand());
-        emCommand.registerCommand(new SkillTestCommand());
-        emCommand.registerCommand(new SkillTestTypeCommand());
-        emCommand.registerCommand(new SkillTestCancelCommand());
-        emCommand.registerCommand(new SkillTestResultsCommand());
         emCommand.registerCommand(new LootCommand());
         emCommand.registerCommand(new QuitCommand());
         emCommand.registerCommand(new StartCommand());

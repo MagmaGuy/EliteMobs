@@ -70,19 +70,6 @@ public class SteadyAimSkill extends SkillBonus implements ConditionalSkill {
         return getConditionalBonus(skillLevel) * (1 + timeBonus);
     }
 
-    /**
-     * Simulates the player standing still for testing purposes.
-     * Sets the standingStillSince timestamp to the given duration ago.
-     */
-    public static void simulateStationary(UUID uuid, long durationMs) {
-        standingStillSince.put(uuid, System.currentTimeMillis() - durationMs);
-    }
-
-    @Override
-    public TestStrategy getTestStrategy() {
-        return TestStrategy.CONDITION_SETUP;
-    }
-
     @Override
     public void applyBonus(Player player, int skillLevel) { activePlayers.add(player.getUniqueId()); }
     @Override

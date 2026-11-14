@@ -4,8 +4,6 @@ import com.magmaguy.elitemobs.skills.SkillType;
 import com.magmaguy.elitemobs.skills.bonuses.SkillBonus;
 import com.magmaguy.elitemobs.skills.bonuses.SkillBonusType;
 import com.magmaguy.elitemobs.skills.bonuses.interfaces.ConditionalSkill;
-import lombok.Getter;
-import lombok.Setter;
 import org.bukkit.entity.Player;
 
 import java.util.List;
@@ -34,16 +32,8 @@ public class PackHunterSkill extends SkillBonus implements ConditionalSkill {
               SkillBonusType.CONDITIONAL, 1, SKILL_ID);
     }
 
-    /**
-     * Test override: when true, conditionMet() always returns true regardless of nearby players.
-     * Used by SkillSystemTest to test PackHunter without requiring multiple online players.
-     */
-    @Getter @Setter
-    private static boolean testOverrideNearbyPlayers = false;
-
     @Override
     public boolean conditionMet(Player player, Object context) {
-        if (testOverrideNearbyPlayers && com.magmaguy.elitemobs.testing.CombatSimulator.isTestingActive(player)) return true;
         return player.getNearbyEntities(ALLY_RANGE, ALLY_RANGE, ALLY_RANGE).stream()
                 .anyMatch(e -> e instanceof Player && !e.equals(player));
     }

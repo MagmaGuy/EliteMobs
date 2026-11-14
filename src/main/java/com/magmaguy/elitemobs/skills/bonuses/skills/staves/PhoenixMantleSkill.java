@@ -59,7 +59,6 @@ public class PhoenixMantleSkill extends MagicWeaponSkill implements CooldownSkil
         player.getWorld().spawnParticle(Particle.EXPLOSION, player.getLocation().add(0, 1, 0), 1, 0, 0, 0, 0);
         player.getWorld().playSound(player.getLocation(), Sound.ENTITY_BLAZE_DEATH, 1F, 1.4F);
         mantle.startCooldown(player, mantle.skillLevel(player));
-        mantle.incrementProcCount(player);
         SkillBonus.sendSkillActionBar(player, mantle);
         return true;
     }

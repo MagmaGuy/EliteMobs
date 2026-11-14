@@ -64,9 +64,6 @@ public class ExecutionerSkill extends SkillBonus implements ConditionalSkill {
                 "executeBonus", String.format("%.0f", getConditionalBonus(skillLevel) * 100)
         ));
     }
-
-    @Override
-    public TestStrategy getTestStrategy() { return TestStrategy.CONDITION_SETUP; }
     @Override
     public double getBonusValue(int skillLevel) { return getConditionalBonus(skillLevel); }
     @Override

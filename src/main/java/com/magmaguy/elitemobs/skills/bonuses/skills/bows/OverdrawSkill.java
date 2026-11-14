@@ -3,7 +3,6 @@ package com.magmaguy.elitemobs.skills.bonuses.skills.bows;
 import com.magmaguy.elitemobs.skills.SkillType;
 import com.magmaguy.elitemobs.api.EliteMobDamagedByPlayerEvent;
 import com.magmaguy.elitemobs.items.ItemTagger;
-import com.magmaguy.elitemobs.testing.CombatSimulator;
 import org.bukkit.entity.Projectile;
 import com.magmaguy.elitemobs.skills.bonuses.SkillBonus;
 import com.magmaguy.elitemobs.skills.bonuses.SkillBonusType;
@@ -71,7 +70,8 @@ public class OverdrawSkill extends SkillBonus implements ConditionalSkill {
                 && event.getEntityDamageByEntityEvent() != null
                 && event.getEntityDamageByEntityEvent().getDamager() instanceof Projectile projectile)
             return ItemTagger.getArrowDrawMillis(projectile) >= FULL_DRAW_TIME;
-        return CombatSimulator.isTestingActive(player) && getDrawTime(player.getUniqueId()) >= FULL_DRAW_TIME;
+        // Only a released arrow carries a draw time; any other context never meets the condition.
+        return false;
     }
 
     @Override
@@ -79,19 +79,6 @@ public class OverdrawSkill extends SkillBonus implements ConditionalSkill {
         // Power budget: fully drawn shots are the common case, so this sits on the standard
         // conditional band - a 1.75x hit at level 50 (E = 0.267 * 0.75 = 0.20).
         return scaled(BASE_BONUS, 0.003, skillLevel); // 10% base + 0.3% per level -> 1.25x at level 50
-    }
-
-    /**
-     * Simulates a full bow draw for testing purposes.
-     * Backdates the draw start time so the skill thinks the bow was drawn for 2 seconds.
-     */
-    public static void simulateFullDraw(UUID uuid) {
-        drawStartTimes.put(uuid, System.nanoTime() - 2_000_000_000L);
-    }
-
-    @Override
-    public TestStrategy getTestStrategy() {
-        return TestStrategy.CONDITION_SETUP;
     }
 
     @Override

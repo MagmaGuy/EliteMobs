@@ -7,7 +7,6 @@ import com.magmaguy.elitemobs.skills.SkillType;
 import com.magmaguy.elitemobs.skills.bonuses.SkillBonus;
 import com.magmaguy.elitemobs.skills.bonuses.SkillBonusType;
 import com.magmaguy.elitemobs.skills.bonuses.interfaces.ProcSkill;
-import com.magmaguy.elitemobs.testing.CombatSimulator;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 
@@ -50,10 +49,8 @@ public class StormCallerSkill extends SkillBonus implements ProcSkill {
         LivingEntity target = eliteEntity.getLivingEntity();
         int skillLevel = getPlayerSkillLevel(player);
 
-        // Strike lightning effect at target (suppress during testing to avoid entity spam)
-        if (!CombatSimulator.isTestingActive(player)) {
-            target.getWorld().strikeLightningEffect(target.getLocation());
-        }
+        // Strike lightning effect at target
+        target.getWorld().strikeLightningEffect(target.getLocation());
 
         // Deal additional lightning damage
         // Use bypass to prevent recursive skill processing

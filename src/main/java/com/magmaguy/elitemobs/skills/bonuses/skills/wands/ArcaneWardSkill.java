@@ -37,7 +37,6 @@ public class ArcaneWardSkill extends MagicWeaponSkill {
         if (event.getProjectile() == null) return damage;
         if (!(SkillBonusRegistry.getSkillById(SKILL_ID) instanceof ArcaneWardSkill ward) || !ward.wieldedBy(player))
             return damage;
-        ward.incrementProcCount(player);
         SkillBonus.sendSkillActionBar(player, ward);
         return damage * (1 - ward.reduction(ward.skillLevel(player)));
     }

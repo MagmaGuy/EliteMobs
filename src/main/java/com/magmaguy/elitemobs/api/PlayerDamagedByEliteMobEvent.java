@@ -31,7 +31,6 @@ import com.magmaguy.elitemobs.skills.bonuses.skills.swords.ParrySkill;
 import com.magmaguy.elitemobs.skills.bonuses.skills.swords.RiposteSkill;
 import com.magmaguy.elitemobs.skills.bonuses.skills.wands.ArcaneWardSkill;
 import com.magmaguy.elitemobs.skills.bonuses.skills.wands.SpellMirrorSkill;
-import com.magmaguy.elitemobs.testing.CombatSimulator;
 import com.magmaguy.elitemobs.utils.DebugMessage;
 import com.magmaguy.elitemobs.utils.EventCaller;
 import com.magmaguy.magmacore.util.AttributeManager;
@@ -213,7 +212,6 @@ public class PlayerDamagedByEliteMobEvent extends EliteDamageEvent {
             // Evasion - chance to completely dodge
             if (skill instanceof EvasionSkill evasion) {
                 if (evasion.tryEvade(player, this)) {
-                    skill.incrementProcCount(player);
                     SkillBonus.sendSkillActionBar(player, skill);
                     setCancelled(true);
                     return true;
@@ -234,7 +232,6 @@ public class PlayerDamagedByEliteMobEvent extends EliteDamageEvent {
             if (skill instanceof FortifySkill fortify) {
                 double modifiedDamage = fortify.modifyIncomingDamage(player, getDamage());
                 setSkillModifiedDamage(modifiedDamage);
-                skill.incrementProcCount(player);
                 continue;
             }
 
@@ -247,7 +244,6 @@ public class PlayerDamagedByEliteMobEvent extends EliteDamageEvent {
                 double modifiedDamage = reactiveShielding.modifyIncomingDamage(player, getDamage());
                 if (modifiedDamage != getDamage()) {
                     setSkillModifiedDamage(modifiedDamage);
-                    skill.incrementProcCount(player);
                     SkillBonus.sendSkillActionBar(player, skill);
                 }
                 continue;
@@ -285,7 +281,6 @@ public class PlayerDamagedByEliteMobEvent extends EliteDamageEvent {
                 boolean fatal = player.getHealth() - getDamage() <= 0;
                 if (fatal) {
                     if (lastStand.preventDeath(player, getDamage())) {
-                        skill.incrementProcCount(player);
                         SkillBonus.sendSkillActionBar(player, skill);
                         setCancelled(true);
                         return true;
@@ -299,7 +294,6 @@ public class PlayerDamagedByEliteMobEvent extends EliteDamageEvent {
                 double modifiedDamage = ironStance.modifyIncomingDamage(player, getDamage(), this);
                 if (modifiedDamage != getDamage()) {
                     setSkillModifiedDamage(modifiedDamage);
-                    skill.incrementProcCount(player);
                     SkillBonus.sendSkillActionBar(player, skill);
                 }
                 continue;
@@ -310,7 +304,6 @@ public class PlayerDamagedByEliteMobEvent extends EliteDamageEvent {
                 double modifiedDamage = grit.modifyIncomingDamage(player, getDamage(), this);
                 if (modifiedDamage != getDamage()) {
                     setSkillModifiedDamage(modifiedDamage);
-                    skill.incrementProcCount(player);
                     SkillBonus.sendSkillActionBar(player, skill);
                 }
                 continue;
@@ -382,7 +375,6 @@ public class PlayerDamagedByEliteMobEvent extends EliteDamageEvent {
      * multiplier and heal the player on hit.
      */
     private double processPassiveDefensiveSkill(SkillBonus skill, int skillLevel) {
-        skill.incrementProcCount(player); // Track activation
         return 1.0 - SkillBonus.clampDefensiveReduction(skill.getBonusValue(skillLevel));
     }
 
@@ -627,7 +619,7 @@ public class PlayerDamagedByEliteMobEvent extends EliteDamageEvent {
             boolean blocking = false;
 
             //Blocking reduces melee damage and nullifies most ranged damage at the cost of shield durability
-            if (player.isBlocking() || (CombatSimulator.isBlockingOverride(event))) {
+            if (player.isBlocking()) {
                 blocking = true;
                 damageBlockingShield(player);
 
@@ -643,19 +635,13 @@ public class PlayerDamagedByEliteMobEvent extends EliteDamageEvent {
             //Calculate the damage for the event
             double newDamage = eliteToPlayerDamageFormula(player, eliteEntity, event, specialMultiplier);
             // A projectile spawned with the Lua custom_damage option deals exactly that damage instead of the
-            // level-scaled formula, the same unscaled meaning deal_custom_damage(amount) has. Test overrides,
-            // shield blocking and power bypass below still take precedence.
+            // level-scaled formula, the same unscaled meaning deal_custom_damage(amount) has. Shield blocking
+            // and power bypass below still take precedence.
             double customProjectileDamage = projectile == null ? -1
                     : com.magmaguy.elitemobs.powers.meta.ProjectileTagger.getProjectileCustomDamage(projectile);
             boolean customProjectileDamageApplied = customProjectileDamage >= 0 && Double.isFinite(customProjectileDamage);
             if (customProjectileDamageApplied) newDamage = customProjectileDamage;
             double damageAfterFormula = newDamage;
-            // Test damage override: bypass defense formula during automated testing
-            boolean testOverrideHit = CombatSimulator.getTestDamageOverride(event) >= 0;
-            if (testOverrideHit) {
-                newDamage = CombatSimulator.getTestDamageOverride(event);
-            }
-            double damageAfterTestOverride = newDamage;
             //Blocking reduces damage by 80%
             if (blocking)
                 newDamage = newDamage - newDamage * MobCombatSettingsConfig.getBlockingDamageReduction();
@@ -689,9 +675,6 @@ public class PlayerDamagedByEliteMobEvent extends EliteDamageEvent {
                 if (customProjectileDamageApplied)
                     DebugMessage.send(player, "§7Projectile custom_damage replaced the formula damage with §f"
                             + String.format("%.2f", customProjectileDamage));
-                if (testOverrideHit)
-                    DebugMessage.send(player, "§7Test override (CombatSimulator) forced damage to §f"
-                            + String.format("%.2f", damageAfterTestOverride));
                 if (blocking)
                     DebugMessage.send(player, "§7Blocking (× " + String.format("%.2f", 1 - MobCombatSettingsConfig.getBlockingDamageReduction())
                             + ", blockingDamageReduction=" + String.format("%.2f", MobCombatSettingsConfig.getBlockingDamageReduction())

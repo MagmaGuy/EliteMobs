@@ -69,8 +69,6 @@ public class FirstBloodSkill extends SkillBonus implements ConditionalSkill {
     public double getBonusValue(int skillLevel) { return getConditionalBonus(skillLevel); }
     @Override
     public String getFormattedBonus(int skillLevel) { return applyFormattedBonusTemplate(Map.of("value", String.format("%.1f", getConditionalBonus(skillLevel) * 100))); }
-    @Override
-    public TestStrategy getTestStrategy() { return TestStrategy.CONDITION_SETUP; }
 
     @Override
     public void shutdown() { activePlayers.clear(); }

@@ -260,7 +260,6 @@ public class AdrenalineSurgeSkill extends SkillBonus implements CooldownSkill {
 
         if (newHealthPercent <= HEALTH_THRESHOLD) {
             onActivate(player, null);
-            incrementProcCount(player);
         }
     }
 

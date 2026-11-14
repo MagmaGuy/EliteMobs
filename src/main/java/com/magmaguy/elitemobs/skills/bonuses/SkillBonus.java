@@ -112,38 +112,6 @@ public abstract class SkillBonus {
     @Getter
     protected SkillBonusConfigFields configFields;
 
-    // Proc tracking for testing - tracks how many times this skill procced per player
-    private final Map<UUID, Integer> procCounts = new ConcurrentHashMap<>();
-
-    /**
-     * Increments the proc count for a player. Call this when the skill activates/procs.
-     *
-     * @param player The player who triggered the proc
-     */
-    public void incrementProcCount(Player player) {
-        if (com.magmaguy.elitemobs.testing.SkillSystemTest.hasActiveSession(player.getUniqueId()))
-            procCounts.merge(player.getUniqueId(), 1, Integer::sum);
-    }
-
-    /**
-     * Gets the proc count for a player.
-     *
-     * @param player The player to check
-     * @return The number of times this skill has procced for the player
-     */
-    public int getProcCount(Player player) {
-        return procCounts.getOrDefault(player.getUniqueId(), 0);
-    }
-
-    /**
-     * Resets the proc count for a player.
-     *
-     * @param player The player to reset
-     */
-    public void resetProcCount(Player player) {
-        procCounts.remove(player.getUniqueId());
-    }
-
     /**
      * Creates a new skill bonus.
      *
@@ -337,20 +305,9 @@ public abstract class SkillBonus {
     }
 
     /**
-     * Returns the test strategy for verifying this skill in automated testing.
-     * Override in subclasses that need special testing approaches.
-     *
-     * @return The test strategy (default: PROC_COUNT)
-     */
-    public TestStrategy getTestStrategy() {
-        return TestStrategy.PROC_COUNT;
-    }
-
-    /**
      * Called on plugin shutdown. Override to clean up static resources.
      */
     public void shutdown() {
-        procCounts.clear();
         // Override in subclasses to clean up additional static resources
     }
 
@@ -367,19 +324,4 @@ public abstract class SkillBonus {
         return true;
     }
 
-    /**
-     * Defines how the test system should verify this skill works correctly.
-     * <ul>
-     *   <li>PROC_COUNT - Default. Checks if incrementProcCount was called during combat simulation.</li>
-     *   <li>ATTRIBUTE_CHECK - For passive utility skills (speed, knockback resist, reach).
-     *       Verifies player attributes changed instead of checking proc counts.</li>
-     *   <li>CONDITION_SETUP - For conditional skills that need special test state (draw time, standing still).
-     *       The test system sets up the required conditions before testing.</li>
-     * </ul>
-     */
-    public enum TestStrategy {
-        PROC_COUNT,
-        ATTRIBUTE_CHECK,
-        CONDITION_SETUP
-    }
 }

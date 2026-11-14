@@ -566,7 +566,6 @@ public class EliteMobDamagedByPlayerEvent extends EliteDamageEvent {
                             && com.magmaguy.elitemobs.skills.bonuses.interfaces.ProcCooldownTracker
                                     .tryConsume(player, skill.getSkillId(), procSkill.getInternalCooldownMillis())) {
                         procSkill.onProc(player, this);
-                        skill.incrementProcCount(player);
                         SkillBonus.sendSkillActionBar(player, skill);
                     }
                 }
@@ -577,12 +576,10 @@ public class EliteMobDamagedByPlayerEvent extends EliteDamageEvent {
                     if (!stackingSkill.stacksOnHit(this)) break;
                     if (stackingSkill.banksStacksExternally()) {
                         // Stacks are added elsewhere (e.g. a kill listener); only read and display them
-                        skill.incrementProcCount(player);
                         SkillBonus.sendStackingSkillActionBar(player, skill,
                                 stackingSkill.getCurrentStacks(player), stackingSkill.getMaxStacks());
                     } else {
                         stackingSkill.addStack(player);
-                        skill.incrementProcCount(player);
                         int stacks = stackingSkill.getCurrentStacks(player);
                         SkillBonus.sendStackingSkillActionBar(player, skill, stacks, stackingSkill.getMaxStacks());
                     }
@@ -592,7 +589,6 @@ public class EliteMobDamagedByPlayerEvent extends EliteDamageEvent {
                 if (skill instanceof ConditionalSkill conditionalSkill) {
                     if (conditionalSkill.conditionMet(player, this)) {
                         conditionalSkill.onConditionMet(player, this);
-                        skill.incrementProcCount(player);
                         SkillBonus.sendSkillActionBar(player, skill);
                     }
                 }
@@ -603,7 +599,6 @@ public class EliteMobDamagedByPlayerEvent extends EliteDamageEvent {
                     if (!cooldownSkill.isOnCooldown(player)) {
                         if (!cooldownSkill.tryActivate(player, this)) break;
                         if (!cooldownSkill.isOnCooldown(player)) break;
-                        skill.incrementProcCount(player);
                         SkillBonus.sendSkillActionBar(player, skill);
                         // Note: skills that conditionally activate (e.g. VorpalStrike on crits)
                         // gate themselves in tryActivate and start their own cooldown in
@@ -615,16 +610,13 @@ public class EliteMobDamagedByPlayerEvent extends EliteDamageEvent {
                 // Passive side-effect skills (knockback, stun, speed, haste, etc.)
                 if (skill instanceof StunningForceSkill sf) {
                     sf.onHit(player, this);
-                    skill.incrementProcCount(player);
                 }
                 if (skill instanceof WindRunnerSkill wr) {
                     wr.applySpeedBoost(player);
-                    skill.incrementProcCount(player);
                     SkillBonus.sendSkillActionBar(player, skill);
                 }
                 if (skill instanceof QuickReloadSkill qr) {
                     qr.applyHaste(player);
-                    skill.incrementProcCount(player);
                     SkillBonus.sendSkillActionBar(player, skill);
                 }
             }
@@ -648,14 +640,12 @@ public class EliteMobDamagedByPlayerEvent extends EliteDamageEvent {
                     hb.applyKnockback(player, eliteMobEntity.getLivingEntity());
                     SkillBonus.sendSkillActionBar(player, skill);
                 }
-                skill.incrementProcCount(player); // Track activation
                 yield 1.0 + skill.getBonusValue(skillLevel);
             }
             case CONDITIONAL -> {
                 if (skill instanceof ConditionalSkill conditionalSkill) {
                     if (conditionalSkill.conditionMet(player, this)) {
                         conditionalSkill.onConditionMet(player, this);
-                        skill.incrementProcCount(player); // Track activation
                         SkillBonus.sendSkillActionBar(player, skill);
                         yield 1.0 + conditionalSkill.getConditionalBonus(player, skillLevel);
                     }
@@ -674,11 +664,9 @@ public class EliteMobDamagedByPlayerEvent extends EliteDamageEvent {
                     int stacks = stackingSkill.getCurrentStacks(player);
                     if (stackingSkill.banksStacksExternally()) {
                         // Stacks are added elsewhere (e.g. a kill listener); only read and display them
-                        skill.incrementProcCount(player); // Track activation
                         SkillBonus.sendStackingSkillActionBar(player, skill, stacks, stackingSkill.getMaxStacks());
                     } else {
                         stackingSkill.addStack(player); // Add stack for this hit
-                        skill.incrementProcCount(player); // Track activation
                         SkillBonus.sendStackingSkillActionBar(player, skill, stacks + 1, stackingSkill.getMaxStacks());
                     }
                     yield 1.0 + (stacks * stackingSkill.getBonusPerStack(skillLevel));
@@ -692,7 +680,6 @@ public class EliteMobDamagedByPlayerEvent extends EliteDamageEvent {
                             && com.magmaguy.elitemobs.skills.bonuses.interfaces.ProcCooldownTracker
                                     .tryConsume(player, skill.getSkillId(), procSkill.getInternalCooldownMillis())) {
                         procSkill.onProc(player, this);
-                        skill.incrementProcCount(player); // Track proc
                         SkillBonus.sendSkillActionBar(player, skill);
                         yield 1.0 + skill.getBonusValue(skillLevel);
                     }
@@ -709,7 +696,6 @@ public class EliteMobDamagedByPlayerEvent extends EliteDamageEvent {
                         // damage bonus is consumed and the condition keeps its meaning.
                         if (!cooldownSkill.tryActivate(player, this)) yield 1.0;
                         cooldownSkill.startCooldown(player, skillLevel);
-                        skill.incrementProcCount(player); // Track activation
                         SkillBonus.sendSkillActionBar(player, skill);
                         yield 1.0 + skill.getBonusValue(skillLevel);
                     }

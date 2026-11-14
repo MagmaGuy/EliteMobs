@@ -133,11 +133,6 @@ public class SwiftStrikesSkill extends SkillBonus {
     }
 
     @Override
-    public TestStrategy getTestStrategy() {
-        return TestStrategy.ATTRIBUTE_CHECK;
-    }
-
-    @Override
     public void shutdown() {
         for (SpeedLease lease : List.copyOf(appliedSpeeds.values())) removeSpeedBonus(lease.player());
         activePlayers.clear();

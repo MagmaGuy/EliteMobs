@@ -56,7 +56,6 @@ public class SpellMirrorSkill extends MagicWeaponSkill implements CooldownSkill 
         }
         player.getWorld().spawnParticle(Particle.END_ROD, player.getLocation().add(0, 1, 0), 16, 0.4, 0.6, 0.4, 0.02);
         player.getWorld().playSound(player.getLocation(), Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1F, 1.2F);
-        mirror.incrementProcCount(player);
         SkillBonus.sendSkillActionBar(player, mirror);
         return true;
     }

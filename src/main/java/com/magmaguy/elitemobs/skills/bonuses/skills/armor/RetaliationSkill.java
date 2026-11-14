@@ -150,7 +150,6 @@ public class RetaliationSkill extends SkillBonus implements ProcSkill {
         int skillLevel = getPlayerSkillLevel(player);
         if (ThreadLocalRandom.current().nextDouble() < getProcChance(skillLevel)) {
             onProc(player, new Object[]{attacker, damage});
-            incrementProcCount(player);
         }
     }
 

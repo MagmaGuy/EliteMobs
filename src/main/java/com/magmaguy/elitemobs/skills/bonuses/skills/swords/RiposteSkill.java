@@ -81,7 +81,6 @@ public class RiposteSkill extends SkillBonus implements CooldownSkill {
 
         // Start cooldown
         startCooldown(player, skillLevel);
-        incrementProcCount(player);
         SkillBonus.sendSkillActionBar(player, this);
     }
 
