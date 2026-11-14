@@ -32,10 +32,6 @@ import java.util.HashMap;
 
 public class Navigation implements Listener {
 
-    public static void stopMoving(LivingEntity livingEntity){
-        NMSManager.getAdapter().doNotMove(livingEntity);
-    }
-
     private static final HashMap<CustomBossEntity, BukkitTask> currentlyNavigating = new HashMap<>();
     private static final HashMap<RegionalBossEntity, AbstractWanderBackToPoint> softLeashes = new HashMap<>();
     private static final HashMap<RegionalBossEntity, AbstractWanderBackToPoint> hardLeashes = new HashMap<>();

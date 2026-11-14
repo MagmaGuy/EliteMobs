@@ -173,10 +173,6 @@ public final class PatrolRoute {
         return Math.max(0D, Math.min(1D, projection));
     }
 
-    public double legLength(PatrolOrigin origin, int startNode, int targetNode) {
-        return node(origin, startNode).distance(node(origin, targetNode));
-    }
-
     public Location interpolate(PatrolOrigin origin, int startNode, int targetNode, double fraction) {
         Location start = node(origin, startNode);
         Vector delta = node(origin, targetNode).toVector().subtract(start.toVector());

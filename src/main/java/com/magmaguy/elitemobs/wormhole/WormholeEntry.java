@@ -74,13 +74,10 @@ public class WormholeEntry implements PersistentObject {
     private final int wormholeNumber;
     // Line rendering data (similar to HourglassStructure)
     private final List<DrawLine.LineData> lineDataList = new ArrayList<>();
-    // Track if we're currently initializing to prevent loops
-    private final boolean isInitializing = false;
     @Getter
     private Location location;
     @Getter
     private String locationString;
-    @Getter
     private String armorStandText;
     // Use real TextDisplay entity - Minecraft handles visibility automatically
     private TextDisplay textDisplay = null;
@@ -103,7 +100,6 @@ public class WormholeEntry implements PersistentObject {
     private int rotationIndex = 0;
     private static final long LINES_RECREATION_COOLDOWN_MS = 500; // 500ms cooldown after clearing
     private static final int TICKS_WITHOUT_LOS_BEFORE_CLEAR = 100; // Clear lines after ~5 seconds without LOS
-    private volatile boolean isProcessingChunkEvent = false; // Prevent race conditions during chunk events
     private long lastLinesClearTime = 0; // Cooldown to prevent rapid recreation
     private int particleTickCounter = 0; // Counter for particle spawn rate
     private int ticksWithoutLOS = 0; // Track how long no player has had LOS
@@ -254,22 +250,17 @@ public class WormholeEntry implements PersistentObject {
 
     @Override
     public void chunkUnload() {
-        isProcessingChunkEvent = true;
-        try {
-            clearLines();
-            playersViewingLines.clear(); // Clear player tracking on chunk unload
-            if (textDisplay != null && textDisplay.isValid()) {
-                textDisplay.remove();
-                textDisplay = null;
-            }
-            if (staticModel != null) {
-                staticModel.remove();
-                staticModel = null;
-            }
-            removeBedrockMarker();
-        } finally {
-            isProcessingChunkEvent = false;
+        clearLines();
+        playersViewingLines.clear(); // Clear player tracking on chunk unload
+        if (textDisplay != null && textDisplay.isValid()) {
+            textDisplay.remove();
+            textDisplay = null;
         }
+        if (staticModel != null) {
+            staticModel.remove();
+            staticModel = null;
+        }
+        removeBedrockMarker();
     }
 
     @Override
@@ -351,11 +342,6 @@ public class WormholeEntry implements PersistentObject {
      * @param nearbyPlayers List of players within 30 blocks (already filtered by WormholeManager)
      */
     public void tick(List<Player> nearbyPlayers) {
-        // Prevent race condition during chunk load/unload events
-        if (isProcessingChunkEvent) {
-            return;
-        }
-
         // CRITICAL: Check chunk loading FIRST - do nothing if chunk isn't loaded
         if (location == null || location.getWorld() == null ||
                 !ChunkLocationChecker.chunkAtLocationIsLoaded(location)) {

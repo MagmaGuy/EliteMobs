@@ -14,11 +14,6 @@ import java.util.function.BooleanSupplier;
  */
 public class InstancePlayerManager {
 
-    static void restoreFullHealth(Player player) {
-        if (player == null || !player.isOnline() || player.isDead()) return;
-        player.setHealth(player.getMaxHealth());
-    }
-
     public static boolean addNewPlayer(Player player, MatchInstance matchInstance) {
         return addNewPlayers(List.of(player), matchInstance);
     }

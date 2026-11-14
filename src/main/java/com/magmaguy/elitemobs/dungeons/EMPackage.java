@@ -8,8 +8,6 @@ import com.magmaguy.elitemobs.config.ItemSettingsConfig;
 import com.magmaguy.elitemobs.config.contentpackages.ContentPackagesConfigFields;
 import com.magmaguy.magmacore.menus.NightbreakSetupIcons;
 import com.magmaguy.elitemobs.mobconstructor.custombosses.CustomBossEntity;
-import com.magmaguy.elitemobs.npcs.NPCEntity;
-import com.magmaguy.elitemobs.treasurechest.TreasureChest;
 import com.magmaguy.magmacore.menus.ContentPackage;
 import com.magmaguy.magmacore.nightbreak.NightbreakAccount;
 import com.magmaguy.magmacore.nightbreak.NightbreakContentManager;
@@ -53,8 +51,6 @@ public abstract class EMPackage extends ContentPackage implements NightbreakMana
     protected volatile NightbreakAccount.AccessInfo cachedAccessInfo = null;
     @Getter
     protected List<CustomBossEntity> customBossEntityList = new ArrayList<>();
-    protected List<TreasureChest> treasureChestList = new ArrayList<>();
-    protected List<NPCEntity> npcEntities = new ArrayList<>();
 
     public EMPackage(ContentPackagesConfigFields contentPackagesConfigFields) {
         this.contentPackagesConfigFields = contentPackagesConfigFields;

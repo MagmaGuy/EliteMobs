@@ -148,15 +148,6 @@ public final class PatrolService implements Listener {
         return controller != null && controller.teleportToOffset(offset);
     }
 
-    public static Map<String, Map<String, Object>> diagnostics() {
-        if (instance == null) return Map.of();
-        Map<String, Map<String, Object>> diagnostics = new LinkedHashMap<>();
-        for (PatrolController controller : instance.controllers.values()) {
-            diagnostics.put(controller.actor().runtimeId().toString(), controller.diagnostics());
-        }
-        return Map.copyOf(diagnostics);
-    }
-
     public static Map<String, Object> diagnostics(Object owner) {
         PatrolController controller = controller(owner);
         return controller == null ? Map.of() : controller.diagnostics();

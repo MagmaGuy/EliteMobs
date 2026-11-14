@@ -2,10 +2,7 @@ package com.magmaguy.elitemobs.dungeons;
 
 import com.magmaguy.elitemobs.config.contentpackages.ContentPackagesConfigFields;
 import com.magmaguy.elitemobs.dungeons.utility.DungeonUtils;
-import com.magmaguy.elitemobs.entitytracker.EntityTracker;
 import com.magmaguy.elitemobs.mobconstructor.custombosses.RegionalBossEntity;
-import com.magmaguy.elitemobs.npcs.NPCEntity;
-import com.magmaguy.elitemobs.treasurechest.TreasureChest;
 import com.magmaguy.magmacore.util.Logger;
 import com.magmaguy.magmacore.util.WorldFolderResolver;
 import lombok.Getter;
@@ -102,8 +99,6 @@ public class WorldDungeonPackage extends WorldPackage implements Dungeon {
         if (isInstalled) {
             getEntities();
             qualifyEntities();
-            getChests();
-            getNPCs();
         }
     }
 
@@ -114,8 +109,6 @@ public class WorldDungeonPackage extends WorldPackage implements Dungeon {
         if (isInstalled) return;
 
         customBossEntityList.clear();
-        treasureChestList.clear();
-        npcEntities.clear();
         wormholeWorld = null;
         for (World retiredWorld : retiredWorlds) RetiredWorldRedirect.unregister(retiredWorld.getName());
         retiredWorlds.clear();
@@ -132,18 +125,6 @@ public class WorldDungeonPackage extends WorldPackage implements Dungeon {
         DungeonUtils.Pair lowestAndHighestValues = DungeonUtils.getLowestAndHighestLevels(customBossEntityList);
         this.lowestLevel = lowestAndHighestValues.getLowestValue();
         this.highestLevel = lowestAndHighestValues.getHighestValue();
-    }
-
-    private void getChests() {
-        for (TreasureChest treasureChest : TreasureChest.getTreasureChestHashMap().values())
-            if (treasureChest != null && matchesPackageWorld(treasureChest.getWorldName()))
-                treasureChestList.add(treasureChest);
-    }
-
-    private void getNPCs() {
-        for (NPCEntity npcEntity : EntityTracker.getNpcEntities().values())
-            if (npcEntity != null && matchesPackageWorld(npcEntity.getWorldName()))
-                npcEntities.add(npcEntity);
     }
 
     private boolean matchesPackageWorld(String worldName) {
