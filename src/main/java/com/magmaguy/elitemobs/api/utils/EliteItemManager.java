@@ -219,17 +219,29 @@ public class EliteItemManager {
      * @return Elite protection value
      */
     public static double getEliteDefense(@Nullable ItemStack itemStack) {
-        if (itemStack == null || itemStack.getItemMeta() == null) return 0D;
+        if (itemStack == null) return 0D;
+        return getEliteDefense(itemStack, itemStack.getItemMeta());
+    }
+
+    /** Same as {@link #getEliteDefense(ItemStack)} for a meta the caller already read from the item. */
+    public static double getEliteDefense(@Nullable ItemStack itemStack, @Nullable ItemMeta itemMeta) {
+        if (itemStack == null || itemMeta == null) return 0D;
         //Since there are 4 pieces of armor, this gets divided by 4
         double materialValue = CombatSystem.getMaterialTier(itemStack.getType()) / 4D;
-        double defenseAttribute = ItemTagger.getEliteDefenseAttribute(itemStack);
+        double defenseAttribute = ItemTagger.getEliteDefenseAttribute(itemMeta);
         return materialValue + defenseAttribute;
     }
 
     public static double getArmorLevel(@Nullable ItemStack itemStack) {
-        if (itemStack == null || itemStack.getItemMeta() == null) return 0D;
+        if (itemStack == null) return 0D;
+        return getArmorLevel(itemStack, itemStack.getItemMeta());
+    }
+
+    /** Same as {@link #getArmorLevel(ItemStack)} for a meta the caller already read from the item. */
+    public static double getArmorLevel(@Nullable ItemStack itemStack, @Nullable ItemMeta itemMeta) {
+        if (itemStack == null || itemMeta == null) return 0D;
         //Each piece of armor lowers damage by .25, and .25 damage represents 1 level, so the level is the protection * 4
-        return getEliteDefense(itemStack) * 4D;
+        return getEliteDefense(itemStack, itemMeta) * 4D;
     }
 
     public static double getBonusEliteDefense(@Nullable ItemStack itemStack) {

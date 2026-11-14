@@ -308,8 +308,13 @@ public class ArmorDefenseCalculator {
      */
     public static double getEffectiveArmorLevel(ItemStack item) {
         if (item == null || item.getType().isAir()) return 0;
-        if (EliteItemManager.isEliteMobsItem(item))
-            return EliteItemManager.getArmorLevel(item);
+        return effectiveArmorLevel(item, item.hasItemMeta() ? item.getItemMeta() : null);
+    }
+
+    /** {@link #getEffectiveArmorLevel(ItemStack)} for a non-air item and the meta already read from it. */
+    private static double effectiveArmorLevel(ItemStack item, ItemMeta itemMeta) {
+        if (ItemTagger.isEliteItem(item, itemMeta))
+            return EliteItemManager.getArmorLevel(item, itemMeta);
         return VANILLA_ARMOR_LEVELS.getOrDefault(item.getType(), 0);
     }
 
@@ -342,7 +347,11 @@ public class ArmorDefenseCalculator {
      */
     public static double getEnchantBonus(ItemStack item, DamageType type) {
         if (item == null) return 0;
-        ItemMeta itemMeta = item.getItemMeta();
+        return enchantBonus(item.getItemMeta(), type);
+    }
+
+    /** {@link #getEnchantBonus(ItemStack, DamageType)} for the meta already read from the item. */
+    private static double enchantBonus(ItemMeta itemMeta, DamageType type) {
         if (itemMeta == null) return 0;
 
         int total = ItemTagger.getEnchantment(itemMeta, Enchantment.PROTECTION.getKey());
@@ -408,9 +417,13 @@ public class ArmorDefenseCalculator {
         double enchantBonusSum = 0;
 
         // 4 armor slots: contribute both armor level and enchant bonus
+        //Each piece's meta is read once and shared by both readings (getItemMeta() copies on every call)
         for (ItemStack piece : armor) {
-            armorLevelSum += getEffectiveArmorLevel(piece);
-            enchantBonusSum += getEnchantBonus(piece, type);
+            if (piece == null) continue;
+            ItemMeta itemMeta = piece.getItemMeta();
+            if (!piece.getType().isAir())
+                armorLevelSum += effectiveArmorLevel(piece, itemMeta);
+            enchantBonusSum += enchantBonus(itemMeta, type);
         }
 
         // Mainhand + offhand: contribute ONLY enchant bonus (not armor level)

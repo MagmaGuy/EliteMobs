@@ -119,9 +119,19 @@ public class ItemTagger {
     public static boolean isEliteItem(ItemStack itemStack) {
         if (itemStack == null) return false;
         if (!itemStack.hasItemMeta()) return false;
-        if (itemStack.getItemMeta().getCustomTagContainer().hasCustomTag(eliteMobsItemNamespacedKey, ItemTagType.BYTE))
+        return isEliteItem(itemStack, itemStack.getItemMeta());
+    }
+
+    /**
+     * Same as {@link #isEliteItem(ItemStack)} for a caller that already holds the item's meta, which saves another
+     * copy of it ({@link ItemStack#getItemMeta()} copies on every call).
+     */
+    public static boolean isEliteItem(ItemStack itemStack, @Nullable ItemMeta itemMeta) {
+        if (itemStack == null) return false;
+        if (!itemStack.hasItemMeta() || itemMeta == null) return false;
+        if (itemMeta.getCustomTagContainer().hasCustomTag(eliteMobsItemNamespacedKey, ItemTagType.BYTE))
             return true;
-        return itemStack.getItemMeta().getPersistentDataContainer().has(eliteMobsItemNamespacedKey, PersistentDataType.BYTE);
+        return itemMeta.getPersistentDataContainer().has(eliteMobsItemNamespacedKey, PersistentDataType.BYTE);
     }
 
     /**
@@ -437,8 +447,13 @@ public class ItemTagger {
 
     public static double getEliteDefenseAttribute(@Nullable ItemStack itemStack) {
         if (itemStack == null) return 0D;
-        if (itemStack.getItemMeta() == null) return 0D;
-        Double value = getDecimalNumber(itemStack.getItemMeta().getPersistentDataContainer(), ELITE_DEFENSE);
+        return getEliteDefenseAttribute(itemStack.getItemMeta());
+    }
+
+    /** Same as {@link #getEliteDefenseAttribute(ItemStack)} for a meta the caller already read from the item. */
+    public static double getEliteDefenseAttribute(@Nullable ItemMeta itemMeta) {
+        if (itemMeta == null) return 0D;
+        Double value = getDecimalNumber(itemMeta.getPersistentDataContainer(), ELITE_DEFENSE);
         return value != null ? value : 0D;
     }
 
