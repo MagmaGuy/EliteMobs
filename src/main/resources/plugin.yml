@@ -156,12 +156,6 @@ permissions:
   elitemobs.quit:
     description: Allows players to quit instanced content
     default: true
-  elitemobs.rank.command:
-    description: Allows players to join open the rank menu of EliteMobs
-    default: true
-  elitemobs.rank.set:
-    description: Allows admins to set a specific EliteMobs rank for a specific player
-    default: op
   elitemobs.reload:
     description: Allows admins to reload EliteMobs
     default: op
@@ -225,9 +219,6 @@ permissions:
   elitemobs.version:
     description: Allows admins to check the plugin version of EliteMobs
     default: op
-  elitemobs.rank.npc:
-    description: Allows players to talk to the rank npc
-    default: true
   elitemobs.shop.dynamic.npc:
     description: Allows players to talk to the dynamic shop npc
     default: true
@@ -288,7 +279,6 @@ permissions:
       elitemobs.quest.track: true
       elitemobs.quest.npc: true
       elitemobs.quit: true
-      elitemobs.rank.command: true
       elitemobs.repair.command: true
       elitemobs.shareitem: true
       elitemobs.shop.custom: true
@@ -297,7 +287,6 @@ permissions:
       elitemobs.instance.start: true
       elitemobs.boss.track: true
       elitemobs.unbind.command: true
-      elitemobs.rank.npc: true
       elitemobs.shop.dynamic.npc: true
       elitemobs.shop.custom.npc: true
       elitemobs.shop.sell.npc: true
