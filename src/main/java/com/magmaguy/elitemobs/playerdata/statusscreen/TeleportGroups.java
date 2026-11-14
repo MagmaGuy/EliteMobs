@@ -9,6 +9,7 @@ import com.magmaguy.elitemobs.dungeons.MetaPackage;
 
 import java.util.*;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 
 /**
  * Orders the dungeons on the teleport pages into groups. A content bundle with at least two listed
@@ -135,12 +136,17 @@ public final class TeleportGroups {
         return List.copyOf(dungeons);
     }
 
+    //Compiled once: sortName runs inside the sort comparators, and String.replaceAll compiles its pattern per call
+    private static final Pattern HEX_COLOR_CODE = Pattern.compile("(?i)[&§]#[0-9a-f]{6}");
+    private static final Pattern LEGACY_COLOR_CODE = Pattern.compile("(?i)[&§][0-9a-fk-orx]");
+    private static final Pattern TAG = Pattern.compile("<[^>]*>");
+
     /** Dungeon names carry colour codes and gradient tags, which must not decide the order. */
     static String sortName(String name) {
         if (name == null) return "";
-        return name.replaceAll("(?i)[&§]#[0-9a-f]{6}", "")
-                .replaceAll("(?i)[&§][0-9a-fk-orx]", "")
-                .replaceAll("<[^>]*>", "")
+        String withoutHex = HEX_COLOR_CODE.matcher(name).replaceAll("");
+        String withoutLegacy = LEGACY_COLOR_CODE.matcher(withoutHex).replaceAll("");
+        return TAG.matcher(withoutLegacy).replaceAll("")
                 .trim()
                 .toLowerCase(Locale.ROOT);
     }

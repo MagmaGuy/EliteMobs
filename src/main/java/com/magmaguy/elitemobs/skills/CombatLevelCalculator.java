@@ -92,6 +92,18 @@ public class CombatLevelCalculator {
      */
     public static String getFormattedCombatLevel(UUID playerUUID) {
         int combatLevel = calculateCombatLevel(playerUUID);
-        return ChatColorConverter.convert(SkillsConfig.getCombatLevelFormat().replace("$level", String.valueOf(combatLevel)));
+        String label = SkillsConfig.getCombatLevelFormat().replace("$level", String.valueOf(combatLevel));
+        // Runs every few ticks per player. The colour conversion depends only on its input, so the converted label
+        // is reused; a changed format or level is a different key. Cleared when large so it cannot grow unbounded.
+        String converted = CONVERTED_LABELS.get(label);
+        if (converted == null) {
+            converted = ChatColorConverter.convert(label);
+            if (CONVERTED_LABELS.size() >= MAX_CONVERTED_LABELS) CONVERTED_LABELS.clear();
+            CONVERTED_LABELS.put(label, converted);
+        }
+        return converted;
     }
+
+    private static final int MAX_CONVERTED_LABELS = 512;
+    private static final java.util.Map<String, String> CONVERTED_LABELS = new java.util.concurrent.ConcurrentHashMap<>();
 }
