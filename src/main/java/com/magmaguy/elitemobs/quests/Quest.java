@@ -64,7 +64,7 @@ public class Quest implements Serializable {
     @Getter
     protected final QuestObjectives questObjectives;
     @Getter
-    private final UUID questID = UUID.randomUUID();
+    private final UUID questID;
     @Getter
     protected String questName;
     @Getter
@@ -85,9 +85,27 @@ public class Quest implements Serializable {
     private boolean accepted = false;
 
     public Quest(Player player, QuestObjectives questObjectives, int questLevel) {
+        this.questID = UUID.randomUUID();
         this.playerUUID = player.getUniqueId();
         this.questObjectives = questObjectives;
         this.questLevel = questLevel;
+    }
+
+    /**
+     * Player-data persistence only: rebuilds a saved quest with its saved ID for a player who may be offline.
+     * The objectives are attached as saved; nothing is regenerated.
+     */
+    protected Quest(UUID playerUUID, UUID questID, QuestObjectives questObjectives, int questLevel) {
+        this.questID = questID;
+        this.playerUUID = playerUUID;
+        this.questObjectives = questObjectives;
+        this.questLevel = questLevel;
+        questObjectives.attachRestoredQuest(this);
+    }
+
+    /** Player-data persistence only: the turn-in NPC as stored, without falling back to the quest giver. */
+    public String getStoredQuestTaker() {
+        return questTaker;
     }
 
     public static void stopPlayerQuest(Player player, String questID) {

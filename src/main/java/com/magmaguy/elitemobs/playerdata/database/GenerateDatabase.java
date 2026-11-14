@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.playerdata.database;
 
+import com.magmaguy.elitemobs.playerdata.database.storage.StoredValue;
 import com.magmaguy.magmacore.util.Logger;
 
 import java.sql.ResultSet;
@@ -49,7 +50,11 @@ public class GenerateDatabase {
                 "SkillXP_WANDS BIGINT, " +
                 "SkillBonusSelections BLOB, " +
                 "GamblingDebt DOUBLE, " +
-                "GamblingDebtCents BIGINT" +
+                "GamblingDebtCents BIGINT, " +
+                "QuestStatusJson MEDIUMTEXT, " +
+                "PlayerQuestCooldownsJson MEDIUMTEXT, " +
+                "DungeonBossLockoutsJson MEDIUMTEXT, " +
+                "QuestLockoutsJson MEDIUMTEXT" +
                 ");";
         statement.executeUpdate(sql);
         }
@@ -97,6 +102,12 @@ public class GenerateDatabase {
         // Gambling debt
         addEntryIfEmpty(columns, "GamblingDebt", ColumnValues.REAL);
         addEntryIfEmpty(columns, "GamblingDebtCents", ColumnValues.BIGINT);
+
+        // Versioned JSON replacing the Java-serialized quest, cooldown and lockout columns above, which stay as
+        // they are: read once per player to migrate, never written again and never dropped.
+        // MEDIUMTEXT holds up to 16 MB on MySQL; SQLite reads the name as text.
+        for (StoredValue storedValue : StoredValue.values())
+            addEntryIfEmpty(columns, storedValue.jsonColumn(), ColumnValues.MEDIUMTEXT);
     }
 
     private static void createAdvancedCombatTables() throws Exception {
@@ -158,7 +169,8 @@ public class GenerateDatabase {
         BIGINT,
         TEXT,
         REAL,
-        BOOLEAN
+        BOOLEAN,
+        MEDIUMTEXT
     }
 
 }

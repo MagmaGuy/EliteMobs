@@ -30,6 +30,22 @@ public class QuestCooldown implements Serializable {
         this.permission = permission;
     }
 
+    private QuestCooldown(String permission, boolean permanent, long targetUnixTime) {
+        this.permission = permission;
+        this.permanent = permanent;
+        this.targetUnixTime = targetUnixTime;
+    }
+
+    /** Player-data persistence only: rebuilds a saved cooldown with its saved expiry. */
+    public static QuestCooldown restore(String permission, boolean permanent, long targetUnixTime) {
+        return new QuestCooldown(permission, permanent, targetUnixTime);
+    }
+
+    /** Player-data persistence only: whether this cooldown never expires. */
+    public boolean isPermanent() {
+        return permanent;
+    }
+
     public void startCooldown(UUID player) {
         stop();
         Player session = Bukkit.getPlayer(player);

@@ -34,6 +34,21 @@ public class DynamicQuest extends Quest {
         questObjectives.setQuest(this);
     }
 
+    private DynamicQuest(java.util.UUID playerUUID, java.util.UUID questID, QuestObjectives questObjectives,
+                         int questLevel, String questName) {
+        super(playerUUID, questID, questObjectives, questLevel);
+        super.questName = questName;
+    }
+
+    /**
+     * Player-data persistence only: rebuilds a saved dynamic quest with its saved name, level, objectives and
+     * reward. Giver, turn-in NPC and acceptance are set by the caller.
+     */
+    public static DynamicQuest restore(java.util.UUID playerUUID, java.util.UUID questID,
+                                       QuestObjectives questObjectives, int questLevel, String questName) {
+        return new DynamicQuest(playerUUID, questID, questObjectives, questLevel, questName);
+    }
+
     public static void startRandomizingQuests() {
         randomizerTask = new BukkitRunnable() {
             @Override

@@ -57,6 +57,27 @@ public class QuestReward implements Serializable {
         this.customLootTable = new CustomLootTable(customQuestsConfigFields);
     }
 
+    private QuestReward(int rewardLevel, UUID playerUUID, CustomLootTable customLootTable, boolean generateProceduralReward) {
+        this.rewardLevel = rewardLevel;
+        this.playerUUID = playerUUID;
+        this.customLootTable = customLootTable;
+        this.generateProceduralReward = generateProceduralReward;
+    }
+
+    /**
+     * Player-data persistence only: rebuilds a saved reward with its saved level and a loot table the caller rebuilt
+     * from the reward's stored reference.
+     */
+    public static QuestReward restore(int rewardLevel, UUID playerUUID, CustomLootTable customLootTable,
+                                      boolean generateProceduralReward) {
+        return new QuestReward(rewardLevel, playerUUID, customLootTable, generateProceduralReward);
+    }
+
+    /** Player-data persistence only: whether turning in also generates a procedural item at the player's level. */
+    public boolean isProceduralReward() {
+        return generateProceduralReward;
+    }
+
     /**
      * Gets the effective reward level. Uses the dynamic dungeon's selected level if the player is
      * in one, otherwise falls back to the player's combat level. Has a small chance of +1 bonus.

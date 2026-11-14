@@ -40,6 +40,23 @@ public class CustomQuest extends Quest {
         super.questTaker = customQuestsConfigFields.getTurnInNPC();
     }
 
+    private CustomQuest(UUID playerUUID, UUID questID, CustomQuestsConfigFields customQuestsConfigFields,
+                        QuestObjectives questObjectives, int questLevel, String questName) {
+        super(playerUUID, questID, questObjectives, questLevel);
+        this.customQuestsConfigFields = customQuestsConfigFields;
+        this.configurationFilename = customQuestsConfigFields.getFilename();
+        super.questName = questName;
+    }
+
+    /**
+     * Player-data persistence only: rebuilds a saved custom quest with its saved objectives, progress and reward,
+     * without re-reading objectives from the quest file. Giver, turn-in NPC and acceptance are set by the caller.
+     */
+    public static CustomQuest restore(UUID playerUUID, UUID questID, CustomQuestsConfigFields customQuestsConfigFields,
+                                      QuestObjectives questObjectives, int questLevel, String questName) {
+        return new CustomQuest(playerUUID, questID, customQuestsConfigFields, questObjectives, questLevel, questName);
+    }
+
     public static CustomQuest getQuest(String questFilename, Player player) {
         if (!PlayerData.isInMemory(player)) return null;
         if (CustomQuestsConfig.getCustomQuests().get(questFilename) == null) return null;

@@ -78,6 +78,35 @@ public class QuestObjectives implements Serializable {
         this.objectives = Collections.singletonList(killObjective);
     }
 
+    /**
+     * Player-data persistence only: rebuilds saved objectives exactly as stored, including whether the
+     * objectives-completed event already fired and whether an admin forced the quest over.
+     */
+    public static QuestObjectives restore(UUID uuid, List<Objective> objectives, QuestReward questReward,
+                                          boolean over, boolean turnedIn, boolean forceOver) {
+        QuestObjectives restored = new QuestObjectives(uuid, objectives);
+        restored.questReward = questReward;
+        restored.over = over;
+        restored.turnedIn = turnedIn;
+        restored.forceOver = forceOver;
+        return restored;
+    }
+
+    /** Player-data persistence only: links restored objectives to their quest without regenerating them. */
+    public void attachRestoredQuest(Quest quest) {
+        this.quest = quest;
+    }
+
+    /** Player-data persistence only: whether the objectives-completed event already fired for this quest. */
+    public boolean isCompletionRecorded() {
+        return over;
+    }
+
+    /** Player-data persistence only: whether an admin forced this quest over. */
+    public boolean isForceOver() {
+        return forceOver;
+    }
+
     public void setQuest(Quest quest) {
         this.quest = quest;
         if (quest instanceof CustomQuest)
