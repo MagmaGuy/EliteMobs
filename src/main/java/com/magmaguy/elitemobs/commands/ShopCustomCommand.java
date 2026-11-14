@@ -13,7 +13,7 @@ public class ShopCustomCommand extends AdvancedCommand {
         super(List.of("shop"));
         addLiteral("custom");
         setUsage("/em shop custom");
-        setPermission("elitemobs.shop.command");
+        setPermission("elitemobs.shop.custom");
         setSenderType(SenderType.PLAYER);
         setDescription("Opens the procedurally generated item shop or teleports the player to the Adventurer's Guild Hub.");
     }

@@ -16,7 +16,7 @@ public class ShopProceduralOtherCommand extends AdvancedCommand {
         addLiteral("procedural");
         addArgument("player", new PlayerCommandArgument());
         setUsage("/em shop procedural <player>");
-        setPermission("elitemobs.*");
+        setPermission("elitemobs.shop.dynamic.other");
         setDescription("Opens the EliteMobs shop for procedurally generated items.");
     }
 

@@ -13,7 +13,7 @@ public class PackageDungeonCommand extends AdvancedCommand {
         addArgument("dungeonName", new ListStringCommandArgument("<dungeonName>"));
         addArgument("version", new IntegerCommandArgument("<version>"));
         setUsage("/em package <dungeonName> <version>");
-        setPermission("elitemobs.package");
+        setPermission("elitemobs.dungeon.package");
         setDescription("Packages an EliteMobs dungeon for distribution.");
     }
 

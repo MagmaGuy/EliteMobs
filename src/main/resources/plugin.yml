@@ -36,6 +36,9 @@ permissions:
   elitemobs.*:
     description: Gives access to all elitemobs commands
     default: op
+    children:
+      # /em shop procedural <player> checked elitemobs.* before it checked its own node.
+      elitemobs.shop.dynamic.other: true
   elitemobs.adventurersguild.command:
     description: Allows players to open the Adventurer's Guild menu
     default: true
@@ -313,6 +316,42 @@ permissions:
   elitemobs.scroll.give:
     description: Gives a target player an elite scroll scaled to their combat level
     default: op
+  # Nodes the commands check that used to be undeclared, which Bukkit treats as op-only.
+  elitemobs.admin:
+    description: Allows admins to run the skill system test commands and receive update check failure notices
+    default: op
+  elitemobs.debug:
+    description: Allows admins to run the debug commands
+    default: op
+  elitemobs.patrol.admin:
+    description: Allows admins to edit boss patrol routes
+    default: op
+  elitemobs.peacebanner.admin:
+    description: Allows admins to give and list peace banners
+    default: op
+  elitemobs.place.npc:
+    description: Allows admins to place NPCs
+    default: op
+  elitemobs.skill.admin:
+    description: Allows admins to set players' skill levels
+    default: op
+  elitemobs.skill.check:
+    description: Allows admins to check players' skill levels
+    default: op
+  elitemobs.transport.admin:
+    description: Allows admins to edit transport networks
+    default: op
+  # Old node names the code checked before it used the declared ones; each still grants the new node.
+  elitemobs.shop.command:
+    description: Old name of elitemobs.shop.custom, kept so existing grants keep working
+    default: op
+    children:
+      elitemobs.shop.custom: true
+  elitemobs.package:
+    description: Old name of elitemobs.dungeon.package, kept so existing grants keep working
+    default: op
+    children:
+      elitemobs.dungeon.package: true
 
   elitemobs.perks.xp.10percentboost.all:
     description: Applies the 1.1 XP multiplier to all weapon and armor skills

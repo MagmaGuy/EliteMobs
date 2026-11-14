@@ -11,6 +11,7 @@ public class LootCommand extends AdvancedCommand {
     public LootCommand() {
         super(List.of("loot"));
         setUsage("/em loot");
+        setPermission("elitemobs.loot.command");
         setDescription("Open the loot menu for group loot.");
         setSenderType(SenderType.PLAYER);
     }

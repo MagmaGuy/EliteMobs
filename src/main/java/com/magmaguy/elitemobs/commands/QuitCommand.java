@@ -14,6 +14,7 @@ public class QuitCommand extends AdvancedCommand {
         super(List.of("quit"));
         setDescription("When in instanced content, makes the player leave the instance.");
         setUsage("/em quit");
+        setPermission("elitemobs.quit");
         setSenderType(SenderType.PLAYER);
     }
 
