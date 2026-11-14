@@ -4,6 +4,11 @@ import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.elitemobs.api.PlayerDataLoadedEvent;
 import com.magmaguy.elitemobs.dungeons.DungeonBossLockout;
 import com.magmaguy.elitemobs.instanced.MatchInstance;
+import com.magmaguy.elitemobs.playerdata.database.storage.CooldownCodec;
+import com.magmaguy.elitemobs.playerdata.database.storage.LockoutCodec;
+import com.magmaguy.elitemobs.playerdata.database.storage.QuestStatusCodec;
+import com.magmaguy.elitemobs.playerdata.database.storage.StoredValue;
+import com.magmaguy.elitemobs.playerdata.database.storage.StoredValueReader;
 import com.magmaguy.elitemobs.quests.CustomQuest;
 import com.magmaguy.elitemobs.quests.Quest;
 import com.magmaguy.elitemobs.quests.playercooldowns.PlayerQuestCooldowns;
@@ -11,6 +16,7 @@ import com.magmaguy.elitemobs.skills.SkillType;
 import com.magmaguy.elitemobs.skills.CombatLevelCalculator;
 import com.magmaguy.elitemobs.utils.ConfigurationLocation;
 import com.magmaguy.elitemobs.utils.ObjectSerializer;
+import com.google.gson.JsonElement;
 import com.magmaguy.magmacore.util.Logger;
 import lombok.Getter;
 import lombok.Setter;
@@ -47,6 +53,11 @@ public class PlayerData {
     private static final ConcurrentHashMap<UUID, PlayerData> playerDataHashMap = new ConcurrentHashMap<>();
     private static final Map<UUID, PlayerData> loadingPlayers = new ConcurrentHashMap<>();
     private static final Map<UUID, List<DeferredDatabaseValue>> deferredDatabaseValues = new HashMap<>();
+    /*
+     * Stored values that could not be read for a player. Their stored value is kept as it is: writes to that value
+     * are skipped until the player's next login, unless an admin resets it.
+     */
+    private static final Map<UUID, Set<StoredValue>> unreadableStoredValues = new ConcurrentHashMap<>();
     // Currency stored as cents (1.00 coin = 100 cents) to eliminate IEEE 754 drift.
     private long currencyCents;
     @Getter
@@ -70,6 +81,9 @@ public class PlayerData {
     @Getter
     @Setter
     private List<Quest> quests = new ArrayList<>();
+    // Saved quest records whose content is not loaded, written back unchanged with every quest save.
+    private List<JsonElement> unresolvedQuestRecords = new ArrayList<>();
+    private boolean skippedQuestsReported = false;
     @Getter
     @Setter
     private PlayerQuestCooldowns playerQuestCooldowns = null;
@@ -196,6 +210,7 @@ public class PlayerData {
         permissionAttachment.setPermission("elitequest.*", false);
         String playerName = player.getName();
         if (loadingPlayers.putIfAbsent(uuid, this) != null) return;
+        unreadableStoredValues.remove(uuid);
         new BukkitRunnable() {
             @Override
             public void run() {
@@ -264,6 +279,7 @@ public class PlayerData {
     public static void clearPlayerData(UUID uuid) {
         Quest.releasePlayerSession(uuid);
         playerDataHashMap.remove(uuid);
+        unreadableStoredValues.remove(uuid);
         CombatLevelCalculator.invalidateOnlineCombatLevel();
     }
 
@@ -333,7 +349,7 @@ public class PlayerData {
     public static List<Quest> getQuests(UUID uuid) {
         try {
             if (!isInMemory(uuid))
-                return (List<Quest>) ObjectSerializer.fromString((String) getDatabaseBlob(uuid, "QuestStatus"));
+                return readStoredQuests(uuid);
             if (playerDataHashMap.get(uuid) == null) return new ArrayList<>();
             return playerDataHashMap.get(uuid).quests == null ? new ArrayList<>() : playerDataHashMap.get(uuid).quests;
         } catch (Exception ex) {
@@ -355,7 +371,7 @@ public class PlayerData {
         List<Quest> questList = null;
         try {
             if (!isInMemory(uuid))
-                questList = (List<Quest>) ObjectSerializer.fromString((String) getDatabaseBlob(uuid, "QuestStatus"));
+                questList = readStoredQuests(uuid);
             else
                 questList = playerDataHashMap.get(uuid).quests;
         } catch (Exception ex) {
@@ -401,7 +417,8 @@ public class PlayerData {
     public static PlayerQuestCooldowns getPlayerQuestCooldowns(UUID uuid) {
         try {
             if (!isInMemory(uuid))
-                return (PlayerQuestCooldowns) ObjectSerializer.fromString((String) getDatabaseBlob(uuid, "PlayerQuestCooldowns"));
+                return readFromDatabase(uuid, StoredValue.QUEST_COOLDOWNS, CooldownCodec::decode,
+                        CooldownCodec::fromLegacy).value();
             if (playerDataHashMap.get(uuid) == null) return PlayerQuestCooldowns.initializePlayer();
             return playerDataHashMap.get(uuid).playerQuestCooldowns == null ? PlayerQuestCooldowns.initializePlayer() : playerDataHashMap.get(uuid).playerQuestCooldowns;
         } catch (Exception ex) {
@@ -427,8 +444,11 @@ public class PlayerData {
     @Nullable
     public static DungeonBossLockout getDungeonBossLockout(UUID uuid) {
         try {
-            if (!isInMemory(uuid))
-                return (DungeonBossLockout) ObjectSerializer.fromString((String) getDatabaseBlob(uuid, "DungeonBossLockouts"));
+            if (!isInMemory(uuid)) {
+                DungeonBossLockout stored = readFromDatabase(uuid, StoredValue.DUNGEON_BOSS_LOCKOUTS,
+                        LockoutCodec::decodeDungeonBossLockout, LockoutCodec::fromLegacyDungeonBossLockout).value();
+                return stored == null ? new DungeonBossLockout() : stored;
+            }
             if (playerDataHashMap.get(uuid) == null) return new DungeonBossLockout();
             return playerDataHashMap.get(uuid).dungeonBossLockout == null ? new DungeonBossLockout() : playerDataHashMap.get(uuid).dungeonBossLockout;
         } catch (Exception ex) {
@@ -452,8 +472,11 @@ public class PlayerData {
     @Nullable
     public static com.magmaguy.elitemobs.quests.QuestLockout getQuestLockout(UUID uuid) {
         try {
-            if (!isInMemory(uuid))
-                return (com.magmaguy.elitemobs.quests.QuestLockout) ObjectSerializer.fromString((String) getDatabaseBlob(uuid, "QuestLockouts"));
+            if (!isInMemory(uuid)) {
+                com.magmaguy.elitemobs.quests.QuestLockout stored = readFromDatabase(uuid, StoredValue.QUEST_LOCKOUTS,
+                        LockoutCodec::decodeQuestLockout, LockoutCodec::fromLegacyQuestLockout).value();
+                return stored == null ? new com.magmaguy.elitemobs.quests.QuestLockout() : stored;
+            }
             if (playerDataHashMap.get(uuid) == null) return new com.magmaguy.elitemobs.quests.QuestLockout();
             return playerDataHashMap.get(uuid).questLockout == null ? new com.magmaguy.elitemobs.quests.QuestLockout() : playerDataHashMap.get(uuid).questLockout;
         } catch (Exception ex) {
@@ -499,6 +522,63 @@ public class PlayerData {
     private static Object getDatabaseBlob(UUID uuid, String value) {
         byte[] bytes = (byte[]) PlayerDataRepository.getBlob(uuid, value);
         return bytes == null ? null : new String(bytes, StandardCharsets.UTF_8);
+    }
+
+    // ==================== STORED QUEST, COOLDOWN AND LOCKOUT VALUES ====================
+
+    private static boolean isUnreadable(UUID uuid, StoredValue storedValue) {
+        Set<StoredValue> unreadable = unreadableStoredValues.get(uuid);
+        return unreadable != null && unreadable.contains(storedValue);
+    }
+
+    private static void clearUnreadable(UUID uuid, StoredValue storedValue) {
+        Set<StoredValue> unreadable = unreadableStoredValues.get(uuid);
+        if (unreadable != null) unreadable.remove(storedValue);
+    }
+
+    /** Keeps the stored value untouched: it is not written again until the player's next login or an admin reset. */
+    private static void markUnreadable(UUID uuid, StoredValue storedValue, String failure) {
+        if (!unreadableStoredValues.computeIfAbsent(uuid, ignored -> ConcurrentHashMap.newKeySet()).add(storedValue))
+            return;
+        Logger.warn("Could not read the stored " + storedValue.description() + " of player " + uuid + ": " + failure
+                + ". The stored data is kept unchanged. This player has no " + storedValue.description()
+                + " until it can be read, and changes to them are not saved until their next login.");
+    }
+
+    /** Reads one value for a player who is not loaded. Nothing is migrated or written. */
+    private static <T> StoredValueReader.Outcome<T> readFromDatabase(UUID uuid, StoredValue storedValue,
+                                                                     StoredValueReader.JsonDecoder<T> decoder,
+                                                                     StoredValueReader.LegacyConverter converter) {
+        String json = getDatabaseString(uuid, storedValue.jsonColumn());
+        String legacy = json == null ? (String) getDatabaseBlob(uuid, storedValue.legacyColumn()) : null;
+        StoredValueReader.Outcome<T> outcome = StoredValueReader.read(storedValue, json, legacy, decoder, converter);
+        if (outcome.failed()) markUnreadable(uuid, storedValue, outcome.failure());
+        return outcome;
+    }
+
+    private static List<Quest> readStoredQuests(UUID uuid) {
+        QuestStatusCodec.Decoded decoded = readFromDatabase(uuid, StoredValue.QUESTS, QuestStatusCodec::decode,
+                QuestStatusCodec::fromLegacy).value();
+        return decoded == null ? new ArrayList<>() : decoded.quests();
+    }
+
+    /**
+     * Reads one value from the row being loaded. A value found only in the legacy column is converted, and its JSON
+     * is queued for the JSON column on the normal player write path. A value that cannot be read is left as stored.
+     */
+    private static <T> StoredValueReader.Outcome<T> readFromRow(UUID uuid, ResultSet resultSet, StoredValue storedValue,
+                                                                StoredValueReader.JsonDecoder<T> decoder,
+                                                                StoredValueReader.LegacyConverter converter) throws SQLException {
+        String json = resultSet.getString(storedValue.jsonColumn());
+        String legacy = null;
+        if (json == null) {
+            byte[] legacyBytes = resultSet.getBytes(storedValue.legacyColumn());
+            if (legacyBytes != null) legacy = new String(legacyBytes, StandardCharsets.UTF_8);
+        }
+        StoredValueReader.Outcome<T> outcome = StoredValueReader.read(storedValue, json, legacy, decoder, converter);
+        if (outcome.failed()) markUnreadable(uuid, storedValue, outcome.failure());
+        else if (outcome.migratedJson() != null) setDatabaseValue(uuid, storedValue.jsonColumn(), outcome.migratedJson());
+        return outcome;
     }
 
     public static int getScore(UUID uuid) {
@@ -903,6 +983,7 @@ public class PlayerData {
         Map<UUID, List<DeferredDatabaseValue>> remaining;
         synchronized (PlayerDataRepository.stateMonitor()) {
             playerDataHashMap.clear();
+            unreadableStoredValues.clear();
             CombatLevelCalculator.invalidateOnlineCombatLevel();
             loadingPlayers.clear();
             remaining = new HashMap<>(deferredDatabaseValues);
@@ -924,33 +1005,26 @@ public class PlayerData {
         dungeonsCompleted = resultSet.getInt("DungeonsCompleted");
         backTeleportLocation = ConfigurationLocation.serialize(resultSet.getString("BackTeleportLocation"));
 
-        if (resultSet.getBytes("QuestStatus") != null) {
-            try {
-                quests = (List<Quest>) ObjectSerializer.fromString(new String(resultSet.getBytes("QuestStatus"), StandardCharsets.UTF_8));
-            } catch (Exception ex) {
-                Logger.warn("Failed to deserialize quest data for player " + uuid + "! This player's quest data will be wiped to prevent future errors.");
-                try {
-                    resetQuests(uuid);
-                } catch (Exception ex2) {
-                    Logger.warn("Failed to reset quest data! Ironic.");
-                    ex2.printStackTrace();
-                }
+        StoredValueReader.Outcome<QuestStatusCodec.Decoded> storedQuests = readFromRow(uuid, resultSet,
+                StoredValue.QUESTS, QuestStatusCodec::decode, QuestStatusCodec::fromLegacy);
+        if (storedQuests.failed()) {
+            quests = new ArrayList<>();
+            unresolvedQuestRecords = new ArrayList<>();
+        } else if (storedQuests.value() != null) {
+            quests = storedQuests.value().quests();
+            unresolvedQuestRecords = new ArrayList<>(storedQuests.value().unresolved());
+            if (!storedQuests.value().skipped().isEmpty() && !skippedQuestsReported) {
+                skippedQuestsReported = true;
+                Logger.warn("Player " + uuid + " has saved quests whose content is not loaded: "
+                        + String.join("; ", storedQuests.value().skipped())
+                        + ". They stay saved unchanged and come back when that content is loaded again.");
             }
         }
 
-        if (resultSet.getBytes("PlayerQuestCooldowns") != null) {
-            try {
-                playerQuestCooldowns = (PlayerQuestCooldowns) ObjectSerializer.fromString(new String(resultSet.getBytes("PlayerQuestCooldowns"), StandardCharsets.UTF_8));
-            } catch (Exception exception) {
-                Logger.warn("Failed to get player quest cooldowns!  ! This player's quest cooldowns will be wiped to prevent future errors.");
-                try {
-                    resetPlayerQuestCooldowns(uuid);
-                } catch (Exception ex2) {
-                    Logger.warn("Failed to reset quest cooldowns! Ironic.");
-                    ex2.printStackTrace();
-                }
-            }
-        }
+        StoredValueReader.Outcome<PlayerQuestCooldowns> storedCooldowns = readFromRow(uuid, resultSet,
+                StoredValue.QUEST_COOLDOWNS, CooldownCodec::decode, CooldownCodec::fromLegacy);
+        if (storedCooldowns.failed()) playerQuestCooldowns = PlayerQuestCooldowns.initializePlayer();
+        else if (storedCooldowns.value() != null) playerQuestCooldowns = storedCooldowns.value();
 
         if (resultSet.getObject("UseBookMenus") != null) {
             useBookMenus = resultSet.getBoolean("UseBookMenus");
@@ -966,31 +1040,17 @@ public class PlayerData {
             setDatabaseValue(uuid, "DismissEMStatusScreenMessage", false);
         }
 
-        if (resultSet.getBytes("DungeonBossLockouts") != null) {
-            try {
-                dungeonBossLockout = (DungeonBossLockout) ObjectSerializer.fromString(new String(resultSet.getBytes("DungeonBossLockouts"), StandardCharsets.UTF_8));
-                // Clean up expired lockouts on load
-                dungeonBossLockout.cleanupExpiredLockouts();
-            } catch (Exception exception) {
-                Logger.warn("Failed to get dungeon boss lockouts! This player's lockouts will be reset.");
-                dungeonBossLockout = new DungeonBossLockout();
-            }
-        } else {
-            dungeonBossLockout = new DungeonBossLockout();
-        }
+        DungeonBossLockout storedDungeonLockout = readFromRow(uuid, resultSet, StoredValue.DUNGEON_BOSS_LOCKOUTS,
+                LockoutCodec::decodeDungeonBossLockout, LockoutCodec::fromLegacyDungeonBossLockout).value();
+        dungeonBossLockout = storedDungeonLockout == null ? new DungeonBossLockout() : storedDungeonLockout;
+        // Clean up expired lockouts on load
+        dungeonBossLockout.cleanupExpiredLockouts();
 
-        if (resultSet.getBytes("QuestLockouts") != null) {
-            try {
-                questLockout = (com.magmaguy.elitemobs.quests.QuestLockout) ObjectSerializer.fromString(new String(resultSet.getBytes("QuestLockouts"), StandardCharsets.UTF_8));
-                // Clean up expired lockouts on load
-                questLockout.cleanupExpiredLockouts();
-            } catch (Exception exception) {
-                Logger.warn("Failed to get quest lockouts! This player's lockouts will be reset.");
-                questLockout = new com.magmaguy.elitemobs.quests.QuestLockout();
-            }
-        } else {
-            questLockout = new com.magmaguy.elitemobs.quests.QuestLockout();
-        }
+        com.magmaguy.elitemobs.quests.QuestLockout storedQuestLockout = readFromRow(uuid, resultSet,
+                StoredValue.QUEST_LOCKOUTS, LockoutCodec::decodeQuestLockout, LockoutCodec::fromLegacyQuestLockout).value();
+        questLockout = storedQuestLockout == null ? new com.magmaguy.elitemobs.quests.QuestLockout() : storedQuestLockout;
+        // Clean up expired lockouts on load
+        questLockout.cleanupExpiredLockouts();
 
         // Read skill XP values
         skillXP_ARMOR = resultSet.getLong("SkillXP_ARMOR");
