@@ -263,10 +263,6 @@ final class AbilityTargeting {
             allies = List.copyOf(allies);
             origin = origin.clone();
         }
-
-        boolean isEmpty() {
-            return enemies.isEmpty() && allies.isEmpty();
-        }
     }
 
     private record AimedCandidate(Player player, double forwardDistance, double perpendicularDistance) {

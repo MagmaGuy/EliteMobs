@@ -10,26 +10,26 @@ class GuardianFlightSessionPolicyTest {
     void arrivalWinsBeforeCollisionAndStallsBecomeObstructions() {
         assertEquals(
                 GuardianFlightSessionPolicy.Decision.ARRIVED,
-                evaluate(true, true, 4, 60, 1.5D, 20D, 2.1D, true, 3));
+                evaluate(true, true, 4, 60, 1.5D, 20D, 2.1D, 3));
         assertEquals(
                 GuardianFlightSessionPolicy.Decision.OBSTRUCTED,
-                evaluate(true, true, 4, 60, 8D, 20D, 2.1D, false, 3));
+                evaluate(true, true, 4, 60, 8D, 20D, 2.1D, 3));
     }
 
     @Test
     void invalidTargetsRangeAndLifetimeFailClosed() {
         assertEquals(
                 GuardianFlightSessionPolicy.Decision.TARGET_INVALID,
-                evaluate(true, false, 1, 60, 8D, 20D, 2.1D, false, 0));
+                evaluate(true, false, 1, 60, 8D, 20D, 2.1D, 0));
         assertEquals(
                 GuardianFlightSessionPolicy.Decision.OUT_OF_RANGE,
-                evaluate(true, true, 1, 60, 21D, 20D, 2.1D, false, 0));
+                evaluate(true, true, 1, 60, 21D, 20D, 2.1D, 0));
         assertEquals(
                 GuardianFlightSessionPolicy.Decision.EXPIRED,
-                evaluate(true, true, 60, 60, 8D, 20D, 2.1D, false, 0));
+                evaluate(true, true, 60, 60, 8D, 20D, 2.1D, 0));
         assertEquals(
                 GuardianFlightSessionPolicy.Decision.CONTINUE,
-                evaluate(true, true, 1, 60, 8D, 20D, 2.1D, false, 0));
+                evaluate(true, true, 1, 60, 8D, 20D, 2.1D, 0));
     }
 
     private static GuardianFlightSessionPolicy.Decision evaluate(
@@ -40,7 +40,6 @@ class GuardianFlightSessionPolicyTest {
             double targetDistance,
             double maximumTargetDistance,
             double arrivalDistance,
-            boolean obstructed,
             int stalledTicks) {
         return GuardianFlightSessionPolicy.evaluate(new GuardianFlightSessionPolicy.Frame(
                 casterValid,
@@ -50,7 +49,6 @@ class GuardianFlightSessionPolicyTest {
                 targetDistance,
                 maximumTargetDistance,
                 arrivalDistance,
-                obstructed,
                 stalledTicks));
     }
 }

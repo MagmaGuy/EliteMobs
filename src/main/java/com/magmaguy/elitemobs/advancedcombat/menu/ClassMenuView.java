@@ -79,12 +79,6 @@ record ClassMenuView(
             Objects.requireNonNull(utility, "utility");
             passives = List.copyOf(passives);
         }
-
-        String statusLabel() {
-            if (!unlocked) return "Locked";
-            if (active) return "Active · Lv " + effectiveLevel;
-            return "Unlocked · Lv " + effectiveLevel;
-        }
     }
 
     record FormLink(String id, String displayName, boolean unlocked, int effectiveLevel) {

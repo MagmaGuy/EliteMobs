@@ -17,7 +17,6 @@ import org.bukkit.plugin.Plugin;
 
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,10 +42,6 @@ final class TimedCombatModifiers implements Listener, AutoCloseable {
         Bukkit.getPluginManager().registerEvents(this, Objects.requireNonNull(plugin, "plugin"));
     }
 
-    void markEnemy(Player source, Entity enemy, Set<UUID> beneficiaries, double multiplier,
-                   int durationTicks, String abilityId) {
-        markEnemy(source, enemy, beneficiaries, multiplier, durationTicks, abilityId, false);
-    }
 
     void markEnemy(Player source, Entity enemy, Set<UUID> beneficiaries, double multiplier,
                    int durationTicks, String abilityId, boolean healthScaled) {

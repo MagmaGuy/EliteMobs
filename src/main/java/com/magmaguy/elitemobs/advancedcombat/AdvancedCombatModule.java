@@ -47,7 +47,6 @@ import com.magmaguy.elitemobs.advancedcombat.progression.ClassProgressionModule;
 import com.magmaguy.elitemobs.advancedcombat.progression.ClassContentAvailability;
 import com.magmaguy.elitemobs.advancedcombat.progression.ClassProgressionSetResult;
 import com.magmaguy.elitemobs.advancedcombat.progression.ClassProgressionForgetResult;
-import com.magmaguy.elitemobs.advancedcombat.progression.InputProfile;
 import com.magmaguy.elitemobs.advancedcombat.progression.FoundationLevelSnapshot;
 import com.magmaguy.elitemobs.advancedcombat.progression.ProfileSnapshot;
 import com.magmaguy.elitemobs.advancedcombat.progression.ClassProgressionModule.ActiveProfileSnapshot;
@@ -235,10 +234,6 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
     }
 
     /** Stable observation seam for the external every-class behavior probe. */
-    public static List<AbilityRuntimeObservation> abilityEvidence(UUID playerId) {
-        return instance == null ? List.of() : instance.abilityEvidence.snapshot(playerId);
-    }
-
     public static List<AbilityRuntimeObservation> drainAbilityEvidence(UUID playerId) {
         return instance == null ? List.of() : instance.abilityEvidence.drain(playerId);
     }
@@ -373,12 +368,6 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
     @Override
     public void onControlModeChanged(Player player) {
         reconcilePlayer(player);
-    }
-
-    public InputProfile activeInputProfile(Player player) {
-        return progression.activeSnapshot(player.getUniqueId())
-                .map(ActiveProfileSnapshot::activeInputProfile)
-                .orElse(InputProfile.DEFAULT);
     }
 
     @Override

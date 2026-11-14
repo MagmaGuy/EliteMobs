@@ -142,12 +142,6 @@ final class EliteCrowdControlRuntime implements Listener, AutoCloseable {
         return true;
     }
 
-    int scaleRemainingTicks(Player caster, LivingEntity target) {
-        Map<UUID, ScaleLease> leases = scaleLeases.get(target.getUniqueId());
-        ScaleLease lease = leases == null ? null : leases.get(caster.getUniqueId());
-        return lease == null ? 0 : (int) Math.max(0L, lease.expiresAtTick() - currentTick);
-    }
-
     boolean extendRoot(Player caster, EliteEntity elite, int additionalTicks) {
         if (closed || caster == null || elite == null || additionalTicks <= 0) return false;
         LivingEntity target = elite.getLivingEntity();

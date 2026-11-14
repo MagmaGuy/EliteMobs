@@ -141,10 +141,6 @@ final class GuardianFlightManager implements Listener, AutoCloseable {
         if (session != null) terminate(session, EndReason.CANCELLED, null);
     }
 
-    boolean active(Player caster) {
-        return caster != null && sessions.containsKey(caster.getUniqueId());
-    }
-
     private void tick() {
         for (Session session : List.copyOf(sessions.values())) {
             try {
@@ -174,7 +170,6 @@ final class GuardianFlightManager implements Listener, AutoCloseable {
                         targetDistance,
                         session.maximumTargetDistance(),
                         session.arrivalDistance(),
-                        false,
                         session.stalledTicks()));
         if (decision != GuardianFlightSessionPolicy.Decision.CONTINUE) {
             terminate(session, endReason(decision), null);

@@ -41,15 +41,6 @@ final class BlinkPlanner {
                         maximumDistance));
     }
 
-    /** Re-runs the ground scan immediately before the teleport side effect. */
-    static boolean stillValid(Player player, Plan accepted) {
-        Location current = player.getLocation();
-        if (!samePosition(current, accepted.start())) return false;
-        Optional<Plan> currentPlan = plan(player, accepted.maximumDistance());
-        return currentPlan.isPresent()
-                && samePosition(currentPlan.get().destination(), accepted.destination());
-    }
-
     private static OptionalDouble standingHeight(
             Player player,
             Location origin,

@@ -33,13 +33,6 @@ public record AbilityExecutionTraits(
                         : java.util.EnumSet.of(mechanics[0], mechanics));
     }
 
-    public static AbilityExecutionTraits mobilityAnchor(AbilityMechanic... mechanics) {
-        return new AbilityExecutionTraits(true, 1D,
-                mechanics.length == 0
-                        ? java.util.Set.of()
-                        : java.util.EnumSet.of(mechanics[0], mechanics));
-    }
-
     public AbilityExecutionTraits plus(AbilityMechanic... additional) {
         if (additional.length == 0) return this;
         java.util.EnumSet<AbilityMechanic> combined = mechanics.isEmpty()

@@ -75,11 +75,4 @@ public enum ClassBand {
         if (isTerminal()) return Optional.empty();
         return Arrays.stream(values()).filter(candidate -> candidate.depth == depth + 1).findFirst();
     }
-
-    public static ClassBand atDepth(int depth) {
-        return Arrays.stream(values())
-                .filter(candidate -> candidate.depth == depth)
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Unsupported class-tree depth: " + depth));
-    }
 }

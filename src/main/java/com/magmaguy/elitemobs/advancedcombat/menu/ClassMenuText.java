@@ -1,18 +1,11 @@
 package com.magmaguy.elitemobs.advancedcombat.menu;
 
-import com.magmaguy.elitemobs.advancedcombat.progression.InputProfile;
 
 import java.util.ArrayList;
 import java.util.List;
 
 final class ClassMenuText {
     private ClassMenuText() {
-    }
-
-    static String inputName(InputProfile profile) {
-        return switch (profile) {
-            case JAVA_HOTBAR_LAYER -> "F ability layer";
-        };
     }
 
     static List<String> wrap(String prefix, String text) {

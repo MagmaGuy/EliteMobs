@@ -5,7 +5,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 
 /**
  * A validated root-to-form path. It resolves inherited mechanics without copying them into descendants.
@@ -70,10 +69,6 @@ public record ClassLineage(List<ClassFormDefinition> forms) {
         return forms.stream().anyMatch(form -> form.id().equals(formId));
     }
 
-    public Optional<ClassFormDefinition> formAt(ClassBand band) {
-        Objects.requireNonNull(band, "band");
-        return forms.stream().filter(form -> form.band() == band).findFirst();
-    }
 
     /**
      * Returns the effective scaling level of every passive in this lineage.

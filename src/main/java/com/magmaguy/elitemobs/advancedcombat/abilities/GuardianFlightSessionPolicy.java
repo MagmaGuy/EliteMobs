@@ -15,8 +15,7 @@ final class GuardianFlightSessionPolicy {
         if (frame.elapsedTicks() >= frame.maximumTicks()) return Decision.EXPIRED;
         if (frame.targetDistance() > frame.maximumTargetDistance()) return Decision.OUT_OF_RANGE;
         if (frame.targetDistance() <= frame.arrivalDistance()) return Decision.ARRIVED;
-        if (frame.pathObstructed()
-                || frame.stalledTicks() >= STALLED_TICKS_BEFORE_OBSTRUCTION)
+        if (frame.stalledTicks() >= STALLED_TICKS_BEFORE_OBSTRUCTION)
             return Decision.OBSTRUCTED;
         return Decision.CONTINUE;
     }
@@ -29,7 +28,6 @@ final class GuardianFlightSessionPolicy {
             double targetDistance,
             double maximumTargetDistance,
             double arrivalDistance,
-            boolean pathObstructed,
             int stalledTicks) {
         Frame {
             if (elapsedTicks < 0 || maximumTicks < 1 || stalledTicks < 0)

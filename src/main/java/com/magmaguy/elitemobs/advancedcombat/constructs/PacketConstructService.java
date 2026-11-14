@@ -58,14 +58,6 @@ public final class PacketConstructService implements Listener, AutoCloseable {
             Player owner,
             Location anchor,
             PacketConstructDefinition definition,
-            int durationTicks) {
-        return spawn(owner, anchor, definition, durationTicks, ignored -> { });
-    }
-
-    public Optional<Handle> spawn(
-            Player owner,
-            Location anchor,
-            PacketConstructDefinition definition,
             int durationTicks,
             Consumer<UUID> onRemoved) {
         Objects.requireNonNull(anchor, "anchor");
@@ -73,13 +65,6 @@ public final class PacketConstructService implements Listener, AutoCloseable {
         return spawnFollowing(owner, () -> fixed, definition, durationTicks, onRemoved);
     }
 
-    public Optional<Handle> spawnFollowing(
-            Player owner,
-            Supplier<Location> anchor,
-            PacketConstructDefinition definition,
-            int durationTicks) {
-        return spawnFollowing(owner, anchor, definition, durationTicks, ignored -> { });
-    }
 
     public Optional<Handle> spawnFollowing(
             Player owner,

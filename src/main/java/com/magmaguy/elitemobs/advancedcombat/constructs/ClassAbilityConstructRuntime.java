@@ -16,9 +16,6 @@ public final class ClassAbilityConstructRuntime implements AutoCloseable {
     private final ConstructLifecycleTracker lifecycle = new ConstructLifecycleTracker();
     private final LifecycleObserver observer;
 
-    public ClassAbilityConstructRuntime(Plugin plugin) {
-        this(plugin, LifecycleObserver.NOOP);
-    }
 
     public ClassAbilityConstructRuntime(Plugin plugin, LifecycleObserver observer) {
         this(ClassConstructVisualRegistry.builtIns(), new PacketConstructService(plugin), observer);

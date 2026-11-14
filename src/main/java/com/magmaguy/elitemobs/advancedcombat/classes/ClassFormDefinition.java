@@ -94,9 +94,6 @@ public record ClassFormDefinition(
         return skills.asList().stream().filter(skill -> skill != SkillType.ARMOR).toList();
     }
 
-    public Optional<String> optionalParentId() {
-        return Optional.ofNullable(parentId);
-    }
 
     public Optional<RootClassKit> optionalRootKit() {
         return Optional.ofNullable(rootKit);

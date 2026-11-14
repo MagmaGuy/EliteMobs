@@ -1,7 +1,5 @@
 package com.magmaguy.elitemobs.advancedcombat.constructs;
 
-import org.bukkit.Material;
-import org.bukkit.block.data.BlockData;
 
 import java.util.HashSet;
 import java.util.List;
@@ -28,16 +26,6 @@ public record PacketConstructDefinition(
         }
     }
 
-    public static BlockVisual block(int relativeX, int relativeY, int relativeZ, Material material) {
-        Objects.requireNonNull(material, "material");
-        if (!material.isBlock()) throw new IllegalArgumentException(material + " is not a block");
-        return block(relativeX, relativeY, relativeZ, material.createBlockData());
-    }
-
-    public static BlockVisual block(int relativeX, int relativeY, int relativeZ, BlockData blockData) {
-        Objects.requireNonNull(blockData, "blockData");
-        return new BlockVisual(relativeX, relativeY, relativeZ, blockData.getAsString());
-    }
 
     public record BlockVisual(
             int relativeX,
