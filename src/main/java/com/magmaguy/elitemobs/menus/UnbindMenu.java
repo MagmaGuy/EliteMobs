@@ -6,7 +6,6 @@ import com.magmaguy.elitemobs.config.menus.premade.UnbinderMenuConfig;
 import com.magmaguy.elitemobs.items.ItemTagger;
 import com.magmaguy.elitemobs.items.customenchantments.SoulbindEnchantment;
 import com.magmaguy.elitemobs.items.ItemConsumables;
-import com.magmaguy.elitemobs.versionnotifier.VersionChecker;
 import com.magmaguy.magmacore.util.ItemStackGenerator;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
@@ -77,8 +76,7 @@ public class UnbindMenu extends EliteMenu {
                 if (DefaultConfig.useResourcePackModels()) {
                     infoButton.setType(Material.PAPER);
                     ItemMeta itemMeta = infoButton.getItemMeta();
-                    if (!VersionChecker.serverVersionOlderThan(21, 4))
-                        itemMeta.setItemModel(NamespacedKey.fromString("elitemobs:ui/goldenquestionmark"));
+                    itemMeta.setItemModel(NamespacedKey.fromString("elitemobs:ui/goldenquestionmark"));
                     infoButton.setItemMeta(itemMeta);
                 }
                 unbinderInventory.setItem(i, infoButton);

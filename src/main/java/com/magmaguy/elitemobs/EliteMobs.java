@@ -243,13 +243,6 @@ public class EliteMobs extends JavaPlugin {
         com.magmaguy.magmacore.instance.InstanceProtector.setContainerAllowlist(
                 block -> com.magmaguy.elitemobs.treasurechest.TreasureChest.getTreasureChest(block.getLocation()) != null);
 
-        if (VersionChecker.serverVersionOlderThan(21, 0)) {
-            Logger.warn("You are running a Minecraft version older than 1.21.0! EliteMobs 9.0 and later are only compatible with Minecraft 1.21.0 or later, if you are running an older Minecraft version you will need to use a pre-9.0 version of EliteMobs.");
-            MetadataHandler.pluginState = PluginState.UNINITIALIZED;
-            Bukkit.getPluginManager().disablePlugin(this);
-            return;
-        }
-
         NMSManager.initializeAdapter(this);
 
         double configuredMinecraftMaxHealth = Bukkit.getServer().spigot().getConfig().getDouble("settings.attribute.maxHealth.max");

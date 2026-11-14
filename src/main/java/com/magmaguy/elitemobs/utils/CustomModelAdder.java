@@ -2,7 +2,6 @@ package com.magmaguy.elitemobs.utils;
 
 import com.magmaguy.elitemobs.config.CustomModelsConfig;
 import com.magmaguy.elitemobs.config.DefaultConfig;
-import com.magmaguy.elitemobs.versionnotifier.VersionChecker;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.EquipmentSlot;
@@ -21,7 +20,7 @@ public class CustomModelAdder {
     public static ItemMeta addCustomModel(ItemMeta itemMeta, String customModelData) {
         if (!CustomModelsConfig.useModels) return itemMeta;
         if (!DefaultConfig.useResourcePackModels()) return itemMeta;
-        if (VersionChecker.serverVersionOlderThan(21,4) || itemMeta == null) return itemMeta;
+        if (itemMeta == null) return itemMeta;
         itemMeta.setItemModel(NamespacedKey.fromString(customModelData));
         return itemMeta;
     }
@@ -38,7 +37,6 @@ public class CustomModelAdder {
         if (itemStack == null || itemStack.getItemMeta() == null) return itemStack;
         if (!CustomModelsConfig.useModels) return itemStack;
         if (!DefaultConfig.useResourcePackModels()) return itemStack;
-        if (VersionChecker.serverVersionOlderThan(21, 4)) return itemStack;
 
         EquipmentSlot slot = getArmorSlot(itemStack.getType());
         if (slot == null) return itemStack;
@@ -56,24 +54,6 @@ public class CustomModelAdder {
         itemMeta.setEquippable(equippable);
         itemStack.setItemMeta(itemMeta);
         return itemStack;
-    }
-
-    /**
-     * Adds a custom equippable model (asset_id) to armor items for custom armor textures when worn.
-     * @param itemMeta The ItemMeta to modify
-     * @param equipmentModelId The equipment model ID (e.g., "elitemobs:bronze")
-     * @return The modified ItemMeta
-     * @deprecated Use {@link #addEquippableModel(ItemStack, String)} instead to ensure slot is set correctly
-     */
-    @Deprecated
-    public static ItemMeta addEquippableModel(ItemMeta itemMeta, String equipmentModelId) {
-        if (!CustomModelsConfig.useModels) return itemMeta;
-        if (!DefaultConfig.useResourcePackModels()) return itemMeta;
-        if (VersionChecker.serverVersionOlderThan(21,4) || itemMeta == null) return itemMeta;
-        EquippableComponent equippable = itemMeta.getEquippable();
-        equippable.setModel(NamespacedKey.fromString(equipmentModelId));
-        itemMeta.setEquippable(equippable);
-        return itemMeta;
     }
 
     /**

@@ -157,7 +157,6 @@ public class EventsRegistrer {
 
         //Mob loot
         register(new DefaultDropsHandler());
-        register(new ItemLootShower.ItemLootShowerEvents());
 
         //potion effects - also initializes the task
         register(new PlayerPotionEffects());

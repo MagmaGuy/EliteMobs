@@ -5,7 +5,6 @@ import com.magmaguy.elitemobs.config.CustomConfigFields;
 import com.magmaguy.elitemobs.npcs.NPCInteractions;
 import com.magmaguy.elitemobs.pathfinding.patrol.PatrolRoute;
 import com.magmaguy.magmacore.util.Logger;
-import com.magmaguy.magmacore.util.VersionChecker;
 import lombok.Getter;
 import lombok.Setter;
 import org.bukkit.Bukkit;
@@ -198,9 +197,7 @@ public class NPCsConfigFields extends CustomConfigFields {
         try {
             if (Bukkit.getServer() == null) {
                 processString("profession", professionConfigName(), "nitwit", false);
-            } else if (VersionChecker.serverVersionOlderThan(21, 4))
-                this.profession = Villager.Profession.valueOf(processString("profession", professionConfigName(), "NITWIT", false).toUpperCase(Locale.ROOT));
-            else {
+            } else {
                 String professionString = processString("profession", professionConfigName(), "nitwit", false);
                 for (Villager.Profession value : Villager.Profession.values()) {
                     if (value.getKey().getKey().toLowerCase(Locale.ROOT).equals(professionString.toLowerCase(Locale.ROOT))) {

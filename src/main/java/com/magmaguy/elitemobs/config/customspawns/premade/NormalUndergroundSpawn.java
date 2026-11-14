@@ -12,12 +12,7 @@ public class NormalUndergroundSpawn extends CustomSpawnConfigFields {
                 true);
         setSurfaceSpawn(false);
         setCanSpawnInLight(false);
-        try {
-            setValidWorldEnvironments(new ArrayList<>(new ArrayList<>(List.of(World.Environment.NORMAL, World.Environment.CUSTOM))));
-        } catch (NoSuchFieldError ex) {
-            //So this happens when CUSTOM doesn't exist, which it should but in some bugged releases it doesn't.
-            setValidWorldEnvironments(new ArrayList<>(List.of(World.Environment.NORMAL)));
-        }
+        setValidWorldEnvironments(new ArrayList<>(new ArrayList<>(List.of(World.Environment.NORMAL, World.Environment.CUSTOM))));
         setBypassWorldGuard(false);
     }
 }

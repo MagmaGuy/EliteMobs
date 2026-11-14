@@ -3,7 +3,6 @@ package com.magmaguy.elitemobs.items.itemconstructor;
 import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.elitemobs.config.CustomModelsConfig;
 import com.magmaguy.elitemobs.utils.CustomModelAdder;
-import com.magmaguy.elitemobs.versionnotifier.VersionChecker;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.attribute.Attribute;
@@ -303,8 +302,6 @@ public class EliteItemSkins {
     public static void applyAttributeScaling(ItemStack itemStack, int level) {
         if (itemStack == null || level < 1) return;
         if (!CustomModelsConfig.useAttributeScaling) return;
-        // Attribute names changed in 1.21.2 (GENERIC_ARMOR -> ARMOR, etc.)
-        if (VersionChecker.serverVersionOlderThan(21, 2)) return;
 
         Material material = itemStack.getType();
         ItemType itemType = ItemType.fromMaterial(material);
