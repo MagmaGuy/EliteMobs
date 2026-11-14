@@ -247,7 +247,8 @@ public class PersistentObjectHandler {
         public void chunkLoadEvent(ChunkLoadEvent event) {
             ChunkVectorizer.Key key = ChunkVectorizer.key(event.getChunk());
             ChunkBucket bucket = chunkLocation(event.getChunk());
-            if (snapshot(bucket).isEmpty() || pendingChunkLoads.containsKey(key)) return;
+            //A multimap key exists only while it holds handlers, so this skips the copy for the common empty chunk
+            if (!persistentObjects.containsKey(bucket) || pendingChunkLoads.containsKey(key)) return;
             BukkitTask task = new BukkitRunnable() {
                 @Override
                 public void run() {
@@ -287,6 +288,7 @@ public class PersistentObjectHandler {
         @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
         public void chunkUnloadEvent(ChunkUnloadEvent event) {
             ChunkBucket chunkLocation = chunkLocation(event.getChunk());
+            if (!persistentObjects.containsKey(chunkLocation)) return;
             List<PersistentObjectHandler> simplePersistentEntityList = snapshot(chunkLocation);
             unloadChunk(simplePersistentEntityList);
         }

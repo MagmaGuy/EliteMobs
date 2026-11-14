@@ -282,6 +282,9 @@ public class EntityTracker implements Listener {
         ManagedEntityTask = new BukkitRunnable() {
             @Override
             public void run() {
+                // Almost every tick finds nothing to remove, so a read-only pass checks first and the
+                // copy-and-remove passes below only run when something is invalid.
+                if (!hasInvalidManagedEntity()) return;
                 // Safely iterate over eliteMobEntities by cloning the values first to avoid CME
                 new HashSet<>(eliteMobEntities.values()).forEach(value -> {
                     if (value.getLivingEntity() != null && !value.getLivingEntity().isValid()) {
@@ -301,10 +304,19 @@ public class EntityTracker implements Listener {
         }.runTaskTimer(MetadataHandler.PLUGIN, 0,1);
     }
 
+    /** True when the watchdog has an elite or NPC body to clean up; reads only. */
+    private static boolean hasInvalidManagedEntity() {
+        for (EliteEntity value : eliteMobEntities.values())
+            if (value.getLivingEntity() != null && !value.getLivingEntity().isValid()) return true;
+        for (NPCEntity value : npcEntities.values())
+            if (value.getVillager() != null && !value.getVillager().isValid()) return true;
+        return false;
+    }
+
     @EventHandler(ignoreCancelled = true)
     public void onRemove(EntityRemoveEvent event) {
-        EliteEntity eliteEntity = EntityTracker.getEliteMobEntity(event.getEntity());
         if (!event.getCause().equals(EntityRemoveEvent.Cause.UNLOAD)) return;
+        EliteEntity eliteEntity = EntityTracker.getEliteMobEntity(event.getEntity());
         if (eliteEntity != null
                 && event.getEntity() instanceof LivingEntity livingEntity
                 && EliteMindServiceModule.suspendForChunkUnload(eliteEntity, livingEntity)) return;

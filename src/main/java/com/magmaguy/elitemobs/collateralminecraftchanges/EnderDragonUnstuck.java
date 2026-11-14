@@ -40,8 +40,10 @@ public class EnderDragonUnstuck implements Listener {
                     event.getTarget() != null &&
                             event.getTarget().getType().equals(EntityType.WOLF) && !((Wolf) event.getTarget()).isAngry())
                 return;
-            if (EntityTracker.isEliteMob(event.getEntity()) && event.getTarget() != null && EntityTracker.isEliteMob(event.getTarget()) ||
-                    EntityTracker.isEliteMob(event.getEntity()) && event.getTarget() != null && EntityTracker.isNPCEntity(event.getTarget()))
+            // The attacker is a tagged elite (eliteEntity != null); a resolved targetElite means the target carries
+            // the elite tag too, so the tag is only read again when the target did not resolve.
+            if (event.getTarget() != null &&
+                    (targetElite != null || EntityTracker.isEliteMob(event.getTarget()) || EntityTracker.isNPCEntity(event.getTarget())))
                 event.setCancelled(true);
         }
 
