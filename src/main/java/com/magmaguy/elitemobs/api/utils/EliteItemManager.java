@@ -63,23 +63,23 @@ public class EliteItemManager {
         //Ranged damage works differently. 6.0 damage is the best case scenario for the average arrow so that is the value used.
         if (itemStack.getType() == Material.BOW) return 6.0;
         if (itemStack.getType() == Material.CROSSBOW) return 7.0;
+        org.bukkit.attribute.Attribute attackDamageAttribute;
         //Check the default modifiers - these are usually the only modifiers
         try {
-            for (AttributeModifier attributeModifier : itemStack.getType().getDefaultAttributeModifiers(EquipmentSlot.HAND).get(AttributeManager.getAttribute("generic_attack_damage")))
+            attackDamageAttribute = AttributeManager.getAttribute("generic_attack_damage");
+            for (AttributeModifier attributeModifier : itemStack.getType().getDefaultAttributeModifiers(EquipmentSlot.HAND).get(attackDamageAttribute))
                 defaultDamage = attributeCrawler(defaultDamage, attributeModifier);
         } catch (NoSuchMethodError e) {
             //If you're on an ancient version the damage will not work that well for the default materials.
             return 1.0;
         }
         //Check custom modifiers - this should only happen when third party plugins step in
-        if (itemStack.getItemMeta() != null &&
-                itemStack.getItemMeta().getAttributeModifiers() != null &&
-                itemStack.getItemMeta().getAttributeModifiers(EquipmentSlot.HAND).containsKey(AttributeManager.getAttribute("generic_attack_damage")))
-            for (AttributeModifier attributeModifier :
-                    itemStack
-                    .getItemMeta()
-                    .getAttributeModifiers()
-                    .get(AttributeManager.getAttribute("generic_attack_damage")))
+        //getItemMeta() returns a fresh copy each call, so it is read once
+        ItemMeta itemMeta = itemStack.getItemMeta();
+        if (itemMeta != null &&
+                itemMeta.getAttributeModifiers() != null &&
+                itemMeta.getAttributeModifiers(EquipmentSlot.HAND).containsKey(attackDamageAttribute))
+            for (AttributeModifier attributeModifier : itemMeta.getAttributeModifiers().get(attackDamageAttribute))
                 defaultDamage = attributeCrawler(defaultDamage, attributeModifier);
         return defaultDamage;
     }
@@ -153,9 +153,10 @@ public class EliteItemManager {
     public static double getWeaponLevel(@Nullable ItemStack itemStack) {
         //The weapon level takes the base stats of the item and the elite damage attribute into account. Elite sharpness
         //is a part of the rarity, so it does not figure into the level math
+        double attackSpeed = getAttackSpeed(itemStack);
         return Math.max(Math.round(
-                (getDPS(getAttackSpeed(itemStack), getBaseDamage(itemStack)) +
-                        getDPS(getAttackSpeed(itemStack), ItemTagger.getEliteDamageAttribute(itemStack)))
+                (getDPS(attackSpeed, getBaseDamage(itemStack)) +
+                        getDPS(attackSpeed, ItemTagger.getEliteDamageAttribute(itemStack)))
                         / CombatSystem.DPS_PER_LEVEL
         ), 0);
     }

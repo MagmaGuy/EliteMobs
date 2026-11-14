@@ -2,6 +2,7 @@ package com.magmaguy.elitemobs.combatsystem;
 
 import org.bukkit.Bukkit;
 
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
 /**
@@ -56,12 +57,31 @@ public class LevelScaling {
 
     private static final String SPIGOT_CONFIG_CLASS = "org.spigotmc.SpigotConfig";
 
+    /**
+     * Resolves SpigotConfig.maxHealth once; the value itself is still read on every call so a re-applied cap shows
+     * up immediately. Null when there is no Spigot server (pure unit tests).
+     */
+    private static final class SpigotMaxHealthField {
+        private static final Field FIELD = resolve();
+
+        private static Field resolve() {
+            try {
+                return Class.forName(SPIGOT_CONFIG_CLASS).getField("maxHealth");
+            } catch (ReflectiveOperationException | LinkageError ignored) {
+                return null;
+            }
+        }
+    }
+
     public static double getMinecraftMaxHealth() {
         try {
             // Spigot applies the spigot.yml cap at startup and keeps the applied value here. The configuration can
             // already hold a higher cap that the server does not enforce yet.
-            double activeMaxHealth = Class.forName(SPIGOT_CONFIG_CLASS).getField("maxHealth").getDouble(null);
-            if (Double.isFinite(activeMaxHealth) && activeMaxHealth > 0D) return activeMaxHealth;
+            Field maxHealthField = SpigotMaxHealthField.FIELD;
+            if (maxHealthField != null) {
+                double activeMaxHealth = maxHealthField.getDouble(null);
+                if (Double.isFinite(activeMaxHealth) && activeMaxHealth > 0D) return activeMaxHealth;
+            }
         } catch (ReflectiveOperationException | LinkageError ignored) {
             // Pure unit tests have no Spigot server; fall back to the configuration.
         }
