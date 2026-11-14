@@ -12,7 +12,6 @@ import com.magmaguy.elitemobs.skills.MagicStrike;
 import com.magmaguy.elitemobs.skills.SkillType;
 import com.magmaguy.elitemobs.skills.SkillXPCalculator;
 import com.magmaguy.elitemobs.skills.bonuses.PlayerSkillSelection;
-import com.magmaguy.elitemobs.skills.bonuses.ProcRoll;
 import com.magmaguy.elitemobs.skills.bonuses.SkillBonus;
 import com.magmaguy.elitemobs.skills.bonuses.SkillBonusRegistry;
 import com.magmaguy.elitemobs.skills.bonuses.interfaces.CooldownSkill;
@@ -70,6 +69,13 @@ final class MagicSkillScenarios implements Listener {
     private static final double MULTIPLIER_TOLERANCE = 0.002;
     private static final double DAMAGE_TOLERANCE = 0.01;
     private static final double INCOMING_HIT = 10;
+    /**
+     * DISABLED: production proc rolls no longer read outcomes forced by this suite, so every scenario
+     * that forces a proc is switched off: Smolder, Concussive Blast, Repel, Scorched Earth, Hex Brand,
+     * Chilling Bolt, Arcing Bolt, Unravel and Echo Bolt. They stay here for when a test-only way to
+     * force a proc exists.
+     */
+    private static final boolean FORCED_PROCS = false;
 
     private final Player player;
     private final UUID playerId;
@@ -179,7 +185,6 @@ final class MagicSkillScenarios implements Listener {
         if (ticker != null) ticker.cancel();
         HandlerList.unregisterAll(this);
         removeDummies();
-        ProcRoll.clear(playerId);
         resetTypeSkills();
         if (anchor != null && player.isOnline()) player.teleport(anchor);
     }
@@ -198,7 +203,7 @@ final class MagicSkillScenarios implements Listener {
         expectMultiplier("A staff strike lands as a staff strike at plain damage", plainStrike, "M", () -> 1);
         end();
 
-        if (enabled(SmolderSkill.SKILL_ID)) {
+        if (FORCED_PROCS && enabled(SmolderSkill.SKILL_ID)) {
             scenario(SmolderSkill.SKILL_ID, "Smolder", LEVEL, SmolderSkill.SKILL_ID);
             spawn("A", 6, 0);
             spawn("M", 2.5, 2.5);
@@ -222,7 +227,7 @@ final class MagicSkillScenarios implements Listener {
             end();
         }
 
-        if (enabled(ConcussiveBlastSkill.SKILL_ID)) {
+        if (FORCED_PROCS && enabled(ConcussiveBlastSkill.SKILL_ID)) {
             scenario(ConcussiveBlastSkill.SKILL_ID, "Concussive Blast", LEVEL, ConcussiveBlastSkill.SKILL_ID);
             spawnLoose("A", 6, 0);
             force(ConcussiveBlastSkill.SKILL_ID, false);
@@ -301,7 +306,7 @@ final class MagicSkillScenarios implements Listener {
             end();
         }
 
-        if (enabled(RepelSkill.SKILL_ID)) {
+        if (FORCED_PROCS && enabled(RepelSkill.SKILL_ID)) {
             scenario(RepelSkill.SKILL_ID, "Repel", LEVEL, RepelSkill.SKILL_ID);
             spawnLoose("M", 2.5, 0);
             spawnLoose("A", 6, 3);
@@ -323,7 +328,7 @@ final class MagicSkillScenarios implements Listener {
             end();
         }
 
-        if (enabled(ScorchedEarthSkill.SKILL_ID)) {
+        if (FORCED_PROCS && enabled(ScorchedEarthSkill.SKILL_ID)) {
             scenario(ScorchedEarthSkill.SKILL_ID, "Scorched Earth", LEVEL, ScorchedEarthSkill.SKILL_ID);
             spawn("T", 6, 0);
             spawn("B", 6, 1.8);
@@ -405,7 +410,7 @@ final class MagicSkillScenarios implements Listener {
         expectMultiplier("A wand missile lands as a missile at plain damage", plainMissile, "A", () -> 1);
         end();
 
-        if (enabled(HexBrandSkill.SKILL_ID)) {
+        if (FORCED_PROCS && enabled(HexBrandSkill.SKILL_ID)) {
             DoubleSupplier branded = () -> 1 + skill(HexBrandSkill.SKILL_ID).getBonusValue(LEVEL);
             scenario(HexBrandSkill.SKILL_ID, "Hex Brand", LEVEL, HexBrandSkill.SKILL_ID);
             spawn("A", 8, 0);
@@ -424,7 +429,7 @@ final class MagicSkillScenarios implements Listener {
             end();
         }
 
-        if (enabled(ChillingBoltSkill.SKILL_ID)) {
+        if (FORCED_PROCS && enabled(ChillingBoltSkill.SKILL_ID)) {
             scenario(ChillingBoltSkill.SKILL_ID, "Chilling Bolt", LEVEL, ChillingBoltSkill.SKILL_ID);
             spawn("A", 8, 0);
             force(ChillingBoltSkill.SKILL_ID, true);
@@ -500,7 +505,7 @@ final class MagicSkillScenarios implements Listener {
             end();
         }
 
-        if (enabled(ArcingBoltSkill.SKILL_ID)) {
+        if (FORCED_PROCS && enabled(ArcingBoltSkill.SKILL_ID)) {
             scenario(ArcingBoltSkill.SKILL_ID, "Arcing Bolt", LEVEL, ArcingBoltSkill.SKILL_ID);
             spawn("A", 8, 0);
             spawn("B", 8, -3);
@@ -537,7 +542,7 @@ final class MagicSkillScenarios implements Listener {
             end();
         }
 
-        if (enabled(UnravelSkill.SKILL_ID)) {
+        if (FORCED_PROCS && enabled(UnravelSkill.SKILL_ID)) {
             DoubleSupplier unravelled = () -> 1 + skill(UnravelSkill.SKILL_ID).getBonusValue(LEVEL);
             scenario(UnravelSkill.SKILL_ID, "Unravel", LEVEL, UnravelSkill.SKILL_ID);
             spawn("A", 8, 0);
@@ -560,7 +565,7 @@ final class MagicSkillScenarios implements Listener {
             end();
         }
 
-        if (enabled(EchoBoltSkill.SKILL_ID)) {
+        if (FORCED_PROCS && enabled(EchoBoltSkill.SKILL_ID)) {
             // Hex Brand rides along as a witness: if the echo went through the skills, it would proc twice.
             boolean witness = enabled(HexBrandSkill.SKILL_ID);
             if (witness) scenario(EchoBoltSkill.SKILL_ID, "Echo Bolt", LEVEL, EchoBoltSkill.SKILL_ID, HexBrandSkill.SKILL_ID);
@@ -664,8 +669,7 @@ final class MagicSkillScenarios implements Listener {
             marks.clear();
             values.clear();
             casts.clear();
-            ProcRoll.clear(playerId);
-            result = new SkillTestResult(id, name, type, LEVEL);
+                result = new SkillTestResult(id, name, type, LEVEL);
             scenarioStart = tick;
             log.log("Scenario: " + name);
             setLevel(level);
@@ -704,8 +708,7 @@ final class MagicSkillScenarios implements Listener {
                 player.sendMessage((result.isPassed() ? "§a✓ " : "§c✗ ") + result.getSkillName() + first);
             }
             removeDummies();
-            ProcRoll.clear(playerId);
-            result = null;
+                result = null;
             return true;
         }
     }
@@ -752,7 +755,9 @@ final class MagicSkillScenarios implements Listener {
     }
 
     private void force(String skillId, boolean outcome) {
-        act(() -> ProcRoll.force(playerId, skillId, outcome));
+        act(() -> {
+            throw new IllegalStateException("Proc outcomes can no longer be forced (" + skillId + ")");
+        });
     }
 
     private void select(String... skillIds) {

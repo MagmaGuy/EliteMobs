@@ -965,7 +965,6 @@ public class SkillSystemTest implements Listener {
         complete &= cleanupSafely("magic scenarios", () -> {
             if (magicScenarios != null) magicScenarios.close();
             magicScenarios = null;
-            com.magmaguy.elitemobs.skills.bonuses.ProcRoll.clear(playerUUID);
         });
         complete &= cleanupSafely("progress bar", () -> {
             if (progressBar != null) {
