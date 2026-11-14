@@ -105,11 +105,6 @@ public class ScalableItemConstructor {
     entry, and every other entry is just a nerfed version of that item. Basically an easy way to limit an item in a
     predictable way.
      */
-    public static ItemStack randomizeLimitedItem(int itemTier, Player player, EliteEntity eliteEntity) {
-
-        return randomizeLimitedItem(itemTier, player, eliteEntity, eligibleLimitedItems(itemTier, player));
-    }
-
     public static List<CustomItem> eligibleLimitedItems(int itemTier, Player player) {
         List<CustomItem> eligible = new ArrayList<>();
         for (var bucket : CustomItem.getLimitedItems().entrySet()) {

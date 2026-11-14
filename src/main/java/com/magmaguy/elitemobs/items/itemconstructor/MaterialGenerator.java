@@ -17,29 +17,6 @@ public class MaterialGenerator {
 
     private static final ArrayList<Material> validProceduralMaterials = new ArrayList<>();
 
-    public static Material generateMaterial(Material material) {
-
-        return material;
-
-    }
-
-    /**
-     * Generates a random material from all valid procedural materials, ignoring tier restrictions.
-     * Used by the skill-based shop system to first pick a material, then determine level based on player's skill.
-     *
-     * @return A random valid material, or null if none available
-     */
-    public static Material generateRandomMaterial() {
-        if (validProceduralMaterials.isEmpty()) initializeValidProceduralMaterials();
-        if (validProceduralMaterials.isEmpty()) return null;
-        return validProceduralMaterials.get(ThreadLocalRandom.current().nextInt(validProceduralMaterials.size()));
-    }
-
-    public static Material generateMaterial(double itemTier) {
-        List<Material> materials = materialsForTier(itemTier);
-        return materials.isEmpty() ? null : materials.get(ThreadLocalRandom.current().nextInt(materials.size()));
-    }
-
     public static ProceduralItemType generateItemType(double itemTier) {
         return chooseItemType(materialsForTier(itemTier));
     }

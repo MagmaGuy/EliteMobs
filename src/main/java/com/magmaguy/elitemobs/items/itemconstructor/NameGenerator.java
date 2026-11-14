@@ -1,7 +1,6 @@
 package com.magmaguy.elitemobs.items.itemconstructor;
 
 import com.magmaguy.elitemobs.config.StaticItemNamesConfig;
-import com.magmaguy.magmacore.util.ChatColorConverter;
 import com.magmaguy.magmacore.util.Logger;
 import org.bukkit.Material;
 
@@ -11,10 +10,6 @@ import java.util.concurrent.ThreadLocalRandom;
 public class NameGenerator {
 
     private NameGenerator() {
-    }
-
-    public static String generateName(String rawName) {
-        return ChatColorConverter.convert(rawName);
     }
 
     public static String generateName(Material material) {

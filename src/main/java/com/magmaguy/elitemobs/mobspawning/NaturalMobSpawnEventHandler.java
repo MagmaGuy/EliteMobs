@@ -6,7 +6,6 @@ import com.magmaguy.elitemobs.config.MobCombatSettingsConfig;
 import com.magmaguy.elitemobs.config.ValidWorldsConfig;
 import com.magmaguy.elitemobs.config.mobproperties.MobPropertiesConfig;
 import com.magmaguy.elitemobs.entitytracker.EntityTracker;
-import com.magmaguy.elitemobs.items.MobTierCalculator;
 import com.magmaguy.elitemobs.items.EliteEnchantmentCatalog;
 import com.magmaguy.elitemobs.mobconstructor.EliteEntity;
 import com.magmaguy.elitemobs.mobconstructor.EliteMindServiceModule;
@@ -83,7 +82,7 @@ public class NaturalMobSpawnEventHandler implements Listener {
         Party system modifier
         Each player adds a +2 tier bonus
          */
-        eliteMobLevel += playerCount * 2 * MobTierCalculator.PER_TIER_LEVEL_INCREASE;
+        eliteMobLevel += playerCount * 2;
 
         if (playerCount == 0 || eliteMobLevel < 1) return 0;
 

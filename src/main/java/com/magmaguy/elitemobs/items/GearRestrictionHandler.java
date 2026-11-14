@@ -81,22 +81,6 @@ public class GearRestrictionHandler {
     }
 
     /**
-     * Gets the effective item level for combat purposes.
-     * If the player can't use the item, returns 0 (no elite damage).
-     */
-    public static int getEffectiveItemLevel(Player player, ItemStack itemStack) {
-        if (!AdventurersGuildConfig.isSkillBasedGearRestriction()) {
-            return EliteItemManager.getRoundedItemLevel(itemStack);
-        }
-
-        if (!canEquip(player, itemStack)) {
-            return 0; // Item provides no elite bonuses
-        }
-
-        return EliteItemManager.getRoundedItemLevel(itemStack);
-    }
-
-    /**
      * Sends the restriction message to a player.
      * Called by PlayerItem when an item is rejected.
      */

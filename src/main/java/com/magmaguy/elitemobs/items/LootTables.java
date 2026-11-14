@@ -83,7 +83,7 @@ public class LootTables implements Listener {
             // Skill-based gear restriction now handles equipping, not drops
             if (PartyManager.shouldUsePartyLoot(player, eliteEntity)) {
                 int partyRewardLevel = eliteEntity instanceof CustomBossEntity
-                        ? (int) MobTierCalculator.findMobTier(eliteEntity)
+                        ? eliteEntity.getLevel()
                         : effectiveLootLevel;
                 int partyItemTier = (int) setItemTier(partyRewardLevel);
                 ItemStack partyItem = rollUndeliveredLoot(partyItemTier, eliteEntity);
@@ -135,7 +135,7 @@ public class LootTables implements Listener {
     }
 
     private static ItemStack generateLoot(EliteEntity eliteEntity, Player player) {
-        return generateLoot(eliteEntity, player, (int) MobTierCalculator.findMobTier(eliteEntity));
+        return generateLoot(eliteEntity, player, eliteEntity.getLevel());
     }
 
     private static ItemStack generateLoot(EliteEntity eliteEntity, Player player, int rewardLevel) {
