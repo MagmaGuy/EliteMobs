@@ -167,25 +167,24 @@ jar {
     archiveClassifier.set('min') // we want the Uberjar to be distributed, this is the minified version
 }
 
-String packagePath = 'com.magmaguy.shaded'
-
 // Relocating a Package
 shadowJar {
     // Only production classes determine which shaded dependencies the plugin needs.
     // Test classes use Java 25 and must not enter Shadow's minimizer scan.
     sourceSetsClassesDirs.setFrom(sourceSets.main.output.classesDirs)
-    // Relocate bStats
-    relocate 'org.bstats', packagePath + '.bstats'
+    // bStats goes under this plugin's own package: a shared name (com.magmaguy.shaded.bstats) would
+    // let Bukkit's cross-plugin class lookup bind another plugin's copy. It must not stay org.bstats,
+    // which bStats refuses to run under.
+    relocate 'org.bstats', 'com.magmaguy.elitemobs.shaded.bstats'
     relocate 'com.magmaguy.easyminecraftgoals', 'com.magmaguy.elitemobs.easyminecraftgoals'
-    // Per-plugin isolation of the shaded MagmaCore copy (and its bundled luaj/reflections).
+    // Per-plugin isolation of the shaded MagmaCore copy, including the luaj, reflections and
+    // javassist it bundles under com.magmaguy.magmacore.shaded.
     // Previously EliteMobs shipped com.magmaguy.magmacore (and com.magmaguy.shaded.luaj) UNrelocated,
     // leaking them onto the server classpath where they collided with other MagmaCore-shading
     // plugins (e.g. FMM, which relocates its own copy). Relocate into the EliteMobs namespace so
     // every MagmaCore-consuming plugin carries an isolated copy. Scripting is intra-plugin, so this
     // does not affect cross-plugin bridges (which exchange only native Bukkit / EliteMobs types).
     relocate 'com.magmaguy.magmacore', 'com.magmaguy.elitemobs.magmacore'
-    relocate 'com.magmaguy.shaded.luaj', 'com.magmaguy.elitemobs.shaded.luaj'
-    relocate 'com.magmaguy.shaded.reflections', 'com.magmaguy.elitemobs.shaded.reflections'
 
     minimize {
         // EMG NMS adapters are loaded via reflection — don't strip them
