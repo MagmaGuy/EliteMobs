@@ -253,6 +253,8 @@ public class ArenaInstance extends MatchInstance {
     @Override
     protected void startMatch() {
         super.startMatch();
+        // Damage left over from the previous run must not decide this run's reward eligibility.
+        roundDamage.clear();
         new EventCaller(new ArenaStartEvent(this));
         nextWave();
     }
@@ -391,8 +393,12 @@ public class ArenaInstance extends MatchInstance {
         for (Map.Entry<Player, Double> entry : roundDamage.entrySet())
             if (entry.getValue() >= minimumDamageThreshold) validPlayers.add(entry.getKey());
 
+        // Only players who dealt at least 10% of the wave's tracked damage are rewarded. A lone player is always
+        // rewarded, and so is everyone when no player damage was tracked, since contribution cannot be judged.
+        boolean judgeContribution = totalDamage > 0 && super.players.size() > 1;
 
         super.players.forEach(player -> {
+            if (judgeContribution && !validPlayers.contains(player)) return;
             if (highestArenaMobLevel > 0) {
                 // Guild rank loot limiter removed
                 if (Math.abs(ElitePlayerInventory.getPlayer(player).getFullPlayerTier(true) - highestArenaMobLevel) > ItemSettingsConfig.getLootLevelDifferenceLockout()) {
