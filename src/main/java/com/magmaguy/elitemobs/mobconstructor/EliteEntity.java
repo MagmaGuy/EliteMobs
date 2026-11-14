@@ -738,6 +738,9 @@ public class EliteEntity {
             livingEntity.getEquipment().setBootsDropChance(0);
         }
 
+        if (DefaultConfig.isPreventVanillaReinforcementsForEliteEntities())
+            com.magmaguy.elitemobs.collateralminecraftchanges.VanillaReinforcementsCanceller.disableReinforcementCalls(livingEntity);
+
         boolean nativeBehavior = !(com.magmaguy.easyminecraftgoals.NMSManager.isEnabled()
                 && com.magmaguy.easyminecraftgoals.NMSManager.getAdapter().isMindBody(livingEntity));
         if (nativeBehavior && livingEntity.getType().equals(EntityType.RABBIT)) {
