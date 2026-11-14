@@ -666,6 +666,8 @@ public class EliteMobs extends JavaPlugin {
         shutdownStep(CustomItem::shutdownCacheRegeneration);
         shutdownStep(com.magmaguy.elitemobs.commands.LanguageCommand::shutdown);
         shutdownStep(com.magmaguy.elitemobs.config.translations.TranslationUpdater::shutdown);
+        // Before cancelTasks, which would drop the delayed CSV save; this writes pending translation changes now.
+        shutdownStep(com.magmaguy.elitemobs.config.translations.TranslationsConfig::shutdown);
         shutdownStep(ClassSelectionMenu::shutdown);
         shutdownStep(() -> MagmaCore.requestInitializationShutdown(this));
         shutdownStep(PatrolEditor::shutdown);

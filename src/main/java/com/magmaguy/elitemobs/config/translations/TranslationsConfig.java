@@ -25,6 +25,9 @@ public class TranslationsConfig {
      * Only creates TranslationsConfigFields if not using English.
      */
     public TranslationsConfig() {
+        // Reloads and language changes replace the instance. Stopping the old one writes its pending changes now and
+        // keeps its delayed or in-flight save from racing the new instance on the same CSV.
+        shutdown();
         textKeys.clear();
         if (isEnglish()) {
             translationsConfigFields = null;
