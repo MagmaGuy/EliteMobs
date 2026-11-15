@@ -23,8 +23,8 @@
 - **Elite Mobs!** Fight against mobs with levels and special powers that show up randomly in your worlds!
 - **Dungeons, Arenas, Adventures & Events!** Enjoy many dungeons, arenas, adventures and events we made — [about 50% are free!](https://nightbreak.io/plugin/elitemobs/#content)
 - **One-click installation!** Instantly install and uninstall content!
-- **Custom Furniture!** With the [**EliteMobs prop pack**](https://nightbreak.io/plugin/freeminecraftmodels/#elitemobs-prop-pack), all of the EliteMobs builds and maps come with their own custom props and furniture pieces!
-- **Custom Models!** This plugin has [Free Minecraft Models](https://nightbreak.io/plugin/freeminecraftmodels) integration!
+- **Custom Furniture!** With the [**EliteMobs prop pack**](https://nightbreak.io/content/elitemobs-prop-pack/), all of the EliteMobs builds and maps come with their own custom props and furniture pieces!
+- **Custom Models!** This plugin has [Free Minecraft Models](https://nightbreak.io/plugin/freeminecraftmodels/) integration!
 - **Self-contained RPG item progression with custom mechanics!** Kill higher level bosses for higher level loot, interact with custom immersive NPCs and use our custom enchanting and repairing systems for elite items!
 - **Weapon skills!** Eleven [weapon and armor skills](https://wiki.nightbreak.io/EliteMobs/skill_system) level up as you fight and unlock [skill bonuses](https://wiki.nightbreak.io/EliteMobs/skill_bonuses) at levels 10, 25, 50 and 75.
 - **Classes!** The [[Alpha] Advanced Combat System](https://wiki.nightbreak.io/EliteMobs/advanced_combat) adds 76 classes with trainer trials, passives and three active abilities.
@@ -37,7 +37,7 @@
 - **Restart-free updates!** Update installed content from the in-game [setup menu](https://wiki.nightbreak.io/EliteMobs/setup#content-commands), and swap in a new EliteMobs version without restarting the server with [`/em applypluginupdate`](https://wiki.nightbreak.io/global/nightbreak_setup_and_content_management#applying-updates-without-a-restart).
 - **Fully translatable!** If you can see it in-game, you can translate it, or use community-made translations!
 - **Highly responsive support!** [Join the Discord!](https://discord.gg/9f5QSka)
-- **Want an even better experience?** Works best with [BetterStructures](https://nightbreak.io/plugin/betterstructures), [Free Minecraft Models](https://nightbreak.io/plugin/freeminecraftmodels), [Resurrection Chest](https://nightbreak.io/plugin/resurrectionchest), and [Resource Pack Manager](https://nightbreak.io/plugin/resourcepackmanager) — all free!
+- **Want an even better experience?** Works best with [BetterStructures](https://nightbreak.io/plugin/betterstructures/), [Free Minecraft Models](https://nightbreak.io/plugin/freeminecraftmodels/), [Resurrection Chest](https://nightbreak.io/plugin/resurrectionchest/), and [Resource Pack Manager](https://nightbreak.io/plugin/resourcepackmanager/) — all free!
 
 
 # 🟠 How to Setup:
@@ -66,34 +66,34 @@
 </p>
 
 <p align="center">
-  <a href="https://nightbreak.io/plugin/elitemobs/#yggdrasil-realm">
+  <a href="https://nightbreak.io/content/yggdrasil-realm/">
     <img src="https://i.postimg.cc/bwFLp7Rk/Vid-o-sans-titre-R-alis-e-avec-Clipchamp-1.gif" width="804"/>
   </a>
 </p>
 
 <p align="center">
-  <a href="https://nightbreak.io/plugin/elitemobs/#the-adventurers-guild">
+  <a href="https://nightbreak.io/content/the-adventurers-guild/">
     <img src="https://imgur.com/niztxj2.png" width="400"/>
   </a>
-  <a href="https://nightbreak.io/plugin/elitemobs/#the-dark-cathedral">
+  <a href="https://nightbreak.io/content/the-dark-cathedral/">
     <img src="https://imgur.com/oVgoXbu.png" width="400"/>
   </a>
 </p>
 
 <p align="center">
-  <a href="https://nightbreak.io/plugin/elitemobs/#the-oasis-adventure">
+  <a href="https://nightbreak.io/content/the-oasis-adventure/">
     <img src="https://imgur.com/wI6iiVN.png" width="400"/>
   </a>
-  <a href="https://nightbreak.io/plugin/elitemobs/#primis-adventure">
+  <a href="https://nightbreak.io/content/primis-adventure/">
     <img src="https://imgur.com/RaLZeoC.png" width="400"/>
   </a>
 </p>
 
 <p align="center">
-  <a href="https://nightbreak.io/plugin/elitemobs/#100-events">
+  <a href="https://nightbreak.io/content/event-megapack/">
     <img src="https://imgur.com/8c2Z3m3.jpg" width="400"/>
   </a>
-  <a href="https://nightbreak.io/plugin/elitemobs/#iron-league-arena">
+  <a href="https://nightbreak.io/content/iron-league-arena/">
     <img src="https://imgur.com/Hf1zzdI.jpg" width="400"/>
   </a>
 </p>
@@ -122,34 +122,34 @@
 # 🟠 View More by Magmaguy!
 
 <p align="center">
-  <a href="https://nightbreak.io/plugin/elitemobs">
+  <a href="https://nightbreak.io/plugin/elitemobs/">
     <img src="https://i.postimg.cc/zXQRn1jD/Elite-Mobs.png" width="300"/>
   </a>
-  <a href="https://nightbreak.io/plugin/betterstructures">
+  <a href="https://nightbreak.io/plugin/betterstructures/">
     <img src="https://i.postimg.cc/3rVK1rPq/Better-Structures.png" width="300"/>
   </a>
 </p>
 <p align="center">
-  <a href="https://nightbreak.io/plugin/extractioncraft">
+  <a href="https://nightbreak.io/plugin/extractioncraft/">
     <img src="https://i.postimg.cc/gjV6VMYz/extractioncraft.png" width="300"/>
   </a>
-  <a href="https://nightbreak.io/plugin/eternaltd">
+  <a href="https://nightbreak.io/plugin/eternaltd/">
     <img src="https://i.postimg.cc/Kjf8cCGM/ETD.png" width="300"/>
   </a>
 </p>
 <p align="center">
-  <a href="https://nightbreak.io/plugin/resourcepackmanager">
+  <a href="https://nightbreak.io/plugin/resourcepackmanager/">
     <img src="https://i.postimg.cc/Y0GdtBfX/Resource-Pack-Manager.png" width="300"/>
   </a>
-  <a href="https://nightbreak.io/plugin/freeminecraftmodels">
+  <a href="https://nightbreak.io/plugin/freeminecraftmodels/">
     <img src="https://i.postimg.cc/0Qxv6ZHd/FMM.png" width="300"/>
   </a>
 </p>
 <p align="center">
-  <a href="https://nightbreak.io/plugin/betterfood">
+  <a href="https://nightbreak.io/plugin/betterfood/">
     <img src="https://i.postimg.cc/JzcDSB80/Better-Food.png" width="300"/>
   </a>
-  <a href="https://nightbreak.io/plugin/resurrectionchest">
+  <a href="https://nightbreak.io/plugin/resurrectionchest/">
     <img src="https://i.imgur.com/qpgXCge.png" width="300"/>
   </a>
 </p>
