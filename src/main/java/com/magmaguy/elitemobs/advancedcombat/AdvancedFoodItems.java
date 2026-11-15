@@ -68,19 +68,21 @@ final class AdvancedFoodItems {
 
     static boolean restoreItem(ItemStack stack) {
         if (stack == null || stack.getType().isAir()) return false;
+        // A stack without item meta cannot carry the adapter marker; skip the meta copy.
+        if (!stack.hasItemMeta()) return false;
         ItemMeta meta = stack.getItemMeta();
         if (meta == null) return false;
         PersistentDataContainer data = meta.getPersistentDataContainer();
-        NamespacedKey marker = key(MARKER);
+        NamespacedKey marker = Keys.MARKER;
         if (!data.has(marker, PersistentDataType.BYTE)) return false;
 
-        Float originalSeconds = data.get(key(CONSUMPTION_SECONDS), PersistentDataType.FLOAT);
+        Float originalSeconds = data.get(Keys.CONSUMPTION_SECONDS, PersistentDataType.FLOAT);
         if (originalSeconds != null && NMSManager.getAdapter() == null) return false;
 
-        boolean defaultComponent = byteValue(data, DEFAULT_COMPONENT) != 0;
-        Integer nutrition = data.get(key(NUTRITION), PersistentDataType.INTEGER);
-        Float saturation = data.get(key(SATURATION), PersistentDataType.FLOAT);
-        boolean alwaysEdible = byteValue(data, ALWAYS_EDIBLE) != 0;
+        boolean defaultComponent = byteValue(data, Keys.DEFAULT_COMPONENT) != 0;
+        Integer nutrition = data.get(Keys.NUTRITION, PersistentDataType.INTEGER);
+        Float saturation = data.get(Keys.SATURATION, PersistentDataType.FLOAT);
+        boolean alwaysEdible = byteValue(data, Keys.ALWAYS_EDIBLE) != 0;
 
         removeAdapterData(data);
         if (defaultComponent) {
@@ -114,21 +116,21 @@ final class AdvancedFoodItems {
         FoodSnapshot food = effectiveFood(stack, meta);
         if (food == null || NMSManager.getAdapter() == null) return false;
         PersistentDataContainer data = meta.getPersistentDataContainer();
-        if (data.has(key(CONSUMPTION_SECONDS), PersistentDataType.FLOAT)) return false;
+        if (data.has(Keys.CONSUMPTION_SECONDS, PersistentDataType.FLOAT)) return false;
         float originalSeconds = NMSManager.getAdapter().getConsumptionSeconds(stack);
         if (originalSeconds < 0F) return false;
         float adaptedSeconds = originalSeconds * CONSUMPTION_TIME_MULTIPLIER;
         if (!Float.isFinite(adaptedSeconds)) return false;
 
         // Keep pre-upgrade food snapshots intact when adding duration to an older adapted stack.
-        if (!data.has(key(MARKER), PersistentDataType.BYTE)) {
-            data.set(key(MARKER), PersistentDataType.BYTE, (byte) 1);
-            data.set(key(DEFAULT_COMPONENT), PersistentDataType.BYTE, meta.hasFood() ? (byte) 0 : (byte) 1);
-            data.set(key(NUTRITION), PersistentDataType.INTEGER, food.nutrition());
-            data.set(key(SATURATION), PersistentDataType.FLOAT, food.saturation());
-            data.set(key(ALWAYS_EDIBLE), PersistentDataType.BYTE, food.alwaysEdible() ? (byte) 1 : (byte) 0);
+        if (!data.has(Keys.MARKER, PersistentDataType.BYTE)) {
+            data.set(Keys.MARKER, PersistentDataType.BYTE, (byte) 1);
+            data.set(Keys.DEFAULT_COMPONENT, PersistentDataType.BYTE, meta.hasFood() ? (byte) 0 : (byte) 1);
+            data.set(Keys.NUTRITION, PersistentDataType.INTEGER, food.nutrition());
+            data.set(Keys.SATURATION, PersistentDataType.FLOAT, food.saturation());
+            data.set(Keys.ALWAYS_EDIBLE, PersistentDataType.BYTE, food.alwaysEdible() ? (byte) 1 : (byte) 0);
         }
-        data.set(key(CONSUMPTION_SECONDS), PersistentDataType.FLOAT, originalSeconds);
+        data.set(Keys.CONSUMPTION_SECONDS, PersistentDataType.FLOAT, originalSeconds);
         FoodComponent adapted = meta.getFood();
         adapted.setNutrition(food.nutrition());
         adapted.setSaturation(food.saturation());
@@ -232,22 +234,35 @@ final class AdvancedFoodItems {
         foods.put(material, new FoodSnapshot(nutrition, saturation, alwaysEdible));
     }
 
-    private static byte byteValue(PersistentDataContainer data, String key) {
-        Byte value = data.get(key(key), PersistentDataType.BYTE);
+    private static byte byteValue(PersistentDataContainer data, NamespacedKey key) {
+        Byte value = data.get(key, PersistentDataType.BYTE);
         return value == null ? 0 : value;
     }
 
     private static void removeAdapterData(PersistentDataContainer data) {
-        data.remove(key(MARKER));
-        data.remove(key(DEFAULT_COMPONENT));
-        data.remove(key(NUTRITION));
-        data.remove(key(SATURATION));
-        data.remove(key(ALWAYS_EDIBLE));
-        data.remove(key(CONSUMPTION_SECONDS));
+        data.remove(Keys.MARKER);
+        data.remove(Keys.DEFAULT_COMPONENT);
+        data.remove(Keys.NUTRITION);
+        data.remove(Keys.SATURATION);
+        data.remove(Keys.ALWAYS_EDIBLE);
+        data.remove(Keys.CONSUMPTION_SECONDS);
     }
 
     private static NamespacedKey key(String value) {
         return new NamespacedKey(MetadataHandler.PLUGIN, value);
+    }
+
+    /** Built on first use, after the plugin instance exists, instead of once per item read. */
+    private static final class Keys {
+        private static final NamespacedKey MARKER = key(AdvancedFoodItems.MARKER);
+        private static final NamespacedKey DEFAULT_COMPONENT = key(AdvancedFoodItems.DEFAULT_COMPONENT);
+        private static final NamespacedKey NUTRITION = key(AdvancedFoodItems.NUTRITION);
+        private static final NamespacedKey SATURATION = key(AdvancedFoodItems.SATURATION);
+        private static final NamespacedKey ALWAYS_EDIBLE = key(AdvancedFoodItems.ALWAYS_EDIBLE);
+        private static final NamespacedKey CONSUMPTION_SECONDS = key(AdvancedFoodItems.CONSUMPTION_SECONDS);
+
+        private Keys() {
+        }
     }
 
     private record FoodSnapshot(int nutrition, float saturation, boolean alwaysEdible) {

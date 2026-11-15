@@ -22,6 +22,11 @@ final class ClassControlMode {
     private final Set<UUID> outsideEnabled = new HashSet<>();
     private final Map<UUID, Long> pendingToggleTaps = new HashMap<>();
 
+    /** Whether this player's outside-content toggle is on, without the policy checks of {@link #enabled}. */
+    boolean outsideToggleOn(UUID playerId) {
+        return outsideEnabled.contains(playerId);
+    }
+
     boolean enabled(UUID playerId, boolean alwaysAvailable, boolean outsideAllowed) {
         Objects.requireNonNull(playerId, "playerId");
         if (alwaysAvailable) return true;

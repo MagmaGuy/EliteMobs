@@ -69,6 +69,10 @@ public final class ClassAbilityInputRouter implements Listener {
     /** Whether this player may currently issue class-ability input. */
     public boolean controlsEnabled(Player player) {
         Objects.requireNonNull(player, "player");
+        // Without an outside-content toggle the control mode is just the content check and has no
+        // toggle to clear, so run that cheap check before building the active-class snapshot.
+        if (!controlMode.outsideToggleOn(player.getUniqueId()))
+            return input.controlsAlwaysAvailable(player) && input.hasActiveClass(player);
         return controlsEnabled(player, input.hasActiveClass(player));
     }
 

@@ -216,8 +216,8 @@ public final class ClassAbilityProjectileCarrier implements Listener, AutoClosea
         arrow.setSilent(true);
         arrow.setPersistent(false);
         arrow.setPickupStatus(AbstractArrow.PickupStatus.DISALLOWED);
+        // Hidden from everyone by default; a per-player hideEntity on top of this changes nothing.
         arrow.setVisibleByDefault(false);
-        for (Player viewer : arrow.getWorld().getPlayers()) viewer.hideEntity(plugin, arrow);
     }
 
     private boolean impact(Projectile projectile, Entity hitEntity) {

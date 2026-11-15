@@ -886,15 +886,17 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPlayerDamagesNonElite(EntityDamageByEntityEvent event) {
+        // Fires for every entity hit on the server: rule out non-player damagers before any target lookups.
+        Player attacker = event.getDamager() instanceof Player player ? player
+                : event.getDamager() instanceof Projectile projectile
+                && projectile.getShooter() instanceof Player shooter ? shooter : null;
+        if (attacker == null) return;
         if (!(event.getEntity() instanceof LivingEntity target) || target instanceof ArmorStand
                 || target.hasMetadata("NPC") || EntityTracker.getNPCEntity(target) != null
                 || event.getFinalDamage() <= 0D) return;
         // Elite hits already award resources through their normalized combat event.
         if (EntityTracker.getEliteMobEntity(target) != null) return;
-        Player attacker = event.getDamager() instanceof Player player ? player
-                : event.getDamager() instanceof Projectile projectile
-                && projectile.getShooter() instanceof Player shooter ? shooter : null;
-        if (attacker == null || attacker.equals(target) || !mechanicsActive(attacker)) return;
+        if (attacker.equals(target) || !mechanicsActive(attacker)) return;
         resources.onDamageDealt(attacker, event.getFinalDamage());
     }
 
