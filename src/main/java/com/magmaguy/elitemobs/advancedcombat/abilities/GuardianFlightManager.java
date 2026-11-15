@@ -142,6 +142,7 @@ final class GuardianFlightManager implements Listener, AutoCloseable {
     }
 
     private void tick() {
+        if (sessions.isEmpty()) return;
         for (Session session : List.copyOf(sessions.values())) {
             try {
                 tick(session);

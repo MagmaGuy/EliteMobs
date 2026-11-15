@@ -126,6 +126,7 @@ final class DivineSteedManager implements Listener, AutoCloseable {
     }
 
     private void tick() {
+        if (ridesByOwner.isEmpty()) return;
         for (Ride ride : java.util.List.copyOf(ridesByOwner.values())) {
             if (!active(ride)) {
                 terminate(ride, true);

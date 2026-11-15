@@ -58,6 +58,7 @@ final class FearLeaseRegistry<K, S> implements AutoCloseable {
             Function<UUID, Optional<S>> sourceResolver) {
         Objects.requireNonNull(targetValid, "targetValid");
         Objects.requireNonNull(sourceResolver, "sourceResolver");
+        if (entries.isEmpty()) return;
         for (K target : new ArrayList<>(entries.keySet())) {
             Entry<S> entry = entries.get(target);
             if (entry == null) continue;

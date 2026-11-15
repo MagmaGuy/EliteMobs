@@ -49,6 +49,7 @@ final class SourceSuppressionLeaseRegistry<K, S> implements AutoCloseable {
 
     void maintain(long currentTick, Predicate<K> targetValid) {
         Objects.requireNonNull(targetValid, "targetValid");
+        if (entries.isEmpty()) return;
         for (K target : new ArrayList<>(entries.keySet())) {
             Entry<S> entry = entries.get(target);
             if (entry == null) continue;
@@ -58,6 +59,7 @@ final class SourceSuppressionLeaseRegistry<K, S> implements AutoCloseable {
     }
 
     Set<K> activeTargets() {
+        if (entries.isEmpty()) return Set.of();
         return Set.copyOf(new LinkedHashSet<>(entries.keySet()));
     }
 

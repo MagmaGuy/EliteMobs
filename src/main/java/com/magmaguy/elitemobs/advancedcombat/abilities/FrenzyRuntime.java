@@ -75,6 +75,7 @@ final class FrenzyRuntime implements Listener, AutoCloseable {
     }
 
     private void refreshMovement() {
+        if (activeByPlayer.isEmpty()) return;
         for (UUID playerId : activeByPlayer.keySet().toArray(UUID[]::new)) {
             Player player = Bukkit.getPlayer(playerId);
             ActiveFrenzy frenzy = player == null ? null : live(player);

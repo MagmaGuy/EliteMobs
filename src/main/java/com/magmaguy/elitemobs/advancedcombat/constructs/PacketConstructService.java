@@ -167,6 +167,9 @@ public final class PacketConstructService implements Listener, AutoCloseable {
     }
 
     private void reconcileViewer(Player player, Map<UUID, Frame> frames) {
+        // A player with no viewer state who can see no construct would get a state that is created and
+        // dropped again with nothing sent; skip building it.
+        if (!viewers.containsKey(player.getUniqueId()) && !seesAny(player, frames)) return;
         ViewerState viewer = viewers.computeIfAbsent(player.getUniqueId(), ignored -> new ViewerState());
         Set<UUID> desired = new LinkedHashSet<>();
         for (Frame frame : frames.values()) {
@@ -283,6 +286,12 @@ public final class PacketConstructService implements Listener, AutoCloseable {
     }
 
     private record ChunkCoordinate(int x, int z) { }
+
+    private static boolean seesAny(Player player, Map<UUID, Frame> frames) {
+        for (Frame frame : frames.values())
+            if (canSee(player, frame) && !frame.blocks().isEmpty()) return true;
+        return false;
+    }
 
     private static boolean canSee(Player player, Frame frame) {
         if (!player.isOnline() || !player.isValid()
