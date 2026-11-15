@@ -10,7 +10,12 @@ package com.magmaguy.elitemobs.skills;
  * - Soft cap beyond level 100 makes progression exponentially harder
  */
 public class SkillXPCalculator {
-    private static final int MAX_REPRESENTABLE_LEVEL = levelFromTotalXP(Long.MAX_VALUE);
+    private static final int MAX_REPRESENTABLE_LEVEL = levelByWalking(Long.MAX_VALUE);
+    /**
+     * {@code CUMULATIVE_XP[level]} is the total XP needed to reach {@code level}, for every representable
+     * level, built once from {@link #xpToNextLevel(int)} so level lookups need no per-call loop.
+     */
+    private static final long[] CUMULATIVE_XP = cumulativeXpTable();
 
     private SkillXPCalculator() {
         // Static utility class
@@ -73,12 +78,7 @@ public class SkillXPCalculator {
         if (targetLevel > MAX_REPRESENTABLE_LEVEL)
             throw new IllegalArgumentException("Skill level must be at most " + MAX_REPRESENTABLE_LEVEL
                     + " for the supported XP range.");
-
-        long total = 0;
-        for (int level = 1; level < targetLevel; level++) {
-            total = Math.addExact(total, xpToNextLevel(level));
-        }
-        return total;
+        return CUMULATIVE_XP[targetLevel];
     }
 
     /**
@@ -89,6 +89,20 @@ public class SkillXPCalculator {
      * @return The current level (minimum 1)
      */
     public static int levelFromTotalXP(long totalXP) {
+        if (totalXP <= 0) return 1;
+        // The highest level whose cumulative requirement fits in totalXP; the table is strictly increasing.
+        int low = 1;
+        int high = MAX_REPRESENTABLE_LEVEL;
+        while (low < high) {
+            int mid = (low + high + 1) >>> 1;
+            if (CUMULATIVE_XP[mid] <= totalXP) low = mid;
+            else high = mid - 1;
+        }
+        return low;
+    }
+
+    /** The original level-by-level walk, kept to bound the table at class initialization. */
+    private static int levelByWalking(long totalXP) {
         if (totalXP <= 0) return 1;
 
         int level = 1;
@@ -102,6 +116,16 @@ public class SkillXPCalculator {
         }
 
         return level;
+    }
+
+    private static long[] cumulativeXpTable() {
+        long[] table = new long[MAX_REPRESENTABLE_LEVEL + 1];
+        long total = 0;
+        for (int level = 1; level < MAX_REPRESENTABLE_LEVEL; level++) {
+            total = Math.addExact(total, xpToNextLevel(level));
+            table[level + 1] = total;
+        }
+        return table;
     }
 
     /**
