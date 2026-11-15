@@ -22,6 +22,8 @@ final class PatrolStateStore {
 
     private final Path file;
     private final Map<String, StoredState> states = new HashMap<>();
+    /** Canonical identity to storage key; the MD5 hash behind a key never changes, so it is computed once. */
+    private final Map<String, String> storageKeys = new HashMap<>();
     private boolean dirty;
 
     PatrolStateStore(File pluginDataFolder) {
@@ -31,19 +33,23 @@ final class PatrolStateStore {
 
     /** Progress recorded against other geometry, such as an edited or misread route, would restore a wrong position. */
     Optional<StoredState> get(String canonicalIdentity, PatrolRoute route) {
-        return Optional.ofNullable(states.get(PatrolIdentity.storageKey(canonicalIdentity)))
+        return Optional.ofNullable(states.get(storageKey(canonicalIdentity)))
                 .filter(state -> state.routeKey().equals(route.geometryKey()));
     }
 
     void put(String canonicalIdentity, StoredState state) {
-        String key = PatrolIdentity.storageKey(canonicalIdentity);
+        String key = storageKey(canonicalIdentity);
         StoredState normalized = state.withIdentity(canonicalIdentity);
         StoredState previous = states.put(key, normalized);
         if (!normalized.equals(previous)) dirty = true;
     }
 
     void remove(String canonicalIdentity) {
-        if (states.remove(PatrolIdentity.storageKey(canonicalIdentity)) != null) dirty = true;
+        if (states.remove(storageKey(canonicalIdentity)) != null) dirty = true;
+    }
+
+    private String storageKey(String canonicalIdentity) {
+        return storageKeys.computeIfAbsent(canonicalIdentity, PatrolIdentity::storageKey);
     }
 
     void saveIfDirty() {

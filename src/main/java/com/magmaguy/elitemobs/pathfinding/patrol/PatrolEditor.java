@@ -263,6 +263,9 @@ public final class PatrolEditor implements Listener {
 
     private static void preview() {
         boolean renderRoute = ++previewTicks % 10 == 0;
+        // Nobody edits a patrol almost all the time; skip the per-tick session copy then. The counter
+        // above still advances so route renders keep the same cadence and phase.
+        if (SESSIONS.isEmpty()) return;
         for (Session session : new ArrayList<>(SESSIONS.values())) {
             Player player = Bukkit.getPlayer(session.playerId);
             LivingEntity body = session.body();

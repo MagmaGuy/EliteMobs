@@ -474,10 +474,10 @@ final class PatrolController {
 
     private void captureResolvedPath() {
         if (driver == null) return;
+        // routePreview already returns an unmodifiable list of fresh Location copies, and this
+        // controller never mutates its elements (prepareDetachedPath clones what it keeps).
         List<Location> resolved = driver.routePreview();
-        latestResolvedPath = resolved.size() < 2
-                ? List.of()
-                : resolved.stream().map(Location::clone).toList();
+        latestResolvedPath = resolved.size() < 2 ? List.of() : resolved;
     }
 
     private void prepareDetachedPath() {

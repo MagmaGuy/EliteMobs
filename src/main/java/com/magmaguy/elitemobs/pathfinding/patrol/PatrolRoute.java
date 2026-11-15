@@ -21,6 +21,8 @@ public final class PatrolRoute {
     private final double speedModifier;
     private final Double virtualSpeed;
     private final double startNodeWaitSeconds;
+    /** The route is immutable, so its geometry key is computed once instead of on every checkpoint. */
+    private final String geometryKey;
 
     private PatrolRoute(
             List<Vector> nodes,
@@ -41,6 +43,7 @@ public final class PatrolRoute {
         }
         this.startNodeWaitSeconds = startNodeWaitSeconds;
         validateGeometry();
+        this.geometryKey = Integer.toHexString((relative + "|" + String.join(";", serializeNodes())).hashCode());
     }
 
     /** Returns null when no patrol is configured. Invalid configured routes throw with a user-facing reason. */
@@ -181,7 +184,7 @@ public final class PatrolRoute {
 
     /** Identifies the geometry that saved progress was recorded against. */
     public String geometryKey() {
-        return Integer.toHexString((relative + "|" + String.join(";", serializeNodes())).hashCode());
+        return geometryKey;
     }
 
     public List<String> serializeNodes() {
