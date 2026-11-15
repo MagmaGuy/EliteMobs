@@ -42,7 +42,12 @@ public final class CorpseOpportunityLedger {
         return entries.remove(corpseId) != null;
     }
 
+    public boolean isEmpty() {
+        return entries.isEmpty();
+    }
+
     public Set<UUID> expire(long currentTick) {
+        if (entries.isEmpty()) return Set.of();
         LinkedHashSet<UUID> expired = new LinkedHashSet<>();
         entries.entrySet().removeIf(entry -> {
             boolean remove = currentTick >= entry.getValue().expiresAtTick();

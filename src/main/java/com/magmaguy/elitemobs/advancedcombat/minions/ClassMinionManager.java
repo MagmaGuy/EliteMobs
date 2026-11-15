@@ -443,10 +443,13 @@ public final class ClassMinionManager implements Listener, AutoCloseable {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onChunkUnload(ChunkUnloadEvent event) {
-        for (Entity entity : event.getChunk().getEntities()) {
-            MinionInstance minion = minionsByEntity.get(entity.getUniqueId());
-            if (minion != null) removeMinion(minion, RemovalReason.OTHER);
+        if (!minionsByEntity.isEmpty()) {
+            for (Entity entity : event.getChunk().getEntities()) {
+                MinionInstance minion = minionsByEntity.get(entity.getUniqueId());
+                if (minion != null) removeMinion(minion, RemovalReason.OTHER);
+            }
         }
+        if (corpses.isEmpty()) return;
         List<UUID> markerIds = corpses.values().stream()
                 .filter(marker -> marker.location().getWorld().equals(event.getWorld()))
                 .filter(marker -> marker.location().getBlockX() >> 4 == event.getChunk().getX())
@@ -503,6 +506,12 @@ public final class ClassMinionManager implements Listener, AutoCloseable {
     private void tick() {
         if (closed) return;
         long now = MonotonicTickClock.currentTick();
+        if (minionsByEntity.isEmpty() && corpses.isEmpty() && corpseLedger.isEmpty() && gates.isIdle()) {
+            // Nothing to expire, render or steer; keep both cadences on the same phase as a busy tick.
+            if (now >= nextCorpseParticleTick) nextCorpseParticleTick = now + CORPSE_PARTICLE_PERIOD;
+            if (now >= nextAutonomousTargetTick) nextAutonomousTargetTick = now + 20L;
+            return;
+        }
         gates.tick(now);
         for (UUID corpseId : corpseLedger.expire(now)) removeCorpse(corpseId);
         if (now >= nextCorpseParticleTick) {

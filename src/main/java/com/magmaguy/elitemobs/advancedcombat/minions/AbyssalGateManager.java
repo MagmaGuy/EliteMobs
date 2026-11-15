@@ -50,6 +50,12 @@ final class AbyssalGateManager implements Listener, AutoCloseable {
     private final Plugin plugin;
     private final Map<UUID, AbyssalGateOwnershipLedger> ledgersByWorld = new HashMap<>();
     private final Map<UUID, GateCast> casts = new LinkedHashMap<>();
+    /**
+     * Block physics and fluid flow fire constantly on every server, so their guard is registered only
+     * while some gate owns blocks and unregistered when the last one is released.
+     */
+    private final Listener blockUpdateGuard = new BlockUpdateGuard();
+    private boolean blockUpdateGuardRegistered;
     private boolean closed;
 
     AbyssalGateManager(Plugin plugin) {
@@ -66,10 +72,14 @@ final class AbyssalGateManager implements Listener, AutoCloseable {
         AbyssalGateOwnershipLedger ledger = ledger(world.getUID());
         AbyssalGateFootprint footprint = AbyssalGateFootprintPlanner.find(
                 position(aimed), axis, new BukkitProbe(world, ledger, axis)).orElse(null);
-        if (footprint == null) return Optional.empty();
+        if (footprint == null) {
+            if (ledger.isEmpty()) ledgersByWorld.remove(world.getUID());
+            return Optional.empty();
+        }
 
         UUID gateId = UUID.randomUUID();
         ledger.reserve(gateId, footprint.blocks());
+        updateBlockUpdateGuard();
         boolean placed = false;
         try {
             BlockData portalData = Material.NETHER_PORTAL.createBlockData();
@@ -96,8 +106,12 @@ final class AbyssalGateManager implements Listener, AutoCloseable {
         }
     }
 
+    boolean isIdle() {
+        return casts.isEmpty();
+    }
+
     void tick(long currentTick) {
-        if (closed) return;
+        if (closed || casts.isEmpty()) return;
         List<UUID> expired = casts.values().stream()
                 .filter(cast -> currentTick >= cast.expiresAtTick())
                 .map(GateCast::gateId)
@@ -117,11 +131,6 @@ final class AbyssalGateManager implements Listener, AutoCloseable {
         if (handle != null) remove(handle.gateId());
     }
 
-    @EventHandler(priority = EventPriority.LOWEST)
-    public void onPhysics(BlockPhysicsEvent event) {
-        if (ownedPortal(event.getBlock())) event.setCancelled(true);
-    }
-
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onBreak(BlockBreakEvent event) {
         if (ownedPortal(event.getBlock())) event.setCancelled(true);
@@ -130,11 +139,6 @@ final class AbyssalGateManager implements Listener, AutoCloseable {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
         if (owned(event.getBlockPlaced())) event.setCancelled(true);
-    }
-
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
-    public void onFlow(BlockFromToEvent event) {
-        if (owned(event.getToBlock())) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
@@ -178,6 +182,7 @@ final class AbyssalGateManager implements Listener, AutoCloseable {
 
     @EventHandler(priority = EventPriority.LOWEST)
     public void onChunkUnload(ChunkUnloadEvent event) {
+        if (casts.isEmpty()) return;
         UUID worldId = event.getWorld().getUID();
         int chunkX = event.getChunk().getX();
         int chunkZ = event.getChunk().getZ();
@@ -199,6 +204,7 @@ final class AbyssalGateManager implements Listener, AutoCloseable {
                 .toList();
         for (UUID gateId : affected) remove(gateId);
         ledgersByWorld.remove(worldId);
+        updateBlockUpdateGuard();
     }
 
     @Override
@@ -208,6 +214,7 @@ final class AbyssalGateManager implements Listener, AutoCloseable {
         casts.clear();
         ledgersByWorld.clear();
         closed = true;
+        updateBlockUpdateGuard();
         HandlerList.unregisterAll(this);
     }
 
@@ -220,6 +227,7 @@ final class AbyssalGateManager implements Listener, AutoCloseable {
         Set<GateBlockPosition> clearable = ledger.release(gateId);
         if (world != null) clearBlocks(world, clearable);
         if (ledger.isEmpty()) ledgersByWorld.remove(cast.worldId());
+        updateBlockUpdateGuard();
     }
 
     private void clearReservation(
@@ -228,6 +236,22 @@ final class AbyssalGateManager implements Listener, AutoCloseable {
             UUID gateId) {
         clearBlocks(world, ledger.release(gateId));
         if (ledger.isEmpty()) ledgersByWorld.remove(world.getUID());
+        updateBlockUpdateGuard();
+    }
+
+    private void updateBlockUpdateGuard() {
+        boolean needed = !closed && hasOwnedBlocks();
+        if (needed == blockUpdateGuardRegistered) return;
+        if (needed) Bukkit.getPluginManager().registerEvents(blockUpdateGuard, plugin);
+        else HandlerList.unregisterAll(blockUpdateGuard);
+        blockUpdateGuardRegistered = needed;
+    }
+
+    private boolean hasOwnedBlocks() {
+        for (AbyssalGateOwnershipLedger ledger : ledgersByWorld.values()) {
+            if (!ledger.isEmpty()) return true;
+        }
+        return false;
     }
 
     private static void clearBlocks(World world, Set<GateBlockPosition> positions) {
@@ -286,6 +310,18 @@ final class AbyssalGateManager implements Listener, AutoCloseable {
 
     private static int floor(double value) {
         return (int) Math.floor(value);
+    }
+
+    private final class BlockUpdateGuard implements Listener {
+        @EventHandler(priority = EventPriority.LOWEST)
+        public void onPhysics(BlockPhysicsEvent event) {
+            if (ownedPortal(event.getBlock())) event.setCancelled(true);
+        }
+
+        @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+        public void onFlow(BlockFromToEvent event) {
+            if (owned(event.getToBlock())) event.setCancelled(true);
+        }
     }
 
     record GateHandle(UUID gateId) {
