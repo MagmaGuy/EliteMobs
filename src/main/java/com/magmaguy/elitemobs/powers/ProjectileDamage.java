@@ -105,9 +105,13 @@ public class ProjectileDamage {
                     || Math.abs(center.getZ() - location.getZ()) > 4) {
                 center = location.clone();
                 tick = now;
-                candidates = location.getWorld().getNearbyEntities(location, 68, 68, 68,
-                                entity -> entity instanceof Player).stream()
-                        .map(Player.class::cast).toList();
+                // The same players a 68-block getNearbyEntities query returns, without walking every
+                // entity in the surrounding chunks to find them.
+                org.bukkit.util.BoundingBox candidateRange = org.bukkit.util.BoundingBox.of(location, 68, 68, 68);
+                List<Player> found = new java.util.ArrayList<>();
+                for (Player player : location.getWorld().getPlayers())
+                    if (candidateRange.overlaps(player.getBoundingBox())) found.add(player);
+                candidates = found;
             }
             ItemStack goldNugget = ItemStackGenerator.generateItemStack(
                 Material.GOLD_NUGGET,

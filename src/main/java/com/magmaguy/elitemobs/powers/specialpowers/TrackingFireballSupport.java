@@ -72,13 +72,10 @@ public class TrackingFireballSupport {
                         return;
                     }
 
-                    if (isAfterPlayer) {
-                        repeatingFireball.setDirection(setFireballDirection(player, fireballSpeed));
-                        repeatingFireball.setVelocity(setFireballDirection(player, fireballSpeed));
-                    } else {
-                        repeatingFireball.setDirection(setFireballDirection(entity, fireballSpeed));
-                        repeatingFireball.setVelocity(setFireballDirection(entity, fireballSpeed));
-                    }
+                    // Neither setter moves the fireball or its target, so one computed heading serves both.
+                    Vector heading = setFireballDirection(isAfterPlayer ? player : entity, fireballSpeed);
+                    repeatingFireball.setDirection(heading.clone());
+                    repeatingFireball.setVelocity(heading);
                     counter++;
                 }
             }.runTaskTimer(MetadataHandler.PLUGIN, 1, 1);
