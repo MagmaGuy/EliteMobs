@@ -597,3 +597,48 @@ powers:
   - files: [zombie_parents.lua]
     sha256:
       - ea04d6f890203bc21f641a9a7a1cc91f73b172833a6184fdd03d4423efa48e2e
+
+# EliteMobs 10.9.14 wrote these six on-hit durations as tick counts, but onHitDuration
+# is read in seconds, so a hit applied the effect for 10 minutes to 5 hours. Archive a file
+# that still holds its 10.9.14 duration; the regenerated file has the seconds value.
+# A file whose duration was changed stays in place.
+potionEffects:
+  - files: [infested.yml, oozing.yml, weaving.yml, wind_charged.yml]
+    key: onHitDuration
+    value: 3600
+  - files: [raid_omen.yml]
+    key: onHitDuration
+    value: 600
+  - files: [trial_omen.yml]
+    key: onHitDuration
+    value: 18000
+
+# check_tier.yml and check_tier_others.yml are no longer generated and nothing reads
+# them. Archive a copy that still holds one of its 10.9.14 messages.
+commands:
+  - files: [check_tier.yml]
+    key: message1
+    value: '&7[EM] Your combat tier is $tier'
+  - files: [check_tier.yml]
+    key: message2
+    value: '&7[EM] Your guild tier bonus is $tier'
+  - files: [check_tier.yml]
+    key: message3
+    value: '&7[EM] &aYour total threat tier is $tier'
+  - files: [check_tier_others.yml]
+    key: message1
+    value: '&7[EM] $player''s combat tier is $tier'
+  - files: [check_tier_others.yml]
+    key: message2
+    value: '&7[EM] $player''s guild tier bonus is $tier'
+  - files: [check_tier_others.yml]
+    key: message3
+    value: '&7[EM] &a$player''s total threat tier is $tier'
+
+# The damage test dummy left the plugin with the combat diagnostic and is no longer
+# generated, but a copy on disk still loads as a custom boss. Archive it while it
+# keeps its 10.9.14 name; a renamed copy stays.
+custombosses:
+  - files: [damage_test_dummy.yml]
+    key: name
+    value: '&8[&6Lv.50 &7Damage Test Dummy&8]'
