@@ -799,6 +799,8 @@ public class ScriptAction {
      */
     private String parsePlaceholders(ScriptActionData scriptActionData, String template) {
         if (template == null || template.isEmpty()) return template;
+        // Every placeholder starts with '$'; without one the replacements below change nothing.
+        if (template.indexOf('$') < 0) return template;
 
         EliteEntity eliteEntity = scriptActionData.getEliteEntity();
         LivingEntity directTarget = scriptActionData.getDirectTarget();

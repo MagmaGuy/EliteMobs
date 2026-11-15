@@ -93,14 +93,15 @@ public class ScriptConditions {
      * Helper: fetches entity's tags and returns true if all blueprintTags are present.
      */
     private boolean tagsUninverted(EliteEntity actor, LivingEntity target, List<String> blueprintTags) {
-        List<String> entityTags = null;
+        // Read the live tag set: containsAll gives the same answer without copying it per check.
+        java.util.Set<String> entityTags = null;
         try {
             if (target instanceof Player player) {
                 ElitePlayerInventory inv = ElitePlayerInventory.getPlayer(player);
-                if (inv != null) entityTags = new ArrayList<>(inv.getTags());
+                if (inv != null) entityTags = inv.getTags();
             } else {
                 EliteEntity mob = ScriptActionData.eliteOf(actor, target);
-                if (mob != null) entityTags = new ArrayList<>(mob.getTags());
+                if (mob != null) entityTags = mob.getTags();
             }
         } catch (Exception e) {
             Logger.warn("Failed to retrieve tags for entity '" + target.getName() + "': " + e.getMessage());

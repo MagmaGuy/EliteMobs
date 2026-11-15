@@ -409,6 +409,8 @@ final class LuaPowerScriptApi {
         private final LuaScriptRuntimeOwner runtimeOwner;
         private final ScriptZone scriptZone;
         private final ScriptActionData actionData;
+        private ScriptTargets fullTargets;
+        private ScriptTargets borderTargets;
 
         private LuaZoneHandle(LuaScriptRuntimeOwner runtimeOwner, ScriptZone scriptZone, ScriptActionData actionData) {
             this.runtimeOwner = runtimeOwner;
@@ -426,20 +428,33 @@ final class LuaPowerScriptApi {
         }
 
         private Collection<Location> resolveLocations(String targetType, LuaValue coverageValue) {
+            if (coverageValue == null || !coverageValue.isnumber())
+                return zoneTargets(targetType).getTargetLocations(actionData);
             Map<String, Object> targetSpec = new LinkedHashMap<>();
             targetSpec.put("targetType", targetType);
-            if (coverageValue != null && coverageValue.isnumber()) {
-                targetSpec.put("coverage", coverageValue.todouble());
-            }
+            targetSpec.put("coverage", coverageValue.todouble());
             ScriptTargets targets = new ScriptTargets(new ScriptTargetsBlueprint(targetSpec, "__lua_zone_target__", runtimeOwner.getFileName()), runtimeOwner);
             return targets.getTargetLocations(actionData);
         }
 
         private Collection<LivingEntity> resolveEntities(String targetType) {
+            return zoneTargets(targetType).getTargetEntities(actionData);
+        }
+
+        /**
+         * The plain full or border target for this zone, parsed once per handle. ScriptTargets holds only
+         * its blueprint and owner, so reusing it resolves exactly what a fresh copy would.
+         */
+        private ScriptTargets zoneTargets(String targetType) {
+            boolean border = "ZONE_BORDER".equals(targetType);
+            ScriptTargets cached = border ? borderTargets : fullTargets;
+            if (cached != null) return cached;
             Map<String, Object> targetSpec = new LinkedHashMap<>();
             targetSpec.put("targetType", targetType);
             ScriptTargets targets = new ScriptTargets(new ScriptTargetsBlueprint(targetSpec, "__lua_zone_target__", runtimeOwner.getFileName()), runtimeOwner);
-            return targets.getTargetEntities(actionData);
+            if (border) borderTargets = targets;
+            else if ("ZONE_FULL".equals(targetType)) fullTargets = targets;
+            return targets;
         }
 
         private boolean contains(LuaValue locationValue, String mode) {

@@ -18,7 +18,6 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 public class ScriptTargets {
@@ -75,11 +74,23 @@ public class ScriptTargets {
             //instance of that blueprint world - otherwise teleports and zone origins get a null world.
             String configuredWorldName = ConfigurationLocation.worldName(locationString);
             if (configuredWorldName != null && !configuredWorldName.isBlank() &&
-                    bossWorld.getName().matches(Pattern.quote(configuredWorldName) + "_\\d+"))
+                    isInstanceOf(bossWorld.getName(), configuredWorldName))
                 parsedLocation.setWorld(bossWorld);
         }
 
         return addOffsets(parsedLocation, scriptActionData);
+    }
+
+    /** Whether worldName is {@code <blueprintWorldName>_<digits>}, without compiling a regex per call. */
+    static boolean isInstanceOf(String worldName, String blueprintWorldName) {
+        int prefixLength = blueprintWorldName.length();
+        if (worldName.length() < prefixLength + 2 || !worldName.startsWith(blueprintWorldName)
+                || worldName.charAt(prefixLength) != '_') return false;
+        for (int i = prefixLength + 1; i < worldName.length(); i++) {
+            char c = worldName.charAt(i);
+            if (c < '0' || c > '9') return false;
+        }
+        return true;
     }
 
     protected void cacheTargets(ScriptActionData data) {
