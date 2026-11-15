@@ -219,8 +219,7 @@ skillbonuses:
   # no longer read; their text is unchanged. Each rule below holds the number
   # 10.9.14 wrote for each listed file, so a file is archived while that number is
   # still the shipped one and kept when it was changed. Current files no longer
-  # have these keys. Rules hold only whole numbers, so skill files whose shipped
-  # numbers are all fractional are not listed here.
+  # have these keys.
   - files:
       - axes_stagger.yml
       - bows_multishot.yml
@@ -269,6 +268,89 @@ skillbonuses:
   - files: [hoes_deaths_embrace.yml]
     key: cooldownSeconds
     value: 120
+  - files:
+      - bows_rangers_focus.yml
+      - hoes_harvester.yml
+      - staves_battlemages_guard.yml
+      - staves_wildfire.yml
+      - swords_swift_strikes.yml
+      - wands_arcane_ward.yml
+      - wands_unravel.yml
+    key: scalingPerLevel
+    value: 0.001
+  - files:
+      - bows_pack_hunter.yml
+      - maces_concussion.yml
+      - spears_phalanx.yml
+      - staves_scorched_earth.yml
+      - swords_expose_weakness.yml
+      - wands_hex_brand.yml
+    key: scalingPerLevel
+    value: 0.002
+  - files: [tridents_depth_charge.yml]
+    key: scalingPerLevel
+    value: 0.0025
+  - files:
+      - bows_frostbite.yml
+      - maces_crushing_blow.yml
+      - spears_polearm_mastery.yml
+      - swords_poise.yml
+      - wands_duelists_focus.yml
+    key: scalingPerLevel
+    value: 0.003
+  - files:
+      - armor_battle_hardened.yml
+      - bows_hunters_mark.yml
+      - staves_smolder.yml
+    key: scalingPerLevel
+    value: 0.004
+  - files:
+      - crossbows_heavy_bolts.yml
+      - crossbows_steady_aim.yml
+      - maces_judgment.yml
+      - spears_first_strike.yml
+      - swords_duelist.yml
+      - swords_parry.yml
+      - wands_arcing_bolt.yml
+    key: scalingPerLevel
+    value: 0.005
+  - files:
+      - armor_iron_stance.yml
+      - staves_immolate.yml
+    key: scalingPerLevel
+    value: 0.006
+  - files: [tridents_riptide_mastery.yml]
+    key: scalingPerLevel
+    value: 0.007
+  - files: [crossbows_hunters_prey.yml]
+    key: scalingPerLevel
+    value: 0.008
+  - files:
+      - armor_grit.yml
+      - bows_ricochet.yml
+      - bows_wind_runner.yml
+      - crossbows_explosive_tip.yml
+      - crossbows_quick_reload.yml
+      - hoes_death_mark.yml
+      - hoes_grim_reach.yml
+      - hoes_reap_what_you_sow.yml
+      - hoes_scythe_sweep.yml
+      - spears_impaling_strike.yml
+      - spears_long_reach.yml
+      - spears_precision_thrust.yml
+      - swords_finishing_flourish.yml
+      - tridents_impale.yml
+    key: scalingPerLevel
+    value: 0.01
+  - files:
+      - axes_executioner.yml
+      - crossbows_first_blood.yml
+      - tridents_storm_caller.yml
+    key: scalingPerLevel
+    value: 0.015
+  - files: [maces_stunning_force.yml]
+    key: scalingPerLevel
+    value: 0.02
 
 # Weapon menus from before Dali's menu art keep slots outside its frames. The
 # current layout moves wands from 25 to 24, so only unedited menus match.
