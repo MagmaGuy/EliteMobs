@@ -210,7 +210,9 @@ public class EventsRegistrer {
         register(new PhaseBossEntity.PhaseBossEntityListener());
         register(new TransitiveBossBlock());
         register(new TransitiveBlockCommand.TemporaryBossBlockCommandEvents());
-        register(new CustomModel.ModelEntityEvents());
+        // CustomModel.initialize() runs just before this in the same initialization, and without a model
+        // plugin no boss can hold a model, so every handler here would return early on each spawn and hit.
+        if (CustomModel.customModelsEnabled()) register(new CustomModel.ModelEntityEvents());
 
         //Natural EliteMobs Spawning
         register(new EntityTracker());

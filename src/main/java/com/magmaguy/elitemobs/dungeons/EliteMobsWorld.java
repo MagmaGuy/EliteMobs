@@ -67,6 +67,8 @@ public class EliteMobsWorld {
 
     public static boolean isEliteMobsWorld(UUID worldUUID) {
         if (eliteMobsWorlds.containsKey(worldUUID)) return true;
+        // loadingWorlds is only filled during a synchronous dungeon load; skip the world lookup otherwise.
+        if (loadingWorlds.isEmpty()) return false;
         World world = Bukkit.getWorld(worldUUID);
         return world != null && loadingWorlds.contains(world.getName());
     }

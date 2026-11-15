@@ -194,7 +194,7 @@ public class SellMenu extends EliteMenu implements Listener {
             shopInventory.setItem(firstEmptySlot, currentItem);
             playerInventory.clear(event.getSlot());
 
-            //Update worth of things to be sold, now using cached prices
+            //Revalue every item in the sell slots for the confirm button
             event.getInventory().setItem(layout.confirm(), updateConfirmButton(session, calculateShopValue(shopInventory, player)));
 
         } else {
