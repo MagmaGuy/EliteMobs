@@ -18,6 +18,11 @@ public final class PlayerIdentityLabelRenderer {
                 .orElseGet(() -> CombatLevelCalculator.getFormattedCombatLevel(playerId));
     }
 
+    /** The non-blank class label, if any; lets one caller reuse a single provider call. */
+    public static Optional<String> classLabelOf(UUID playerId) {
+        return classLabel(playerId);
+    }
+
     public static boolean hasClassLabel(UUID playerId) {
         return classLabel(playerId).isPresent();
     }

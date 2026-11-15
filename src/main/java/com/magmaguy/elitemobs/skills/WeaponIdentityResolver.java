@@ -10,6 +10,8 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
 import javax.annotation.Nullable;
+import java.util.EnumMap;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -20,13 +22,16 @@ import java.util.Optional;
  */
 public final class WeaponIdentityResolver {
     private static final NamespacedKey FMM_ITEM_ID = NamespacedKey.fromString("freeminecraftmodels:fmm_item_id");
+    /** Vanilla identities depend only on the skill, so each is built once instead of per resolve. */
+    private static final Map<SkillType, WeaponResolution.Resolved> VANILLA_RESOLUTIONS = vanillaResolutions();
 
     private WeaponIdentityResolver() {
     }
 
     public static WeaponResolution resolve(@Nullable ItemStack itemStack) {
         if (itemStack == null || itemStack.getType().isAir()) return new WeaponResolution.NotWeapon();
-        ItemMeta itemMeta = itemStack.getItemMeta();
+        // A stack without item meta has no FMM id to read; skip copying an empty meta.
+        ItemMeta itemMeta = itemStack.hasItemMeta() ? itemStack.getItemMeta() : null;
         if (itemMeta != null) {
             String storedValue = itemMeta.getPersistentDataContainer().get(FMM_ITEM_ID, PersistentDataType.STRING);
             if (storedValue != null) {
@@ -50,9 +55,21 @@ public final class WeaponIdentityResolver {
 
         SkillType inferred = SkillType.fromMaterial(itemStack.getType());
         if (inferred == null) return new WeaponResolution.NotWeapon();
+        WeaponResolution.Resolved vanilla = VANILLA_RESOLUTIONS.get(inferred);
+        return vanilla != null ? vanilla : new WeaponResolution.Resolved(vanillaIdentity(inferred));
+    }
+
+    private static WeaponIdentity vanillaIdentity(SkillType skill) {
         NamespacedKey vanillaId = NamespacedKey.fromString(
-                "minecraft:" + inferred.name().toLowerCase(java.util.Locale.ROOT));
-        return new WeaponResolution.Resolved(new WeaponIdentity(vanillaId, inferred));
+                "minecraft:" + skill.name().toLowerCase(java.util.Locale.ROOT));
+        return new WeaponIdentity(vanillaId, skill);
+    }
+
+    private static Map<SkillType, WeaponResolution.Resolved> vanillaResolutions() {
+        EnumMap<SkillType, WeaponResolution.Resolved> resolutions = new EnumMap<>(SkillType.class);
+        for (SkillType skill : SkillType.values())
+            if (skill.isWeaponSkill()) resolutions.put(skill, new WeaponResolution.Resolved(vanillaIdentity(skill)));
+        return resolutions;
     }
 
     public static Optional<WeaponIdentity> resolvedIdentity(@Nullable ItemStack itemStack) {

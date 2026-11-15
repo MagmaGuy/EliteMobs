@@ -32,6 +32,7 @@ import org.bukkit.scoreboard.Team;
 import org.bukkit.util.Vector;
 
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -107,10 +108,9 @@ public class CombatLevelDisplay implements Listener {
                 && combatState.isInCombat(player.getUniqueId());
     }
 
-    private static String renderText(Player player, boolean showHealth) {
-        String identity = SkillsConfig.isWorldExcludedFromClassLabels(player)
-                && PlayerIdentityLabelRenderer.hasClassLabel(player.getUniqueId())
-                ? "" : PlayerIdentityLabelRenderer.render(player.getUniqueId());
+    private static String renderText(Player player, boolean showHealth, Optional<String> classLabel) {
+        String identity = SkillsConfig.isWorldExcludedFromClassLabels(player) && classLabel.isPresent()
+                ? "" : classLabel.orElseGet(() -> CombatLevelCalculator.getFormattedCombatLevel(player.getUniqueId()));
         if (!showHealth) return identity;
         AttributeInstance maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
         double current = player.getHealth();
@@ -126,7 +126,8 @@ public class CombatLevelDisplay implements Listener {
      * @param player The player to create the display for
      */
     public static void createDisplay(Player player) {
-        if (!shouldRender(player)) {
+        Optional<String> classLabel = renderableClassLabel(player);
+        if (classLabel == null) {
             removeDisplay(player);
             return;
         }
@@ -137,7 +138,7 @@ public class CombatLevelDisplay implements Listener {
 
         // The bottom of this label sits above the native name; extra lines grow upward.
         boolean showHealth = shouldShowHealth(player);
-        String text = renderText(player, showHealth);
+        String text = renderText(player, showHealth, classLabel);
         if (text.isBlank()) return;
         Mode mode = modeFor(player);
         // Passengers sit at a seat: the label on the player's own head, or on the vehicle seat, where a riding
@@ -270,12 +271,13 @@ public class CombatLevelDisplay implements Listener {
      * @param player The player to update the display for
      */
     public static void updateDisplay(Player player) {
-        if (!shouldRender(player)) {
+        Optional<String> classLabel = renderableClassLabel(player);
+        if (classLabel == null) {
             removeDisplay(player);
             return;
         }
 
-        String text = renderText(player, shouldShowHealth(player));
+        String text = renderText(player, shouldShowHealth(player), classLabel);
         if (text.isBlank()) {
             removeDisplay(player);
             return;
@@ -382,11 +384,16 @@ public class CombatLevelDisplay implements Listener {
         removeDisplay(event.getPlayer());
     }
 
-    private static boolean shouldRender(Player player) {
-        if (!player.isOnline() || player.isDead() || player.isSleeping()) return false;
-        if (!SkillsConfig.isShowCombatLevelDisplay()) return false;
-        if (PlayerIdentityLabelRenderer.hasClassLabel(player.getUniqueId())) return true;
+    /**
+     * The player's class label (empty without a class) when a label should render, or null when it should
+     * not. Asking the class-label provider once here lets the render reuse the answer.
+     */
+    private static Optional<String> renderableClassLabel(Player player) {
+        if (!player.isOnline() || player.isDead() || player.isSleeping()) return null;
+        if (!SkillsConfig.isShowCombatLevelDisplay()) return null;
+        Optional<String> classLabel = PlayerIdentityLabelRenderer.classLabelOf(player.getUniqueId());
+        if (classLabel.isPresent()) return classLabel;
         return SkillsConfig.isSkillSystemEnabled()
-                && !SkillsConfig.isWorldExcludedFromSkills(player);
+                && !SkillsConfig.isWorldExcludedFromSkills(player) ? classLabel : null;
     }
 }
