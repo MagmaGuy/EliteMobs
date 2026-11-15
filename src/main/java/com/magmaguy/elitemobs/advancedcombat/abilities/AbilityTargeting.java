@@ -167,14 +167,23 @@ final class AbilityTargeting {
             double radius,
             FixedAbilitySpec spec) {
         if (center.getWorld() == null || radius <= 0) return List.of();
-        List<LivingEntity> enemies = new ArrayList<>();
+        // The sphere test is cheap and side-effect free, so it runs before the authorization lookups;
+        // each distance is kept for the (stable) sort instead of being recomputed per comparison.
+        List<RankedEnemy> ranked = new ArrayList<>();
         for (Entity entity : center.getWorld().getNearbyEntities(center, radius, radius, radius)) {
-            if (!(entity instanceof LivingEntity living)
-                    || !semantics.canTargetEnemy(caster, living, spec)) continue;
-            if (living.getLocation().distanceSquared(center) <= radius * radius) enemies.add(living);
+            if (!(entity instanceof LivingEntity living)) continue;
+            double distanceSquared = living.getLocation().distanceSquared(center);
+            if (!(distanceSquared <= radius * radius)) continue;
+            if (!semantics.canTargetEnemy(caster, living, spec)) continue;
+            ranked.add(new RankedEnemy(living, distanceSquared));
         }
-        enemies.sort(Comparator.comparingDouble(entity -> entity.getLocation().distanceSquared(center)));
+        ranked.sort(Comparator.comparingDouble(RankedEnemy::distanceSquared));
+        List<LivingEntity> enemies = new ArrayList<>(ranked.size());
+        for (RankedEnemy enemy : ranked) enemies.add(enemy.entity());
         return List.copyOf(enemies);
+    }
+
+    private record RankedEnemy(LivingEntity entity, double distanceSquared) {
     }
 
     private List<LivingEntity> enemiesForward(
