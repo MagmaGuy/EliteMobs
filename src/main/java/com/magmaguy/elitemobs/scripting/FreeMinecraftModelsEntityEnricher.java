@@ -19,12 +19,14 @@ import java.util.Map;
  */
 final class FreeMinecraftModelsEntityEnricher {
 
+    /** False once an FMM build older than 2.11.0, which lacks the direct lookup, has been seen. */
+    private static volatile boolean directLookupAvailable = true;
+
     private FreeMinecraftModelsEntityEnricher() {
     }
 
     static void enrich(LuaTable table, Entity entity) {
-        Map<Entity, ModeledEntity> loaded = ModeledEntity.getLoadedModeledEntitiesWithUnderlyingEntities();
-        ModeledEntity modeledEntity = loaded != null ? loaded.get(entity) : null;
+        ModeledEntity modeledEntity = modeledEntity(entity);
         boolean isModeled = modeledEntity != null;
         table.set("is_modeled", LuaValue.valueOf(isModeled));
 
@@ -55,5 +57,21 @@ final class FreeMinecraftModelsEntityEnricher {
         modelTable.set("is_dynamic", LuaValue.valueOf(DynamicEntity.isDynamicEntity(entity)));
 
         table.set("model", modelTable);
+    }
+
+    /**
+     * Looks the entity up in FMM's live registry instead of copying the whole registry for one
+     * {@code get}. Older FMM builds without the direct lookup keep using the snapshot copy.
+     */
+    private static ModeledEntity modeledEntity(Entity entity) {
+        if (directLookupAvailable) {
+            try {
+                return ModeledEntity.getModeledEntity(entity);
+            } catch (NoSuchMethodError ignored) {
+                directLookupAvailable = false;
+            }
+        }
+        Map<Entity, ModeledEntity> loaded = ModeledEntity.getLoadedModeledEntitiesWithUnderlyingEntities();
+        return loaded != null ? loaded.get(entity) : null;
     }
 }
