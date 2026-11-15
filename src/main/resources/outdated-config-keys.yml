@@ -215,6 +215,60 @@ skillbonuses:
     value:
       - '&7Create a wave that knocks'
       - '&7back nearby enemies. 20s CD.'
+  # The other skill files EliteMobs 10.9.14 wrote carry balance numbers that skills
+  # no longer read; their text is unchanged. Each rule below holds the number
+  # 10.9.14 wrote for each listed file, so a file is archived while that number is
+  # still the shipped one and kept when it was changed. Current files no longer
+  # have these keys. Rules hold only whole numbers, so skill files whose shipped
+  # numbers are all fractional are not listed here.
+  - files:
+      - axes_stagger.yml
+      - bows_multishot.yml
+      - staves_concussive_blast.yml
+      - staves_phoenix_mantle.yml
+      - staves_repel.yml
+      - wands_chilling_bolt.yml
+    key: baseValue
+    value: 0
+  - files:
+      - armor_evasion.yml
+      - armor_fortify.yml
+      - armor_retaliation.yml
+      - crossbows_suppressing_fire.yml
+      - hoes_reapers_harvest.yml
+      - hoes_soul_drain.yml
+      - spears_legions_discipline.yml
+      - staves_stoke_the_flames.yml
+      - swords_flurry.yml
+      - tridents_poseidons_favor.yml
+      - tridents_snare.yml
+      - tridents_undertow.yml
+      - wands_echo_bolt.yml
+      - wands_spellweave.yml
+    key: baseValue
+    value: 1
+  - files:
+      - axes_devastating_blow.yml
+      - swords_lacerate.yml
+      - wands_spell_mirror.yml
+    key: baseValue
+    value: 2
+  - files:
+      - axes_wound.yml
+      - swords_vorpal_strike.yml
+    key: baseValue
+    value: 3
+  - files: [swords_riposte.yml]
+    key: cooldownSeconds
+    value: 10
+  - files:
+      - staves_sunfall.yml
+      - wands_starfall_volley.yml
+    key: cooldownSeconds
+    value: 20
+  - files: [hoes_deaths_embrace.yml]
+    key: cooldownSeconds
+    value: 120
 
 # Weapon menus from before Dali's menu art keep slots outside its frames. The
 # current layout moves wands from 25 to 24, so only unedited menus match.
