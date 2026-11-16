@@ -360,6 +360,23 @@ menus:
     value: 25
   # The scrapper menu is retired with scrap.
   - scrapChance
+  # Menu keys nothing has read since 10.9.14. Remove each one in place while it
+  # holds a value a release wrote; an edited value and the rest of the menu stay.
+  - files: [custom_quest_screen.yml]
+    removeKey: turnedInHoverLines
+    shippedValues: ['&8Already turned in!']
+  - files: [player_status_screen.yml]
+    removeKey: skillsItemDisplayName
+    shippedValues: ['&5&lSkills', '<g:#6D3AA8:#A855F7>⚗ Skills</g>']
+  - files: [player_status_screen.yml]
+    removeKey: skillsItemLore1
+    shippedValues: ['&7View your skill levels']
+  - files: [player_status_screen.yml]
+    removeKey: skillsItemLore2
+    shippedValues: ['&7and XP progress.']
+  - files: [player_status_screen.yml]
+    removeKey: skillsItemClickLore
+    shippedValues: ['&eClick to view!']
 
 enchantments:
   - maxLevelV2
@@ -642,3 +659,26 @@ custombosses:
   - files: [damage_test_dummy.yml]
     key: name
     value: '&8[&6Lv.50 &7Damage Test Dummy&8]'
+
+# Custom spawns no longer read bypassWorldGuard. EliteMobs 7.3.4 wrote
+# bypassWorldGuard: false into these premade spawns; remove it while it is still
+# false. A spawn set to true keeps the key.
+customspawns:
+  - files: [normal_surface_spawn.yml, dead_moon_spawn.yml, full_moon_spawn.yml, treasure_goblin_spawn.yml, zombie_king_spawn.yml]
+    removeKey: bypassWorldGuard
+    shippedValues: [false]
+
+# Treasure chests no longer read effects, which never did anything. The test
+# chest shipped effects: [BARRIER]; remove it while it is unchanged.
+customtreasurechests:
+  - files: [test_custom_treasure_config.yml]
+    removeKey: effects
+    shippedValues: [[BARRIER]]
+
+# The old default named /em skill test cancel, which never existed. Replace it in
+# place while it is unedited; the rest of command_messages.yml stays.
+command_messages.yml:
+  - files: [command_messages.yml]
+    replaceKey: skillTestAlreadyRunningMessage
+    shippedValues: ['&cA test is already running! Use &e/em skill test cancel &cto stop it.']
+    newValue: '&cA test is already running! Wait for it to finish or cancel it first.'
