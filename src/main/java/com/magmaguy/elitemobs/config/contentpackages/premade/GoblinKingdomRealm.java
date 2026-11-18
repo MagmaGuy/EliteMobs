@@ -16,11 +16,11 @@ public class GoblinKingdomRealm extends ContentPackagesConfigFields {
                         "&6An EliteMobs dungeon by Nightbreak Studios."),
                 "https://nightbreak.io/plugin/elitemobs/#goblin-kingdom",
                 DungeonSizeCategory.REALM,
-                "GoblinKingdom_vf",
+                "em_id_goblin_kingdom",
                 World.Environment.NORMAL,
                 true,
-                "GoblinKingdom_vf,687.5,65.0,989.5,0,0",
-                "GoblinKingdom_vf,687.5,65.0,980.5,0,0",
+                "em_id_goblin_kingdom,687.5,65.0,989.5,0,0",
+                "em_id_goblin_kingdom,687.5,65.0,980.5,0,0",
                 0,
                 "&6Three difficulty modes\n" +
                         "&aEasy &7- core mechanics\n" +
