@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.mobconstructor.custombosses;
 
+import com.magmaguy.elitemobs.announcements.InstancedBossAudience;
 import com.magmaguy.elitemobs.api.EliteMobDeathEvent;
 import com.magmaguy.elitemobs.config.MobCombatSettingsConfig;
 import com.magmaguy.elitemobs.ondeathcommands.OnDeathCommands;
@@ -46,7 +47,12 @@ public class CustomBossDeath implements Listener {
         customBossEntity.customBossesConfigFields.getCustomLootTable().bossDrop(player, customBossEntity.getLevel(), customBossEntity.getLocation(), customBossEntity);
     }
 
-    private static void doDeathMessage(CustomBossEntity customBossEntity) {
+    /** A boss inside a dungeon instance tells that instance's players only; every other boss tells the server. */
+    private static void sendPublicDeathLine(CustomBossEntity customBossEntity, String line) {
+        InstancedBossAudience.send(customBossEntity, line, () -> Bukkit.broadcastMessage(line));
+    }
+
+    static void doDeathMessage(CustomBossEntity customBossEntity) {
         if (!MobCombatSettingsConfig.isEnableDeathMessages()) return;
 
         //Do death message
@@ -143,7 +149,7 @@ public class CustomBossDeath implements Listener {
                     if (string.contains("$players"))
                         string = string.replace("$players", playersList.toString());
                     if (customBossEntity.customBossesConfigFields.getAnnouncementPriority() > 0)
-                        Bukkit.broadcastMessage(ChatColorConverter.convert(string));
+                        sendPublicDeathLine(customBossEntity, ChatColorConverter.convert(string));
                     if (string.length() > 0)
                         if (customBossEntity.customBossesConfigFields.getAnnouncementPriority() > 2)
                             new DiscordSRVAnnouncement(ChatColorConverter.convert(string));
@@ -169,7 +175,7 @@ public class CustomBossDeath implements Listener {
                         for (Player player : customBossEntity.getDamagers().keySet())
                             player.sendMessage(ChatColorConverter.convert(deathMsg));
                     if (customBossEntity.customBossesConfigFields.getAnnouncementPriority() > 0)
-                        Bukkit.broadcastMessage(ChatColorConverter.convert(deathMsg));
+                        sendPublicDeathLine(customBossEntity, ChatColorConverter.convert(deathMsg));
                     if (customBossEntity.customBossesConfigFields.getAnnouncementPriority() > 2)
                         new DiscordSRVAnnouncement(ChatColorConverter.convert(deathMsg));
                 }

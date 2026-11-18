@@ -5,6 +5,7 @@ import com.magmaguy.elitemobs.api.EliteMobEnterCombatEvent;
 import com.magmaguy.elitemobs.api.EliteMobExitCombatEvent;
 import com.magmaguy.elitemobs.api.EliteMobSpawnEvent;
 import com.magmaguy.elitemobs.api.internal.RemovalReason;
+import com.magmaguy.elitemobs.announcements.InstancedBossAudience;
 import com.magmaguy.elitemobs.config.DefaultConfig;
 import com.magmaguy.elitemobs.config.EventsConfig;
 import com.magmaguy.elitemobs.config.MobCombatSettingsConfig;
@@ -486,11 +487,16 @@ public class CustomBossEntity extends EliteEntity implements PersistentObject, P
         if (customBossesConfigFields.getAnnouncementPriority() < 1) return;
         if (getLocation() == null) return;
         if (getLocation().getWorld() == null) return;
-        if (!EventsConfig.isAnnouncementBroadcastWorldOnly())
-            Bukkit.broadcastMessage(ChatColorConverter.convert(customBossesConfigFields.getSpawnMessage()));
-        else
-            for (Player player : getLocation().getWorld().getPlayers())
-                player.sendMessage(ChatColorConverter.convert(customBossesConfigFields.getSpawnMessage()));
+        String spawnLine = ChatColorConverter.convert(customBossesConfigFields.getSpawnMessage());
+        // A boss inside a dungeon instance tells that instance's players only; every other boss keeps the
+        // server-wide line, or its world's players under announcementBroadcastWorldOnly.
+        InstancedBossAudience.send(this, spawnLine, () -> {
+            if (!EventsConfig.isAnnouncementBroadcastWorldOnly())
+                Bukkit.broadcastMessage(spawnLine);
+            else
+                for (Player player : getLocation().getWorld().getPlayers())
+                    player.sendMessage(spawnLine);
+        });
         if (customBossesConfigFields.getAnnouncementPriority() < 3) return;
         new DiscordSRVAnnouncement(ChatColorConverter.convert(customBossesConfigFields.getSpawnMessage()));
     }
