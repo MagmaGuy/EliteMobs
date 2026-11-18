@@ -10,7 +10,7 @@ public class OasisAdventure extends ContentPackagesConfigFields {
     public OasisAdventure() {
         super("oasis_adventure",
                 true,
-                "&2[lvl 020-055] &6The Oasis",
+                "&2[lvl 015-030] &6The Oasis",
                 new ArrayList<>(List.of("&fA massive adventure for beginners!",
                         "&6Credits: 69OzCanOfBepis")),
                 "https://nightbreak.io/plugin/elitemobs/#the-oasis-adventure",

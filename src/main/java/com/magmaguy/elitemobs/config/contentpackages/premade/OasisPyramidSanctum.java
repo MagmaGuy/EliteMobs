@@ -12,7 +12,7 @@ public class OasisPyramidSanctum extends ContentPackagesConfigFields {
     public OasisPyramidSanctum() {
         super("oasis_pyramid_sanctum",
                 true,
-                "&2[lvl 055] &6The Oasis Pyramid",
+                "&2[lvl 030] &6The Oasis Pyramid",
                 new ArrayList<>(List.of("&fThe final dungeon of the Oasis adventure!",
                         "&6Credits: 69OzCanOfBepis, Frostcone, MagmaGuy")),
                 DiscordLinks.premiumMinidungeons,
@@ -23,7 +23,7 @@ public class OasisPyramidSanctum extends ContentPackagesConfigFields {
                 "em_id_oasis_pyramid,-9.5,77.0,-153.5,-115,17",
                 "em_id_oasis_pyramid,0.5,75.0,-169.5,-180,3",
                 0,
-                "&aSanctum &7- Level 55\n" + "$bossCount boss encounters\n" + "&6The final dungeon of the\n" + "&6Oasis adventure!",
+                "&aSanctum &7- Level 30\n" + "$bossCount boss encounters\n" + "&6The final dungeon of the\n" + "&6Oasis adventure!",
                 "&bWelcome to the Pyramid!",
                 "&bYou have left the Pyramid!",
                 List.of("filename=oasis_pharaoh_p1.yml"),
