@@ -115,7 +115,10 @@ public class SkeletonPillarLuaConfig extends InlineLuaPowerConfig {
                 end
 
                 local function pillar_damage(context, location)
-                  local entities = context.entities.get_all_entities("living")
+                  -- Only look around the pillar: a scan of the whole world on every pillar step can exceed the
+                  -- Lua time limit. The search box is wider than the pillar so that a large mob standing beside
+                  -- or below it, whose body still reaches into the pillar, is found and checked.
+                  local entities = context.entities.get_entities_in_box(location, 10, 20, 10, "living")
                   for index = 1, #entities do
                     local entity = entities[index]
                     if not excluded_entity_types[entity.entity_type]

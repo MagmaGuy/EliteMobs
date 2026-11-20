@@ -38,7 +38,8 @@ public class ImplosionLuaConfig extends InlineLuaPowerConfig {
                       end
 
                       if counter > 60 then
-                        local entities = context.entities.get_all_entities("living")
+                        -- Only look around the death spot: a scan of the whole world can exceed the Lua time limit.
+                        local entities = context.entities.get_entities_in_box(death_location, 10, 10, 10, "living")
                         for index = 1, #entities do
                           local entity = entities[index]
                           local location = entity:get_location()
