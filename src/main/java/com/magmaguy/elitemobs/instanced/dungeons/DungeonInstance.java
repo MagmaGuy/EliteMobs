@@ -898,8 +898,24 @@ public class DungeonInstance extends MatchInstance {
                 if (destination == null) continue;
                 try {
                     if (player.getGameMode() == org.bukkit.GameMode.SPECTATOR) player.setSpectatorTarget(null);
-                    if (owner == null) player.teleport(destination);
-                    else com.magmaguy.elitemobs.instanced.InstancePlayerMovement.teleportForMatch(player, destination, owner, false);
+                    if (owner != null && com.magmaguy.elitemobs.instanced.InstancePlayerMovement.teleportForMatch(player, destination, owner, false))
+                        continue;
+                    // The match refused or no longer owns the world. The server will not move a player who carries
+                    // a passenger to another world, so riders come off before the plain teleports.
+                    boolean riders = !player.getPassengers().isEmpty() || player.isInsideVehicle();
+                    player.eject();
+                    player.leaveVehicle();
+                    if (player.teleport(destination)) continue;
+                    boolean rescued = fallback != null && !fallback.equals(destination) && player.teleport(fallback);
+                    // Same cadence as the "still loaded" warning: the retirement retries every few seconds.
+                    if (attempts == 1 || attempts == 12)
+                        Logger.warn("Could not move " + player.getName() + " out of retiring dungeon world " + world.getName()
+                                + " to " + destination.getWorld().getName() + " " + destination.getBlockX() + "," + destination.getBlockY() + "," + destination.getBlockZ()
+                                + ": " + (player.isDead() ? "the player is dead"
+                                : riders ? "the teleport was refused even after removing what rode the player or what the player rode"
+                                : "the server or another plugin's teleport listener refused or cancelled the teleport")
+                                + (rescued ? ". The player was moved to the spawn of " + fallback.getWorld().getName() + " instead."
+                                : ". The player is still in the world; the next attempt follows with the world's cleanup."));
                 } catch (RuntimeException failure) {
                     Logger.warn("Could not evacuate " + player.getName() + " from " + world.getName() + ": " + failure.getMessage());
                 }
