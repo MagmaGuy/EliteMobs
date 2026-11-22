@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.dungeons;
 
+import com.magmaguy.elitemobs.api.DungeonInstallEvent;
 import com.magmaguy.elitemobs.api.DungeonUninstallEvent;
 import com.magmaguy.elitemobs.config.DungeonsConfig;
 import com.magmaguy.elitemobs.config.contentpackages.ContentPackagesConfigFields;
@@ -25,6 +26,7 @@ public class WorldPackage extends EMPackage {
 
     @Override
     public void doInstall(Player player) {
+        new EventCaller(new DungeonInstallEvent(contentPackagesConfigFields));
         DungeonUtils.loadWorld(this);
         contentPackagesConfigFields.installWorld();
         if (player != null) player.teleport(contentPackagesConfigFields.getTeleportLocation());
@@ -41,6 +43,7 @@ public class WorldPackage extends EMPackage {
     public void doUninstall(Player player) {
         DungeonUninstallEvent event = new DungeonUninstallEvent(contentPackagesConfigFields);
         new EventCaller(event);
+        if (event.isCancelled()) return;
         isInstalled = false;
         if (!DungeonUtils.unloadWorld(this)) {
             isInstalled = true;

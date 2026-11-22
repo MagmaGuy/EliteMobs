@@ -586,6 +586,8 @@ powers:
   - files: [implosion.lua]
     sha256:
       - 2478f31fc9d6ce88f4a8d2e6beed81966fdbbe551e74b1f2cdb0eebe4d99c4ff
+      # 10.9.14 scanned every entity in the world each tick of its pull.
+      - 1597e3fe4709215e4bc52c7fd016ce88ea2def379a398b3e6d194a32de029cf6
   - files: [meteor_shower.lua]
     sha256:
       - 972782bfa57b1f0ad664efae069a4be15d323408a598effbb62013974c8c8170
@@ -595,6 +597,10 @@ powers:
   - files: [photon_ray.lua]
     sha256:
       - 74f0d9fd8367af4ebf06cfd6b42a8687fa7d2ead1851863efb5502c41cb0030b
+  # 10.9.14 scanned every entity in the world for its damage.
+  - files: [skeleton_pillar.lua]
+    sha256:
+      - 21f58e2c78a03c53df0113e8af845165339901142687f5268fbf1d3107af35e0
   - files: [skeleton_tracking_arrow.lua]
     sha256:
       - 1e900edb9d2ef2a0db325d3cfd17a40ca8a3db0a6323e4140f49d962939e570d

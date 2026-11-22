@@ -38,6 +38,7 @@ public class WorldInstancedDungeonPackage extends EMPackage implements CombatCon
     public void doUninstall(Player player) {
         DungeonUninstallEvent event = new DungeonUninstallEvent(contentPackagesConfigFields);
         new EventCaller(event);
+        if (event.isCancelled()) return;
         contentPackagesConfigFields.simpleUninstall();
         isInstalled = false;
         notify(player, DungeonsConfig.getContentUninstalledMessage().replace("$name", contentPackagesConfigFields.getName()));
