@@ -1,7 +1,12 @@
 package com.magmaguy.elitemobs.combatsystem;
 
+import com.magmaguy.elitemobs.MetadataHandler;
+import com.magmaguy.magmacore.util.Logger;
 import org.bukkit.Bukkit;
+import org.bukkit.configuration.file.YamlConfiguration;
 
+import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
@@ -52,8 +57,14 @@ public class LevelScaling {
      * <p>
      * EliteMobs writes this value to spigot.yml at startup under settings.attribute.maxHealth.max.
      * Runtime health clamping should use {@link #getMinecraftMaxHealth()} so it follows the server's active value.
+     * <p>
+     * Large and finite: a level 200 boss with a health multiplier of 15 needs about 3.6E13, and entity health is a
+     * float, so an unbounded cap would let extreme levels overflow it.
      */
-    public static final double DEFAULT_MINECRAFT_MAX_HEALTH = 2048D;
+    public static final double DEFAULT_MINECRAFT_MAX_HEALTH = 1.0E15D;
+
+    /** The spigot.yml key that holds the server's max health cap. */
+    public static final String SPIGOT_MAX_HEALTH_KEY = "settings.attribute.maxHealth.max";
 
     private static final String SPIGOT_CONFIG_CLASS = "org.spigotmc.SpigotConfig";
 
@@ -87,13 +98,42 @@ public class LevelScaling {
         }
         try {
             double configuredMaxHealth = Bukkit.getServer().spigot().getConfig().getDouble(
-                    "settings.attribute.maxHealth.max",
+                    SPIGOT_MAX_HEALTH_KEY,
                     DEFAULT_MINECRAFT_MAX_HEALTH);
             if (Double.isFinite(configuredMaxHealth) && configuredMaxHealth > 0D) return configuredMaxHealth;
         } catch (Exception ignored) {
             // Bukkit is not initialized in pure unit tests.
         }
         return DEFAULT_MINECRAFT_MAX_HEALTH;
+    }
+
+    /**
+     * The startup step: raises a spigot.yml max health cap below {@link #DEFAULT_MINECRAFT_MAX_HEALTH} to that value,
+     * saves spigot.yml and applies the cap to the running server. Installs written at the 2048 of earlier versions,
+     * or at the server's default of 1024, are raised on their next start. A higher value is left alone.
+     */
+    public static void raiseServerMaxHealthCap() {
+        YamlConfiguration spigotConfig = Bukkit.getServer().spigot().getConfig();
+        double configuredMaxHealth = spigotConfig.getDouble(SPIGOT_MAX_HEALTH_KEY);
+        if (!Double.isFinite(configuredMaxHealth) || configuredMaxHealth < DEFAULT_MINECRAFT_MAX_HEALTH) {
+            spigotConfig.set(SPIGOT_MAX_HEALTH_KEY, DEFAULT_MINECRAFT_MAX_HEALTH);
+            try {
+                File spigotConfigContainer = new File(MetadataHandler.PLUGIN.getDataFolder().getParentFile()
+                        .getCanonicalFile().getParentFile(), "spigot.yml");
+                spigotConfig.save(spigotConfigContainer);
+                Logger.info("New default max health set correctly!");
+            } catch (IOException e) {
+                Logger.warn("Failed to save max health value! For the plugin to work correctly, you should increase "
+                        + SPIGOT_MAX_HEALTH_KEY + " in spigot.yml to " + DEFAULT_MINECRAFT_MAX_HEALTH);
+            }
+        }
+        // The server enforces the cap it started with, so a raised cap must be applied before elites use it.
+        if (getMinecraftMaxHealth() < DEFAULT_MINECRAFT_MAX_HEALTH) {
+            applySpigotAttributeCaps();
+            if (getMinecraftMaxHealth() < DEFAULT_MINECRAFT_MAX_HEALTH)
+                Logger.warn("Restart the server to apply the max health of " + DEFAULT_MINECRAFT_MAX_HEALTH
+                        + " set in spigot.yml. Until then, elite health is capped at " + getMinecraftMaxHealth() + ".");
+        }
     }
 
     /**

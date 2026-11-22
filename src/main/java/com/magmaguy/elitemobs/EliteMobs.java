@@ -125,9 +125,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.HandlerList;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Level;
@@ -244,23 +241,7 @@ public class EliteMobs extends JavaPlugin {
 
         NMSManager.initializeAdapter(this);
 
-        double configuredMinecraftMaxHealth = Bukkit.getServer().spigot().getConfig().getDouble("settings.attribute.maxHealth.max");
-        if (!Double.isFinite(configuredMinecraftMaxHealth) || configuredMinecraftMaxHealth < LevelScaling.DEFAULT_MINECRAFT_MAX_HEALTH) {
-            Bukkit.getServer().spigot().getConfig().set("settings.attribute.maxHealth.max", LevelScaling.DEFAULT_MINECRAFT_MAX_HEALTH);
-            try {
-                File spigotConfigContainer = new File(Paths.get(MetadataHandler.PLUGIN.getDataFolder().getParentFile().getCanonicalFile().getParentFile().toString() + "/spigot.yml").toString());
-                Bukkit.getServer().spigot().getConfig().save(spigotConfigContainer);
-                Logger.info("New default max health set correctly!");
-            } catch (IOException e) {
-                Logger.warn("Failed to save max health value! For the plugin to work correctly, you should increase your max health on the spigot.yml config file to " + LevelScaling.DEFAULT_MINECRAFT_MAX_HEALTH);
-            }
-        }
-        // The server enforces the cap it started with, so a raised cap must be applied before elites use it.
-        if (LevelScaling.getMinecraftMaxHealth() < LevelScaling.DEFAULT_MINECRAFT_MAX_HEALTH) {
-            LevelScaling.applySpigotAttributeCaps();
-            if (LevelScaling.getMinecraftMaxHealth() < LevelScaling.DEFAULT_MINECRAFT_MAX_HEALTH)
-                Logger.warn("Restart the server to apply the max health of " + LevelScaling.DEFAULT_MINECRAFT_MAX_HEALTH + " set in spigot.yml. Until then, elite health is capped at " + LevelScaling.getMinecraftMaxHealth() + ".");
-        }
+        LevelScaling.raiseServerMaxHealthCap();
 
         //Remove entities that should not exist
         CrashFix.startupCheck();

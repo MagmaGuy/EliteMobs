@@ -849,6 +849,9 @@ public class EliteEntity {
         this.health = maxHealth;
     }
 
+    // setMaxHealth runs on every spawn, phase change and reset, so the cap warning is kept to one per source.
+    private static final Set<String> reportedHealthCaps = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     private double calculateSafeMaxHealth(double calculatedHealth) {
         double safeCalculatedHealth = calculatedHealth;
         if (!Double.isFinite(safeCalculatedHealth) || safeCalculatedHealth <= 0D) {
@@ -865,7 +868,14 @@ public class EliteEntity {
         double minecraftMaxHealth = LevelScaling.getMinecraftMaxHealth();
         double multipliedHealth = safeCalculatedHealth * safeHealthMultiplier;
         if (!Double.isFinite(multipliedHealth) || multipliedHealth > minecraftMaxHealth) {
-            Logger.warn("EliteMobs calculated max health " + multipliedHealth + " for " + entityType + " level " + level + " with health multiplier " + safeHealthMultiplier + ". Capping it to " + minecraftMaxHealth + " to avoid invalid health values.");
+            String source = this instanceof CustomBossEntity boss && boss.getCustomBossesConfigFields() != null
+                    ? boss.getCustomBossesConfigFields().getFilename() : String.valueOf(entityType);
+            if (reportedHealthCaps.add(source))
+                Logger.warn("EliteMobs calculated max health " + multipliedHealth + " for " + source + " (" + entityType
+                        + " level " + level + ", health multiplier " + safeHealthMultiplier + "). Capping it to "
+                        + minecraftMaxHealth + ", the server's max health cap. Raise "
+                        + LevelScaling.SPIGOT_MAX_HEALTH_KEY + " in spigot.yml and restart the server to give it"
+                        + " its full health. This warning shows once for each boss file or mob type.");
             return minecraftMaxHealth;
         }
 
