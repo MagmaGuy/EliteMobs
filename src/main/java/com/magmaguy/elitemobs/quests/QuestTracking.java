@@ -348,6 +348,14 @@ public class QuestTracking {
             List<Location> bossLocations = getCustomBossLocations(filename, lookup);
             bossLocations.forEach(location -> addLocation(locations, location));
             dungeonsFor(locations).addAll(dungeonsFor(bossLocations));
+            if (!bossLocations.isEmpty() || !dungeonsFor(bossLocations).isEmpty()) continue;
+            // The item drops from a later phase file, which has no spawn points or loaded copies under its own
+            // name: the boss is where its phase 1 file says it is.
+            for (String owner : CustomBossesConfig.phaseOwners(filename)) {
+                List<Location> ownerLocations = getCustomBossLocations(owner, lookup);
+                ownerLocations.forEach(location -> addLocation(locations, location));
+                dungeonsFor(locations).addAll(dungeonsFor(ownerLocations));
+            }
         }
         for (TreasureChest chest : TreasureChest.chestsDropping(objective.getKey()))
             addLocation(locations, chest.getLocation());
