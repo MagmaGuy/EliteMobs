@@ -4,6 +4,7 @@ import com.magmaguy.elitemobs.advancedcombat.classes.AbilityDefinition;
 import com.magmaguy.elitemobs.advancedcombat.classes.AbilitySlot;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassLineage;
 import com.magmaguy.elitemobs.advancedcombat.ClassAbilityEligibility;
+import com.magmaguy.elitemobs.advancedcombat.addon.CustomClassAbilities;
 import com.magmaguy.elitemobs.advancedcombat.constructs.ClassAbilityConstructRuntime;
 import com.magmaguy.elitemobs.advancedcombat.constructs.ClassConstructVisualRegistry;
 import com.magmaguy.elitemobs.advancedcombat.presentation.BukkitClassAbilityPresentation;
@@ -59,6 +60,8 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
     private final TimedCombatModifiers modifiers;
     private final AbilityStateRuntime states;
     private final AbilityEffects effects;
+    private final ClassAbilityDamage damage;
+    private final CustomClassAbilities customAbilities = CustomClassAbilities.get();
     private final FrenzyRuntime frenzy;
     private final ClassAbilityProjectileCarrier projectileCarriers;
     private final DivineSteedManager divineSteeds;
@@ -83,7 +86,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
         this.registry = Objects.requireNonNull(registry, "registry");
         this.targeting = new AbilityTargeting(semantics);
         this.modifiers = new TimedCombatModifiers(plugin, semantics);
-        var damage = new ClassAbilityDamage(damageDelivery);
+        this.damage = new ClassAbilityDamage(damageDelivery);
         this.states = new AbilityStateRuntime(plugin, semantics, registry, damage);
         this.effects = new AbilityEffects(semantics, modifiers, states, damage);
         this.controlAttributionLease = ClassControlAttribution.install((caster, target) ->
@@ -152,6 +155,10 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
         executors.put(AbilityFamily.PROJECTILE, this::executeProjectile);
         executors.put(AbilityFamily.SUMMON, this::executeSummon);
         executors.put(AbilityFamily.ZONE, this::executeZone);
+        // Addon abilities resolve through their form-slot binding before any family dispatch, so a
+        // custom spec only reaches this executor when nothing is bound to run it.
+        executors.put(AbilityFamily.CUSTOM, (player, spec, effectiveLevel, presentation) ->
+                AbilityResult.failure(spec.id(), AbilityFailureReason.ABILITY_NOT_REGISTERED));
         if (executors.size() != AbilityFamily.values().length)
             throw new IllegalStateException("Every ability family requires an executor");
     }
@@ -161,19 +168,22 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
         Objects.requireNonNull(player, "player");
         Objects.requireNonNull(lineage, "lineage");
         Objects.requireNonNull(slot, "slot");
-        AbilityDefinition ability = abilityFor(lineage, slot);
-        if (closed) return AbilityResult.failure(ability.id(), AbilityFailureReason.ENGINE_CLOSED);
-        if (!Bukkit.isPrimaryThread()) return AbilityResult.failure(ability.id(), AbilityFailureReason.WRONG_THREAD);
+        // An addon binding for this form slot replaces the built-in ability while it exists.
+        CustomClassAbilities.Bound custom = customAbilities.bound(lineage.activeForm().id(), slot);
+        String abilityId = custom != null ? custom.spec().id() : abilityFor(lineage, slot).id();
+        if (closed) return AbilityResult.failure(abilityId, AbilityFailureReason.ENGINE_CLOSED);
+        if (!Bukkit.isPrimaryThread()) return AbilityResult.failure(abilityId, AbilityFailureReason.WRONG_THREAD);
         if (!player.isOnline() || !player.isValid() || player.isDead())
-            return AbilityResult.failure(ability.id(), AbilityFailureReason.INVALID_PLAYER);
+            return AbilityResult.failure(abilityId, AbilityFailureReason.INVALID_PLAYER);
         if (!lineage.activeForm().band().containsEffectiveLevel(effectiveLevel))
-            return AbilityResult.failure(ability.id(), AbilityFailureReason.INVALID_LEVEL);
+            return AbilityResult.failure(abilityId, AbilityFailureReason.INVALID_LEVEL);
+        if (custom != null) return executeCustom(player, custom, effectiveLevel);
 
         FixedAbilitySpec spec;
         try {
-            spec = registry.require(ability.id());
+            spec = registry.require(abilityId);
         } catch (IllegalArgumentException exception) {
-            return AbilityResult.failure(ability.id(), AbilityFailureReason.ABILITY_NOT_REGISTERED);
+            return AbilityResult.failure(abilityId, AbilityFailureReason.ABILITY_NOT_REGISTERED);
         }
         AbilityExecutor executor = executors.get(spec.family());
         BukkitClassAbilityPresentation.Session presentation = presentations.begin(player, lineage, spec);
@@ -184,6 +194,16 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
 
     public FixedAbilityRegistry registry() {
         return registry;
+    }
+
+    /**
+     * Runs an addon ability. The handler gets this engine's targeting, authorization and damage
+     * path; the cast's scheduled work is cancelled with the caster's other class effects.
+     */
+    private AbilityResult executeCustom(Player player, CustomClassAbilities.Bound custom, int effectiveLevel) {
+        long casterLifecycleToken = states.lifecycleToken(player);
+        return new CustomAbilityCast(plugin, customAbilities, custom, player, effectiveLevel,
+                semantics, targeting, damage, () -> currentCast(player, casterLifecycleToken)).execute();
     }
 
     private AbilityResult executeInstant(
@@ -1854,6 +1874,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
         if (casterTasks != null)
             for (BukkitTask task : new ArrayList<>(casterTasks)) task.cancel();
         sanctuaryAnchors.remove(casterId);
+        customAbilities.cancelCaster(casterId);
         guardianFlights.cancel(player);
         classMinions.deactivate(player);
         blinkPotionFlash.deactivate(player);
@@ -1876,6 +1897,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
             for (BukkitTask task : new ArrayList<>(casterTasks)) task.cancel();
         tasksByCaster.clear();
         sanctuaryAnchors.clear();
+        customAbilities.cancelAllCasts();
         try {
             controlAttributionLease.close();
         } catch (Exception ignored) {

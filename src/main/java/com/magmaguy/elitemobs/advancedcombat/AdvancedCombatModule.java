@@ -25,6 +25,7 @@ import com.magmaguy.elitemobs.advancedcombat.abilities.ClassAbilityEngine;
 import com.magmaguy.elitemobs.advancedcombat.abilities.EliteMobsAbilitySemantics;
 import com.magmaguy.elitemobs.advancedcombat.abilities.FixedAbilityRegistry;
 import com.magmaguy.elitemobs.advancedcombat.abilities.FixedAbilitySpec;
+import com.magmaguy.elitemobs.advancedcombat.addon.CustomClassAbilities;
 import com.magmaguy.elitemobs.advancedcombat.classes.AbilitySlot;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassCatalog;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassFormDefinition;
@@ -128,6 +129,7 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
     private final Set<UUID> practicingPlayers = new java.util.HashSet<>();
     private final AbilityRuntimeEvidenceLedger abilityEvidence = new AbilityRuntimeEvidenceLedger();
     private final FixedAbilityRegistry abilityRegistry = BuiltInClassContent.abilityRegistry();
+    private final CustomClassAbilities customAbilities = CustomClassAbilities.get();
     private final FixedPassiveRegistry passiveRegistry;
     private final ClassPassiveRuntime passiveRuntime;
     private int reconciliationTicks;
@@ -255,7 +257,7 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
     /** Read-only presentation of the same cost and affordability check used when casting. */
     public static Optional<AbilityResourceSnapshot> abilityResourceSnapshot(Player player, AbilitySlot slot) {
         return activeClassLineageSnapshot(player.getUniqueId()).map(lineage -> {
-            FixedAbilitySpec spec = instance.abilityRegistry.require(abilityId(lineage, slot));
+            FixedAbilitySpec spec = instance.abilitySpec(lineage, slot);
             double cost = instance.abilityCost(player, spec);
             return new AbilityResourceSnapshot(spec.id(), cost, instance.resources.canAfford(player, cost));
         });
@@ -374,7 +376,7 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
     public String abilityName(Player player, AbilitySlot slot) {
         return progression.activeSnapshot(player.getUniqueId())
                 .flatMap(ActiveProfileSnapshot::optionalActiveLineage)
-                .map(active -> abilityName(catalog.lineageOf(active.activeFormId()), slot))
+                .map(active -> effectiveAbilityName(catalog.lineageOf(active.activeFormId()), slot))
                 .orElseGet(() -> switch (slot) {
                     case MOBILITY -> "Mobility";
                     case SIGNATURE -> "Signature";
@@ -479,7 +481,13 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
         }
 
         ClassLineage lineage = catalog.lineageOf(active.activeFormId());
-        FixedAbilitySpec abilitySpec = abilityRegistry.require(abilityId(lineage, slot));
+        // An addon binding for this form slot replaces the built-in ability; the checks, the cost
+        // and the spend below are the same for both.
+        CustomClassAbilities.Bound custom = customAbilities.bound(lineage.activeForm().id(), slot);
+        FixedAbilitySpec abilitySpec = custom != null
+                ? custom.spec() : abilityRegistry.require(abilityId(lineage, slot));
+        String abilityName = custom != null
+                ? custom.registration().displayName() : abilityName(lineage, slot);
         double abilityCost = abilityCost(player, abilitySpec, active);
         reconcilePlayer(player, optionalProfile);
         boolean practicing = isWaitingForMatch(player);
@@ -489,13 +497,14 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
             String amount = resource == null ? "0" : String.valueOf((int) Math.floor(resource.amount()));
             sendFeedback(player, "&cNot enough " + resourceName(lineage.resourceType()) + " &7(" + amount
                     + "/" + (int) abilityCost + " required).");
-            return AbilityResult.failure(abilityId(lineage, slot), AbilityFailureReason.INVALID_PLAYER);
+            return AbilityResult.failure(
+                    custom != null ? abilitySpec.id() : abilityId(lineage, slot), AbilityFailureReason.INVALID_PLAYER);
         }
 
         AbilityResult result = abilityEngine.execute(player, lineage, slot, active.activeEffectiveLevel());
         if (!result.successful()) {
             observeFailedCast(player, abilitySpec);
-            sendFeedback(player, failureMessage(abilityName(lineage, slot), result.failureReason(), abilitySpec));
+            sendFeedback(player, failureMessage(abilityName, result.failureReason(), abilitySpec));
             return result;
         }
         if (!resources.trySpend(player, abilityCost))
@@ -522,10 +531,24 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
                 practicing ? 0D : commitEffects.resourceGrant() - abilityCost,
                 0, 1, Set.of(), abilitySpec.executionTraits().mechanics()));
         recordAbilityContribution(player, result.abilityId(), result.contribution());
-        sendFeedback(player, ClassAbilityActivationFeedback.message(
+        sendFeedback(player, custom != null
+                ? ClassAbilityActivationFeedback.customMessage(
+                lineage, abilityName, practicing ? 0D : abilityCost)
+                : ClassAbilityActivationFeedback.message(
                 lineage, slot, abilitySpec, active.activeEffectiveLevel(), practicing ? 0D : abilityCost));
         skillTutorial.successfulCast(player, progression, slot);
         return result;
+    }
+
+    /** The spec a form slot casts right now: an addon binding first, the built-in ability otherwise. */
+    private FixedAbilitySpec abilitySpec(ClassLineage lineage, AbilitySlot slot) {
+        CustomClassAbilities.Bound custom = customAbilities.bound(lineage.activeForm().id(), slot);
+        return custom != null ? custom.spec() : abilityRegistry.require(abilityId(lineage, slot));
+    }
+
+    private String effectiveAbilityName(ClassLineage lineage, AbilitySlot slot) {
+        CustomClassAbilities.Bound custom = customAbilities.bound(lineage.activeForm().id(), slot);
+        return custom != null ? custom.registration().displayName() : abilityName(lineage, slot);
     }
 
     private void observeFailedCast(Player player, FixedAbilitySpec spec) {

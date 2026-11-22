@@ -285,6 +285,7 @@ public class EliteMobs extends JavaPlugin {
                     EliteMindServiceModule.shutdown();
                     EliteLuaPowerServiceModule.shutdown();
                     com.magmaguy.elitemobs.advancedcombat.AdvancedCombatModule.shutdownIfInitialized();
+                    com.magmaguy.elitemobs.advancedcombat.addon.EliteClassAbilityServiceModule.shutdown();
                     com.magmaguy.elitemobs.advancedcombat.AdvancedCombatRuntime.shutdownIfInitialized();
                     com.magmaguy.elitemobs.advancedcombat.AdvancedCombatStateRecovery.clearAllOnlinePlayers();
                     throwable.printStackTrace();
@@ -449,6 +450,7 @@ public class EliteMobs extends JavaPlugin {
         EventsRegistrer.registerEvents();
         EliteLuaPowerServiceModule.initialize();
         EliteMindServiceModule.initialize();
+        com.magmaguy.elitemobs.advancedcombat.addon.EliteClassAbilityServiceModule.initialize();
         PatrolService.initialize();
         PatrolEditor.initialize();
 
@@ -683,6 +685,7 @@ public class EliteMobs extends JavaPlugin {
         // Physical class servants and portal surfaces must be removed while their native Mind
         // runtime is still available.
         shutdownStep(com.magmaguy.elitemobs.advancedcombat.AdvancedCombatModule::shutdownIfInitialized);
+        shutdownStep(com.magmaguy.elitemobs.advancedcombat.addon.EliteClassAbilityServiceModule::shutdown);
         shutdownStep(EliteMindServiceModule::shutdown);
         shutdownStep(EliteLuaPowerServiceModule::shutdown);
         shutdownStep(AutoclickerThrottle::shutdown);

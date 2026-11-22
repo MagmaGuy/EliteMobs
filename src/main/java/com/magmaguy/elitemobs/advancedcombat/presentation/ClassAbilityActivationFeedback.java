@@ -59,6 +59,16 @@ public final class ClassAbilityActivationFeedback {
         return message.toString();
     }
 
+    /** Receipt for an addon ability: its name and the spend. EliteMobs cannot describe its effects. */
+    public static String customMessage(ClassLineage lineage, String abilityName, double spentResource) {
+        if (!Double.isFinite(spentResource) || spentResource < 0D)
+            throw new IllegalArgumentException("Spent resource must be finite and non-negative");
+        Objects.requireNonNull(lineage, "lineage");
+        Objects.requireNonNull(abilityName, "abilityName");
+        return ClassPresentationTheme.resourceGradient(lineage.resourceType(), abilityName + "!")
+                + " &c-" + number(spentResource) + " &f" + lineage.resourceType().displayName();
+    }
+
     static String summary(FixedAbilitySpec spec, int effectiveLevel) {
         AbilityTuning tuning = spec.tuning();
         double levelScale = AbilityLevelScaling.multiplier(effectiveLevel);

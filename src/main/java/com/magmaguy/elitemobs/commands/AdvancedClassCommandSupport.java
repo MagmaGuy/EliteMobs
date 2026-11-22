@@ -1,6 +1,9 @@
 package com.magmaguy.elitemobs.commands;
 
 import com.magmaguy.elitemobs.advancedcombat.AdvancedCombatModule;
+import com.magmaguy.elitemobs.advancedcombat.addon.CustomClassAbilities;
+import com.magmaguy.elitemobs.advancedcombat.classes.AbilityDefinition;
+import com.magmaguy.elitemobs.advancedcombat.classes.AbilitySlot;
 import com.magmaguy.elitemobs.advancedcombat.classes.BuiltInClassCatalog;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassCatalog;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassFormDefinition;
@@ -18,6 +21,14 @@ import org.bukkit.entity.Player;
 final class AdvancedClassCommandSupport {
 
     private AdvancedClassCommandSupport() {
+    }
+
+    /** Name and description of a form slot: an addon ability bound over it, or the built-in one. */
+    private static String abilityText(ClassFormDefinition form, AbilitySlot slot, AbilityDefinition builtIn) {
+        CustomClassAbilities.Bound custom = CustomClassAbilities.get().bound(form.id(), slot);
+        return custom != null
+                ? custom.registration().displayName() + ": &f" + custom.registration().description()
+                : builtIn.displayName() + ": &f" + builtIn.description();
     }
 
     static boolean requireModule(Player player) {
@@ -56,9 +67,9 @@ final class AdvancedClassCommandSupport {
         if (progress.unlocked()) send(player, "&aUnlocked");
         else for (UnlockBlocker blocker : progress.unlockBlockers()) send(player, formatBlocker(blocker));
         send(player, "&ePassive: &f" + form.passive().description());
-        send(player, "&bMobility - " + lineage.mobility().displayName() + ": &f" + lineage.mobility().description());
-        send(player, "&cSignature - " + form.signature().displayName() + ": &f" + form.signature().description());
-        send(player, "&aUtility - " + form.utility().displayName() + ": &f" + form.utility().description());
+        send(player, "&bMobility - " + abilityText(form, AbilitySlot.MOBILITY, lineage.mobility()));
+        send(player, "&cSignature - " + abilityText(form, AbilitySlot.SIGNATURE, form.signature()));
+        send(player, "&aUtility - " + abilityText(form, AbilitySlot.UTILITY, form.utility()));
         if (!catalog.childrenOf(form.id()).isEmpty()) {
             send(player, "&7Next specializations:");
             for (ClassFormDefinition child : catalog.childrenOf(form.id())) {

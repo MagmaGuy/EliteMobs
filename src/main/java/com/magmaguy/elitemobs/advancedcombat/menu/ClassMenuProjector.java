@@ -1,6 +1,8 @@
 package com.magmaguy.elitemobs.advancedcombat.menu;
 
+import com.magmaguy.elitemobs.advancedcombat.addon.CustomClassAbilities;
 import com.magmaguy.elitemobs.advancedcombat.classes.AbilityDefinition;
+import com.magmaguy.elitemobs.advancedcombat.classes.AbilitySlot;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassCatalog;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassFormDefinition;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassLineage;
@@ -113,13 +115,19 @@ final class ClassMenuProjector {
                 blockers,
                 lineage.resourceType().displayName(),
                 lineage.resourceType().description(),
-                ability(lineage.mobility()),
-                ability(form.signature()),
-                ability(form.utility()),
+                ability(form, AbilitySlot.MOBILITY, lineage.mobility()),
+                ability(form, AbilitySlot.SIGNATURE, form.signature()),
+                ability(form, AbilitySlot.UTILITY, form.utility()),
                 passives);
     }
 
-    private static ClassMenuView.AbilityView ability(AbilityDefinition definition) {
+    /** An addon ability bound over the slot is shown in place of the built-in one. */
+    private static ClassMenuView.AbilityView ability(
+            ClassFormDefinition form, AbilitySlot slot, AbilityDefinition definition) {
+        CustomClassAbilities.Bound custom = CustomClassAbilities.get().bound(form.id(), slot);
+        if (custom != null)
+            return new ClassMenuView.AbilityView(
+                    custom.registration().displayName(), custom.registration().description());
         return new ClassMenuView.AbilityView(definition.displayName(), definition.description());
     }
 

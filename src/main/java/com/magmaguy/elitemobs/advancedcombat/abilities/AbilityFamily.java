@@ -9,5 +9,7 @@ public enum AbilityFamily {
     INSTANT,
     PROJECTILE,
     SUMMON,
-    ZONE
+    ZONE,
+    /** An addon ability bound over a form slot; its handler is the whole behavior. Never built-in. */
+    CUSTOM
 }

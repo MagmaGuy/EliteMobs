@@ -147,7 +147,10 @@ final class AbilityTargeting {
     }
 
     private Optional<LivingEntity> aimedEnemy(Player caster, FixedAbilitySpec spec) {
-        double range = spec.tuning().range();
+        return aimedEnemy(caster, spec, spec.tuning().range());
+    }
+
+    Optional<LivingEntity> aimedEnemy(Player caster, FixedAbilitySpec spec, double range) {
         if (range <= 0) return Optional.empty();
         RayTraceResult result = caster.getWorld().rayTraceEntities(
                 caster.getEyeLocation(), caster.getEyeLocation().getDirection(), range, 0.6,
