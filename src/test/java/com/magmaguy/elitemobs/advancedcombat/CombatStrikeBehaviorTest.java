@@ -14,6 +14,10 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class CombatStrikeBehaviorTest extends CombatBehaviorFixture {
+    // The health a level 91 elite has; these tests pin it so a strike's result does not depend on the mob type.
+    private static final double LEVEL_91_HEALTH =
+            com.magmaguy.elitemobs.combatsystem.LevelScaling.calculateMobHealth(91, 20D);
+
     @Test
     void battlemageSignatureDamagesNearbyElitesAndSpendsManaForProtection() {
         assertTrue(module.setClassLevelForAdministration(player, "battlemage", 61).applied());
@@ -114,8 +118,8 @@ class CombatStrikeBehaviorTest extends CombatBehaviorFixture {
         assertTrue(module.setClassLevelForAdministration(player, "siegebreaker", 91).applied());
         target().setLevel(91);
         var enemy = target().getLivingEntity();
-        enemy.getAttribute(Attribute.MAX_HEALTH).setBaseValue(2048D);
-        enemy.setHealth(2048D);
+        enemy.getAttribute(Attribute.MAX_HEALTH).setBaseValue(LEVEL_91_HEALTH);
+        enemy.setHealth(LEVEL_91_HEALTH);
         var behind = CombatTestEntities.spawnElite(player.getLocation().add(0, 0, -3));
         double behindHealth = behind.getLivingEntity().getHealth();
         var ally = MockBukkit.getMock().addPlayer();
@@ -125,7 +129,7 @@ class CombatStrikeBehaviorTest extends CombatBehaviorFixture {
         openParty(ally);
         try {
             assertFalse(module.useAbility(player, AbilitySlot.SIGNATURE).successful());
-            assertEquals(2048D, enemy.getHealth());
+            assertEquals(LEVEL_91_HEALTH, enemy.getHealth());
             assertFalse(target().getPowerSuppression().isSuppressed());
             for (int hit = 0; hit < 5; hit++) incomingDamage();
             assertFalse(module.useAbility(player, AbilitySlot.UTILITY).successful(),
@@ -133,7 +137,7 @@ class CombatStrikeBehaviorTest extends CombatBehaviorFixture {
             assertFalse(enemy.hasPotionEffect(PotionEffectType.GLOWING));
 
             assertTrue(module.useAbility(player, AbilitySlot.SIGNATURE).successful());
-            assertTrue(enemy.getHealth() > 0D && enemy.getHealth() < 2048D,
+            assertTrue(enemy.getHealth() > 0D && enemy.getHealth() < LEVEL_91_HEALTH,
                     "The matched-level target must survive the strike, health: " + enemy.getHealth());
             assertTrue(target().getPowerSuppression().isSuppressed(ElitePowerPauseReason.INTERRUPT));
             assertTrue(incomingDamage() < 10D);

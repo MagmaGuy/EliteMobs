@@ -15,6 +15,10 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 class CombatControlBehaviorTest extends CombatBehaviorFixture {
+    // The health a level 91 elite has; these tests pin it so a strike's result does not depend on the mob type.
+    private static final double LEVEL_91_HEALTH =
+            com.magmaguy.elitemobs.combatsystem.LevelScaling.calculateMobHealth(91, 20D);
+
     @ParameterizedTest(name = "{displayName} [{index}] {0}")
     @CsvSource({"paladin,1,true,10", "warlord,31,false,11.293"})
     void tauntingSignaturesSpendResolveWithoutDamageAndRetireTheirPartyModifiers(
@@ -87,17 +91,17 @@ class CombatControlBehaviorTest extends CombatBehaviorFixture {
         try {
             for (var elite : List.of(front, behind, distant)) {
                 elite.setLevel(91);
-                elite.getLivingEntity().getAttribute(Attribute.MAX_HEALTH).setBaseValue(2048D);
-                elite.getLivingEntity().setHealth(2048D);
+                elite.getLivingEntity().getAttribute(Attribute.MAX_HEALTH).setBaseValue(LEVEL_91_HEALTH);
+                elite.getLivingEntity().setHealth(LEVEL_91_HEALTH);
             }
             assertTrue(module.useAbility(player, AbilitySlot.SIGNATURE).successful());
-            assertTrue(front.getLivingEntity().getHealth() < 2048D);
+            assertTrue(front.getLivingEntity().getHealth() < LEVEL_91_HEALTH);
             assertTrue(front.getPowerSuppression().isSuppressed(ElitePowerPauseReason.INTERRUPT));
-            assertEquals(radialAndWeakening, behind.getLivingEntity().getHealth() < 2048D,
+            assertEquals(radialAndWeakening, behind.getLivingEntity().getHealth() < LEVEL_91_HEALTH,
                     "Spellblade selects forward enemies; Arcane Knight also hits behind the caster");
             assertEquals(radialAndWeakening,
                     behind.getPowerSuppression().isSuppressed(ElitePowerPauseReason.INTERRUPT));
-            assertEquals(2048D, distant.getLivingEntity().getHealth());
+            assertEquals(LEVEL_91_HEALTH, distant.getLivingEntity().getHealth());
             assertFalse(distant.getPowerSuppression().isSuppressed());
             assertEquals(20D, bystander.getHealth());
             assertEquals(radialAndWeakening, incomingDamage() < 10D);
