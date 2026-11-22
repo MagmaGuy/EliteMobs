@@ -8,6 +8,7 @@ import com.magmaguy.elitemobs.parties.PartyManager;
 import com.magmaguy.elitemobs.parties.PartySidebar;
 import com.magmaguy.elitemobs.quests.CustomQuest;
 import com.magmaguy.elitemobs.quests.Quest;
+import com.magmaguy.elitemobs.quests.QuestTracking;
 import com.magmaguy.elitemobs.quests.dialogue.QuestDialogueBossBarManager;
 import com.magmaguy.elitemobs.quests.rewards.QuestReward;
 import com.magmaguy.elitemobs.utils.EventCaller;
@@ -157,7 +158,12 @@ public class QuestObjectives implements Serializable {
                     20 * 20);
             return;
         }
-        SimpleScoreboard.temporaryScoreboard(player, ChatColorConverter.convert(getQuest().getQuestName()), getScoreboardObjectiveText(), 20 * 20);
+        SimpleScoreboard.temporaryScoreboard(player, ChatColorConverter.convert(getQuest().getQuestName()), getScoreboardObjectiveText(), 20 * 20, () -> {
+            // A tracked quest owns the sidebar again once this board's time is up.
+            QuestTracking tracking = QuestTracking.getPlayerTrackingQuests().get(player.getUniqueId());
+            if (tracking != null && player.isOnline()) tracking.refreshScoreboard();
+            else SimpleScoreboard.clearScoreboard(player);
+        });
     }
 
     public void displayLazyObjectivesScoreboard(Player player) {

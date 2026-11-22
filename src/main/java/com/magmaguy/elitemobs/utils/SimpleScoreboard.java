@@ -70,11 +70,17 @@ public class SimpleScoreboard {
     }
 
     public static Scoreboard temporaryScoreboard(Player player, String displayName, List<String> scoreboardContents, int ticksTimeout) {
+        return temporaryScoreboard(player, displayName, scoreboardContents, ticksTimeout, () -> clearScoreboard(player));
+    }
+
+    /** As above, running {@code onExpiry} when the time is up, in place of clearing the board. */
+    public static Scoreboard temporaryScoreboard(Player player, String displayName, List<String> scoreboardContents, int ticksTimeout, Runnable onExpiry) {
         Scoreboard scoreboard = updateScoreboard(player, displayName, scoreboardContents);
         BukkitTask task = new BukkitRunnable() {
             @Override
             public void run() {
-                clearScoreboard(player);
+                expiryTasks.remove(player.getUniqueId());
+                onExpiry.run();
             }
         }.runTaskLater(MetadataHandler.PLUGIN, ticksTimeout);
         expiryTasks.put(player.getUniqueId(), task);

@@ -146,19 +146,41 @@ public class QuestTracking {
         toggleTracking(player, quest);
     }
 
+    /** Asking for the tracked quest again stops tracking it; asking for another quest switches to that one. */
     public static void toggleTracking(Player player, Quest quest) {
-        if (playerTrackingQuests.containsKey(player.getUniqueId())) {
-            playerTrackingQuests.get(player.getUniqueId()).stop();
-        } else {
-            if (quest == null) {
-                player.sendMessage(QuestsConfig.getQuestTrackingInvalidMessage());
-                return;
-            }
-            //Only custom quests carry a trackable flag; dynamic quests are always trackable
-            if (quest instanceof CustomQuest customQuest && !customQuest.getCustomQuestsConfigFields().isTrackable())
-                return;
-            new QuestTracking(player, quest);
+        QuestTracking current = playerTrackingQuests.get(player.getUniqueId());
+        if (current != null && (quest == null || current.getQuest().getQuestID().equals(quest.getQuestID()))) {
+            current.stop();
+            return;
         }
+        startTracking(player, quest);
+    }
+
+    /**
+     * Tracks {@code quest}, replacing whatever the player tracked before. A quest that cannot be tracked leaves the
+     * current tracker as it is. Returns whether the player now tracks {@code quest}.
+     */
+    public static boolean startTracking(Player player, Quest quest) {
+        if (quest == null) {
+            player.sendMessage(QuestsConfig.getQuestTrackingInvalidMessage());
+            return false;
+        }
+        //Only custom quests carry a trackable flag; dynamic quests are always trackable
+        if (quest instanceof CustomQuest customQuest && !customQuest.getCustomQuestsConfigFields().isTrackable())
+            return false;
+        QuestTracking current = playerTrackingQuests.get(player.getUniqueId());
+        if (current != null) {
+            if (current.getQuest().getQuestID().equals(quest.getQuestID())) return true;
+            current.stop();
+        }
+        new QuestTracking(player, quest);
+        return true;
+    }
+
+    /** Whether the player's tracker is on this quest. */
+    public static boolean isTracking(Player player, Quest quest) {
+        QuestTracking current = playerTrackingQuests.get(player.getUniqueId());
+        return current != null && quest != null && current.getQuest().getQuestID().equals(quest.getQuestID());
     }
 
     public void refreshScoreboard() {
@@ -797,7 +819,7 @@ public class QuestTracking {
             if (event.getQuest() instanceof CustomQuest customQuest && !customQuest.getCustomQuestsConfigFields().isTrackable())
                 return;
             if (QuestsConfig.isAutoTrackQuestsOnAccept()) {
-                toggleTracking(event.getPlayer(), event.getQuest());
+                startTracking(event.getPlayer(), event.getQuest());
                 event.getPlayer().spigot().sendMessage(SpigotMessage.commandHoverMessage(
                         QuestsConfig.getChatTrackingMessage(),
                         QuestsConfig.getChatTrackingHover(),

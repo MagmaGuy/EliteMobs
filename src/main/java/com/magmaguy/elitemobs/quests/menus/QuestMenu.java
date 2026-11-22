@@ -226,7 +226,7 @@ public class QuestMenu {
         if (!((CustomQuest) quest).getCustomQuestsConfigFields().isTrackable()) return new TextComponent();
         if (!CustomQuestMenuConfig.isUseQuestTracking()) return new TextComponent();
         if (!quest.isAccepted()) return new TextComponent();
-        if (!QuestTracking.isTracking(player))
+        if (!QuestTracking.isTracking(player, quest))
             return SpigotMessage.commandHoverMessage(CustomQuestMenuConfig.getTrackTextLines(),
                     CustomQuestMenuConfig.getTrackHoverLines(), CustomQuestMenuConfig.getTrackCommandLines().replace("$questID", quest.getQuestID() + ""));
         else
