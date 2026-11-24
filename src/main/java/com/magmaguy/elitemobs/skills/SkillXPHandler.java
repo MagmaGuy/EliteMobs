@@ -161,7 +161,7 @@ public class SkillXPHandler implements Listener {
                 continue;
             }
 
-            // Award weapon XP based on main hand weapon
+            // Award weapon XP to the weapons that dealt the player's damage, recorded per hit
             long weaponXP = awardWeaponXP(
                     player, eliteEntity, earnedXP, damageDealt, rewardLevel, eliteEntity.isScaledCombat());
 

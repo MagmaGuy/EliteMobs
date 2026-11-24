@@ -256,7 +256,8 @@ public final class EliteMobDamagedByPlayerEventFilter implements Listener {
      */
     private static double playerToEliteDamageFormula(Player player, EliteEntity eliteEntity, EntityDamageByEntityEvent event) {
         int mobLevel = eliteEntity.getLevel();
-        ItemStack weapon = player.getInventory().getItemInMainHand();
+        // A spear charged from the off-hand hits with that spear, not with the main hand (EliteMobs#245).
+        ItemStack weapon = AttackingWeapon.melee(player);
         boolean isRanged = event.getCause() == EntityDamageEvent.DamageCause.PROJECTILE;
         boolean isSweep = event.getCause() == EntityDamageEvent.DamageCause.ENTITY_SWEEP_ATTACK;
         boolean skillsExcluded = SkillsConfig.isWorldExcludedFromSkills(player);
@@ -280,7 +281,10 @@ public final class EliteMobDamagedByPlayerEventFilter implements Listener {
         // ATTACK_SPEED attribute when available, because that is what vanilla uses
         // for actual recharge timing after equipment and skill modifiers.
         double attackSpeed = isRangedWeaponMelee ? 4.0 : EliteItemManager.getAttackSpeed(weapon);
-        double cooldownAttackSpeed = getCooldownAttackSpeed(player, attackSpeed, isRangedWeaponMelee);
+        // The ATTACK_SPEED attribute carries the main-hand item's modifiers, so it only describes main-hand hits.
+        double cooldownAttackSpeed = AttackingWeapon.isMainHand(player)
+                ? getCooldownAttackSpeed(player, attackSpeed, isRangedWeaponMelee)
+                : attackSpeed;
         double attackSpeedFactor = 1.0;
         if (!isRanged) {
             attackSpeedFactor = WeaponOffenseCalculator.getAttackSpeedFactor(weapon, attackSpeed);
@@ -501,9 +505,9 @@ public final class EliteMobDamagedByPlayerEventFilter implements Listener {
         boolean projectileAttack = event.getCause() == EntityDamageEvent.DamageCause.PROJECTILE;
         boolean isRangedMelee = !projectileAttack;
         if (!projectileAttack) {
-            ItemStack mainHand = player.getInventory().getItemInMainHand();
-            if (mainHand != null) {
-                Material type = mainHand.getType();
+            ItemStack weapon = AttackingWeapon.melee(player);
+            if (weapon != null) {
+                Material type = weapon.getType();
                 isRangedMelee = type == Material.BOW || type == Material.CROSSBOW;
             } else {
                 isRangedMelee = false;
@@ -760,7 +764,7 @@ public final class EliteMobDamagedByPlayerEventFilter implements Listener {
             if (event.getCause().equals(EntityDamageEvent.DamageCause.PROJECTILE))
                 damageModifier = getCustomDamageModifier(eliteEntity,
                         event.getDamager() instanceof Projectile projectile ? ItemTagger.getArrowWeaponMaterial(projectile) : null);
-            else damageModifier = getCustomDamageModifier(eliteEntity, player.getInventory().getItemInMainHand().getType());
+            else damageModifier = getCustomDamageModifier(eliteEntity, AttackingWeapon.melee(player).getType());
         }
 
         // Config combat multiplier
@@ -1001,7 +1005,7 @@ public final class EliteMobDamagedByPlayerEventFilter implements Listener {
             }
             return null;
         }
-        return WeaponIdentityResolver.progressionSkill(player.getInventory().getItemInMainHand());
+        return WeaponIdentityResolver.progressionSkill(AttackingWeapon.melee(player));
     }
 
     private void runAntiexploit(EliteEntity eliteEntity, EntityDamageByEntityEvent event, EliteMobDamagedByPlayerEvent eliteMobDamagedByPlayerEvent) {

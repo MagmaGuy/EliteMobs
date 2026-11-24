@@ -440,7 +440,7 @@ public class EliteMobDamagedByPlayerEvent extends EliteDamageEvent {
         final boolean debug = DebugMessage.isDebugEnabled(player);
 
         // For ranged attacks, use skill type/level from launch time (stored in PDC).
-        // For melee, read from current mainhand.
+        // For melee, read from the attacking item: the main hand, or a spear charged from either hand.
         SkillType weaponSkillType;
         int skillLevel;
         if (magicHit != null) {
@@ -706,10 +706,10 @@ public class EliteMobDamagedByPlayerEvent extends EliteDamageEvent {
     }
 
     /**
-     * Determines the weapon skill type based on the player's main hand item.
+     * Determines the weapon skill type of the item behind the player's melee hit (see AttackingWeapon).
      */
     static SkillType getWeaponSkillType(Player player) {
-        return WeaponIdentityResolver.progressionSkill(player.getInventory().getItemInMainHand());
+        return WeaponIdentityResolver.progressionSkill(AttackingWeapon.melee(player));
     }
 
 }
