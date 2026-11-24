@@ -1,7 +1,6 @@
 package com.magmaguy.elitemobs.advancedcombat;
 
 import com.magmaguy.elitemobs.MetadataHandler;
-import com.magmaguy.elitemobs.combatsystem.combattag.DungeonCombatRuntime;
 import com.magmaguy.elitemobs.combatsystem.combattag.PlayerCombatState;
 import com.magmaguy.elitemobs.config.AdvancedCombatSystemConfig;
 import com.magmaguy.elitemobs.advancedcombat.presentation.ClassPresentationTheme;
@@ -74,7 +73,7 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
 
     public static boolean isActive(Player player) {
         return instance != null && AdvancedCombatSystemConfig.isEnabled()
-                && DungeonCombatRuntime.isEligiblePlayer(player)
+                && AdvancedCombatScope.covers(player)
                 && instance.activePlayers.containsKey(player.getUniqueId());
     }
 
@@ -150,13 +149,14 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
 
     private void reconcilePlayer(Player player, boolean enteredNewWorld, boolean periodicHealing) {
         // The health pool, fixed hunger, and out-of-combat regen are reserved for EliteMobs
-        // managed/protected worlds. The outside-worlds class-control toggle must never feed this
-        // condition: toggling in a normal world grants ability input only.
+        // managed/protected worlds, or run in every world under enableInAllWorlds. The
+        // outside-worlds class-control toggle must never feed this condition: toggling in a
+        // normal world grants ability input only.
         boolean shouldBeActive = AdvancedCombatSystemConfig.isEnabled()
-                && DungeonCombatRuntime.isEligiblePlayer(player);
+                && AdvancedCombatScope.covers(player);
         boolean isActive = activePlayers.containsKey(player.getUniqueId());
         if (isActive && player.isDead() && AdvancedCombatSystemConfig.isEnabled()
-                && DungeonCombatRuntime.isInManagedCombatWorld(player)) return;
+                && AdvancedCombatScope.coversWorldOf(player)) return;
         if (shouldBeActive && !isActive) {
             enter(player);
         } else if (!shouldBeActive && isActive) {
@@ -492,7 +492,7 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
         Player player = event.getPlayer();
         // Restore the vanilla baseline before destination-world food or healing
         // events can run. Entering another managed world may wait for its setup.
-        if (!DungeonCombatRuntime.isEligiblePlayer(player)) {
+        if (!AdvancedCombatScope.covers(player)) {
             if (activePlayers.containsKey(player.getUniqueId())) leave(player);
             else AdvancedCombatStateRecovery.reconcile(player);
             return;

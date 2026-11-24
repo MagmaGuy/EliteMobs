@@ -21,6 +21,9 @@ public final class AdvancedCombatSystemConfig extends ConfigurationFile {
     private static boolean enabled;
 
     @Getter
+    private static boolean enableInAllWorlds;
+
+    @Getter
     private static boolean allowClassAbilitiesOutsideEliteMobsWorlds;
 
     @Getter
@@ -66,6 +69,16 @@ public final class AdvancedCombatSystemConfig extends ConfigurationFile {
                 fileConfiguration,
                 "enabled",
                 true);
+        enableInAllWorlds = ConfigurationEngine.setBoolean(
+                List.of(
+                        "Runs the whole [Alpha] Advanced Combat System in every world, not only in EliteMobs dungeons and worlds.",
+                        "WARNING: while this is true, vanilla food and natural health regeneration no longer apply in normal worlds.",
+                        "Hunger stays fixed and never drains, eating heals instead of feeding, and health comes back slowly out of combat.",
+                        "Players also get the larger health pool, the combat HUD, always-on class controls and class XP in every world.",
+                        "Leave this false to keep the combat system inside EliteMobs content. Needs enabled: true."),
+                fileConfiguration,
+                "enableInAllWorlds",
+                false);
         allowClassAbilitiesOutsideEliteMobsWorlds = ConfigurationEngine.setBoolean(
                 List.of(
                         "Allows players to enable class ability controls outside EliteMobs dungeons and protected worlds.",

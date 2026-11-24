@@ -34,7 +34,7 @@ public final class AdvancedCombatStateRecovery implements Listener {
                 && !DungeonCombatRuntime.isInManagedCombatWorld(player))
             ArmorSkillHealthBonus.applyHealthBonus(player);
         if (AdvancedCombatRuntime.isActive(player)) return;
-        if (AdvancedCombatSystemConfig.isEnabled() && DungeonCombatRuntime.isEligiblePlayer(player)) return;
+        if (AdvancedCombatSystemConfig.isEnabled() && AdvancedCombatScope.covers(player)) return;
         clearOwnedState(player);
     }
 

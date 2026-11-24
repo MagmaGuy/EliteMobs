@@ -7,7 +7,6 @@ import com.magmaguy.elitemobs.api.PlayerDamagedByEliteMobEvent;
 import com.magmaguy.elitemobs.api.PlayerDataLoadedEvent;
 import com.magmaguy.elitemobs.api.instanced.MatchStartEvent;
 import com.magmaguy.elitemobs.api.instanced.MatchLeaveEvent;
-import com.magmaguy.elitemobs.combatsystem.combattag.DungeonCombatRuntime;
 import com.magmaguy.elitemobs.combatsystem.combattag.PlayerCombatState;
 import com.magmaguy.elitemobs.config.AdvancedCombatSystemConfig;
 import com.magmaguy.elitemobs.entitytracker.EntityTracker;
@@ -354,7 +353,7 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
 
     @Override
     public boolean controlsAlwaysAvailable(Player player) {
-        return isWaitingForMatch(player) || DungeonCombatRuntime.isEligiblePlayer(player);
+        return isWaitingForMatch(player) || AdvancedCombatScope.covers(player);
     }
 
     private static boolean isWaitingForMatch(Player player) {
@@ -1045,6 +1044,8 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
             if (!player.isOnline() || !AdvancedCombatSystemConfig.isEnabled()) return;
             if (!AdvancedCombatSystemConfig.isShowJoinMessage()) return;
             if (!outsideControlsAllowed()) return;
+            // With the mode in every world there is no outside-content toggle to announce.
+            if (AdvancedCombatScope.everywhere()) return;
             if (!progression.snapshot(player.getUniqueId())
                     .map(profile -> profile.forms().values().stream().anyMatch(FormProgressSnapshot::unlocked))
                     .orElse(false)) return;

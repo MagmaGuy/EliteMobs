@@ -4,6 +4,7 @@ import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.elitemobs.config.DungeonsConfig;
 import com.magmaguy.elitemobs.config.AdvancedCombatSystemConfig;
 import com.magmaguy.elitemobs.advancedcombat.AdvancedCombatRules;
+import com.magmaguy.elitemobs.advancedcombat.AdvancedCombatScope;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -90,7 +91,8 @@ public final class DungeonCombatRuntime implements Listener, PlayerCombatState {
                 event.getFinalDamage(), absorptionModifier)) return;
 
         Player player = CombatParticipantResolver.resolveEnemyCombatPlayer(event);
-        if (player == null || !DungeonFoodRegeneration.isEligibleDungeonPlayer(player)) return;
+        // The combat clock follows the Advanced Combat mode into every world under enableInAllWorlds.
+        if (player == null || !AdvancedCombatScope.covers(player)) return;
 
         if (combatSessions.recordDamage(player.getUniqueId(), currentTick) ==
                 CombatSessionTracker.DamageResult.STARTED_COMBAT) {
