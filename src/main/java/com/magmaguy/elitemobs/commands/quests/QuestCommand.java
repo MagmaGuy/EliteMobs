@@ -9,6 +9,8 @@ import com.magmaguy.elitemobs.quests.CustomQuest;
 import com.magmaguy.elitemobs.quests.Quest;
 import com.magmaguy.elitemobs.quests.QuestTracking;
 import com.magmaguy.elitemobs.quests.playercooldowns.PlayerQuestCooldowns;
+import com.magmaguy.elitemobs.quests.menus.QuestInventoryMenu;
+import com.magmaguy.easyminecraftgoals.thirdparty.BedrockChecker;
 import com.magmaguy.magmacore.util.SpigotMessage;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
@@ -50,6 +52,12 @@ public class QuestCommand {
         //Abandoning starts the quest's full cooldown (which can run to days), so a
         //misclick on [Abandon] is expensive — every abandon now requires an explicit
         //confirmation click before anything happens.
+        //Bedrock players (Geyser) cannot click the chat prompt below, so they confirm
+        //on the quest's inventory card instead, opened with its abandon button armed.
+        if (BedrockChecker.isBedrock(player)) {
+            QuestInventoryMenu.openArmedAbandon(quest, player);
+            return;
+        }
         player.spigot().sendMessage(SpigotMessage.commandHoverMessage(
                 QuestsConfig.getQuestAbandonConfirmationText()
                         .replace("$questName", quest.getQuestName() == null ? "" : quest.getQuestName()),
@@ -57,7 +65,8 @@ public class QuestCommand {
                 "/elitemobs quest leaveconfirmed " + questID));
     }
 
-    // /em quest leaveconfirmed questFilename — only reached through the confirmation click
+    // /em quest leaveconfirmed questFilename — reached through the chat confirmation click
+    // or the second click on the quest inventory's armed abandon button
     public static void leaveQuestConfirmed(Player player, String questID) {
         Quest.stopPlayerQuest(player, questID);
     }

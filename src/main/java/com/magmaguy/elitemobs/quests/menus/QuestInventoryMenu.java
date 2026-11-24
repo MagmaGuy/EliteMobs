@@ -17,6 +17,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -111,8 +112,37 @@ public class QuestInventoryMenu {
         generateInventoryQuestEntry(quest, player, npcEntity, false);
     }
 
+    /**
+     * Opens the quest's inventory card with its abandon button already armed, so one more click abandons it. Players
+     * who cannot click chat (Bedrock through Geyser) confirm an abandon here instead of through the chat prompt.
+     */
+    public static void openArmedAbandon(Quest quest, Player player) {
+        QuestInventory questInventory = openQuestEntry(quest, player, null, false);
+        if (questInventory != null) armAbandon(questInventory);
+    }
+
+    private static void armAbandon(QuestInventory menu) {
+        menu.abandonArmed = true;
+        String questName = menu.quest.getQuestName() == null ? "" : menu.quest.getQuestName();
+        List<String> lore = new ArrayList<>();
+        for (String line : QuestsConfig.getQuestAbandonArmedLore()) lore.add(line.replace("$questName", questName));
+        menu.inventory.setItem(acceptEntry, ItemStackGenerator.generateItemStack(
+                Material.RED_STAINED_GLASS_PANE, QuestsConfig.getQuestAbandonArmedName(), lore));
+    }
+
+    private static void disarmAbandon(QuestInventory menu) {
+        if (!menu.abandonArmed) return;
+        menu.abandonArmed = false;
+        menu.inventory.setItem(acceptEntry, menu.acceptItem);
+    }
+
     public static void generateInventoryQuestEntry(Quest quest, Player player, NPCEntity npcEntity,
                                                    boolean returnToPlayerStatus) {
+        openQuestEntry(quest, player, npcEntity, returnToPlayerStatus);
+    }
+
+    private static QuestInventory openQuestEntry(Quest quest, Player player, NPCEntity npcEntity,
+                                                 boolean returnToPlayerStatus) {
         QuestMenu.QuestText questText = new QuestMenu.QuestText(quest, npcEntity, player);
         String title = "";
         if (questText.getHeader().toPlainText() != null)
@@ -133,7 +163,8 @@ public class QuestInventoryMenu {
         questInventory.setItem(titleEntry, generateItemStackEntry(questText.getHeader(), new TextComponent(), titleMaterial).get(0));
         if (quest instanceof CustomQuest && quest.isAccepted())
             questInventory.setItem(trackEntry, generateItemStackEntry(questText.getTrack(), new TextComponent(), trackingMaterial).get(0));
-        questInventory.setItem(acceptEntry, generateItemStackEntry(questText.getAccept(), new TextComponent(), acceptMaterial).get(0));
+        ItemStack acceptItem = generateItemStackEntry(questText.getAccept(), new TextComponent(), acceptMaterial).get(0);
+        questInventory.setItem(acceptEntry, acceptItem);
         List<CardSection> sections = new ArrayList<>();
         if (quest instanceof CustomQuest)
             sections.add(new CardSection(loreEntries, generateItemStackEntry(new TextComponent(" "), questText.getBody(), loreMaterial)));
@@ -143,10 +174,11 @@ public class QuestInventoryMenu {
             questInventory.setItem(questBackEntry, PlayerStatusMenuConfig.getBackItem());
 
         QuestInventory questMenu = new QuestInventory(
-                player, quest, questInventory, npcEntity, returnToPlayerStatus, sections);
+                player, quest, questInventory, npcEntity, returnToPlayerStatus, sections, acceptItem);
         renderDetail(questMenu);
-        if (player.openInventory(questInventory) != null)
-            questInventories.put(questInventory, questMenu);
+        if (player.openInventory(questInventory) == null) return null;
+        questInventories.put(questInventory, questMenu);
+        return questMenu;
     }
 
     private static void renderDetail(QuestInventory menu) {
@@ -247,7 +279,10 @@ public class QuestInventoryMenu {
 
     private static class QuestInventory {
         final List<CardSection> sections;
+        final ItemStack acceptItem;
         int page;
+        // The first click on the abandon button only arms it; the second click on the same slot abandons.
+        boolean abandonArmed;
         Quest quest;
         Inventory inventory;
         NPCEntity npcEntity;
@@ -255,8 +290,9 @@ public class QuestInventoryMenu {
         boolean returnToPlayerStatus;
 
         private QuestInventory(Player player, Quest quest, Inventory inventory, NPCEntity npcEntity,
-                               boolean returnToPlayerStatus, List<CardSection> sections) {
+                               boolean returnToPlayerStatus, List<CardSection> sections, ItemStack acceptItem) {
             this.sections = sections;
+            this.acceptItem = acceptItem;
             this.quest = quest;
             this.inventory = inventory;
             this.npcEntity = npcEntity;
@@ -298,8 +334,13 @@ public class QuestInventoryMenu {
                         questDirectory.npcEntity, questDirectory.returnToPlayerStatus);
             } else if (questInventories.containsKey(event.getInventory())) {
                 event.setCancelled(true);
-                if (event.getClickedInventory() != event.getView().getTopInventory()) return;
                 QuestInventory questInventory = questInventories.get(event.getInventory());
+                // A Java double click reports the same slot a second time; it must not confirm an abandon.
+                if (event.getClick() == ClickType.DOUBLE_CLICK) return;
+                boolean onAcceptEntry = event.getClickedInventory() == event.getView().getTopInventory()
+                        && event.getSlot() == acceptEntry;
+                if (!onAcceptEntry) disarmAbandon(questInventory);
+                if (event.getClickedInventory() != event.getView().getTopInventory()) return;
                 if (event.getSlot() == detailPreviousEntry && questInventory.page > 0) {
                     questInventory.page--;
                     renderDetail(questInventory);
@@ -321,12 +362,19 @@ public class QuestInventoryMenu {
                         player.closeInventory();
                         break;
                     case acceptEntry:
-                        Quest quest = questInventories.get(event.getInventory()).quest;
+                        Quest quest = questInventory.quest;
                         if (!quest.isAccepted())
                             QuestCommand.joinQuest(quest.getQuestID().toString(), player);
-                        else if (!quest.getQuestObjectives().isOver())
-                            QuestCommand.leaveQuest(player, quest.getQuestID().toString());
-                        else
+                        else if (!quest.getQuestObjectives().isOver()) {
+                            // Abandoning starts the quest's full cooldown, so the first click only arms the
+                            // button and keeps the menu open. Confirming here instead of in chat works for
+                            // Bedrock players, who cannot click chat messages.
+                            if (!questInventory.abandonArmed) {
+                                armAbandon(questInventory);
+                                return;
+                            }
+                            QuestCommand.leaveQuestConfirmed(player, quest.getQuestID().toString());
+                        } else
                             QuestCommand.completeQuest(quest.getQuestID().toString(), player);
                         player.closeInventory();
                         break;

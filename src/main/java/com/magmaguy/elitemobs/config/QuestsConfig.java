@@ -114,6 +114,10 @@ public class QuestsConfig extends ConfigurationFile {
     @Getter
     private static String questAbandonConfirmationHover;
     @Getter
+    private static String questAbandonArmedName;
+    @Getter
+    private static List<String> questAbandonArmedLore;
+    @Getter
     private static String noQuestDestinationFound;
     @Getter
     private static String questDestinationInOtherWorld;
@@ -477,6 +481,14 @@ public class QuestsConfig extends ConfigurationFile {
         questAbandonConfirmationHover = ConfigurationEngine.setString(
                 List.of("Sets the hover message of the quest abandon confirmation."),
                 file, fileConfiguration, "questAbandonConfirmationHover", "&cThis cannot be undone!", true);
+        questAbandonArmedName = ConfigurationEngine.setString(
+                List.of("Sets the name of the quest menu's abandon button after its first click.",
+                        "Abandoning from the inventory quest menu takes two clicks on the same slot: the first arms the button, the second abandons."),
+                file, fileConfiguration, "questAbandonArmedName", "&4&lClick again to abandon", true);
+        questAbandonArmedLore = ConfigurationEngine.setList(
+                List.of("Sets the description of the quest menu's abandon button after its first click. $questName is the quest's name."),
+                file, fileConfiguration, "questAbandonArmedLore",
+                List.of("&cAbandoning &f$questName", "&cstarts its full cooldown!", "&7Click anything else or close", "&7the menu to cancel."), true);
 
         noQuestDestinationFound = ConfigurationEngine.setString(
                 List.of("Sets the message that appears when the destination of the quest could not be found."),
