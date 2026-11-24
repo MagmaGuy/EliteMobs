@@ -67,6 +67,10 @@ class InstancedBossAnnouncementTest {
         set(MobCombatSettingsConfig.class, "enableDeathMessages", true);
         set(MobCombatSettingsConfig.class, "bossKillParticipationMessage", "Your damage: $playerDamage");
         set(EventsConfig.class, "announcementBroadcastWorldOnly", false);
+        // These tests read the announcement lines alone. The click-to-track line of showCustomBossLocation needs
+        // DefaultConfig's text and goes to the boss's world, so it is pinned off whatever an earlier test class
+        // loaded into the static (CombatBehaviorFixture loads the real MobCombatSettings.yml defaults).
+        set(MobCombatSettingsConfig.class, "showCustomBossLocation", false);
         drainAll();
     }
 

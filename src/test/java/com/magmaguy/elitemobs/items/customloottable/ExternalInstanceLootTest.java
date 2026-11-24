@@ -64,6 +64,9 @@ class ExternalInstanceLootTest {
         location = player.getLocation().clone();
         playerData = mockStatic(PlayerData.class);
         config("directDropCustomLootMessage", "Received $itemName");
+        // Delivery is under test, not the rare-drop particles, which read every vanilla enchantment's settings.
+        // Pinned off whatever an earlier test class loaded (FreshCustomEnchantmentTest loads the real defaults).
+        config("enableRareItemParticleEffects", false);
         for (String field : List.of("greedListTitle", "greedListLore1", "greedListLore2", "greedListLore3",
                 "needListTitle", "needListLore1", "needListLore2", "needListLore3"))
             config(com.magmaguy.elitemobs.config.menus.premade.LootMenuConfig.class, field, field);
@@ -208,6 +211,9 @@ class ExternalInstanceLootTest {
         config(PartyConfig.class, "sharedProgressRange", 100D);
         config(PartyConfig.class, "inviteTimeoutSeconds", 60);
         config(PartyConfig.class, "lootVoteMaximumLifetimeSeconds", 120);
+        // Every roster change rebuilds the PlaceholderAPI party snapshot, which renders these two line templates.
+        config(PartyConfig.class, "sidebarLeaderLine", "$player$health$lives");
+        config(PartyConfig.class, "sidebarMemberLine", "$player$health$lives");
         player.addAttachment(MetadataHandler.PLUGIN, "elitemobs.party", true);
         other.addAttachment(MetadataHandler.PLUGIN, "elitemobs.party", true);
         assertEquals(PartyOperationResult.SUCCESS, PartyManager.create(player, false));
