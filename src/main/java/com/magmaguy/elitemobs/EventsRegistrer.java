@@ -143,6 +143,8 @@ public class EventsRegistrer {
         }
         register(new com.magmaguy.elitemobs.wormhole.WormholePlayerListener());
         register(new com.magmaguy.elitemobs.dungeons.RetiredWorldRedirect());
+        if (DungeonsConfig.isKeepInventoryInEliteMobsWorlds())
+            register(new com.magmaguy.elitemobs.dungeons.EliteMobsWorldKeepInventory());
 
         //Mob damage
         register(new EliteMobDamagedByEliteMobHandler());

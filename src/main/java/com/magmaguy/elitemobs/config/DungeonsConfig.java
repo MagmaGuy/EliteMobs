@@ -32,6 +32,8 @@ public class DungeonsConfig extends ConfigurationFile {
     @Getter
     private static double witherDamageMultiplier;
     @Getter
+    private static boolean keepInventoryInEliteMobsWorlds;
+    @Getter
     private static boolean enableDungeonFoodRegeneration;
     @Getter
     private static int dungeonFoodRegenerationCombatTimeoutSeconds;
@@ -392,6 +394,11 @@ public class DungeonsConfig extends ConfigurationFile {
                 List.of("Sets the damage multiplier for fire damage in dungeons",
                         "This is important for balance as by default the damage is a bit too high for the dungeons as we design them"),
                 fileConfiguration, "poisonDamageMultiplier", 0.5);
+        keepInventoryInEliteMobsWorlds = ConfigurationEngine.setBoolean(
+                List.of("Sets if players keep their inventory and experience when they die in an EliteMobs world.",
+                        "This covers every world installed from EliteMobs content, dungeon instances included,",
+                        "and works like the vanilla keepInventory gamerule there. Other worlds are not affected."),
+                fileConfiguration, "keepInventoryInEliteMobsWorlds", false);
         enableDungeonFoodRegeneration = ConfigurationEngine.setBoolean(
                 List.of("Whether players regenerate food while out of combat in EliteMobs dungeons."),
                 fileConfiguration, "enableDungeonFoodRegeneration", true);
