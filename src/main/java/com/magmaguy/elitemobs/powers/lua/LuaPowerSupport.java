@@ -213,12 +213,29 @@ final class LuaPowerSupport {
 
     void spawnParticle(Location location, String particleKey, int count) {
         if (location == null || location.getWorld() == null) return;
+        Particle particle = parseParticle(particleKey);
+        if (particle == null) return;
         try {
-            Particle particle = Particle.valueOf(particleKey.toUpperCase(Locale.ROOT));
-            location.getWorld().spawnParticle(particle, location, count);
+            if (particle.getDataType() == Color.class)
+                location.getWorld().spawnParticle(particle, location, count, Color.WHITE);
+            else location.getWorld().spawnParticle(particle, location, count);
+        } catch (Exception exception) {
+            warnUnspawnable(particleKey, exception);
+        }
+    }
+
+    private Particle parseParticle(String particleKey) {
+        try {
+            return Particle.valueOf(particleKey.toUpperCase(Locale.ROOT));
         } catch (Exception exception) {
             Logger.warn("Unknown particle " + particleKey + " in Lua power " + definition.getFileName() + ".");
+            return null;
         }
+    }
+
+    private void warnUnspawnable(String particleKey, Exception exception) {
+        Logger.warn("Particle " + particleKey + " could not be spawned in Lua power " + definition.getFileName()
+                + ": " + exception.getMessage());
     }
 
     void spawnParticle(Location location, LuaValue particleValue, int fallbackCount) {
@@ -234,8 +251,9 @@ final class LuaPowerSupport {
         if (particleKey.isEmpty()) {
             return;
         }
+        Particle particle = parseParticle(particleKey);
+        if (particle == null) return;
         try {
-            Particle particle = Particle.valueOf(particleKey.toUpperCase(Locale.ROOT));
             int amount = table.get("amount").optint(fallbackCount);
             double x = table.get("x").optdouble(0);
             double y = table.get("y").optdouble(0);
@@ -261,11 +279,18 @@ final class LuaPowerSupport {
                                         table.get("toGreen").optint(table.get("to_green").optint(255)),
                                         table.get("toBlue").optint(table.get("to_blue").optint(255))),
                                 1));
+            } else if (particle.getDataType() == Color.class) {
+                // FLASH and the other tinted particles take a colour since 1.21.9; without one Bukkit refuses them.
+                location.getWorld().spawnParticle(particle, location, amount, x, y, z, speed,
+                        Color.fromRGB(
+                                table.get("red").optint(255),
+                                table.get("green").optint(255),
+                                table.get("blue").optint(255)));
             } else {
                 location.getWorld().spawnParticle(particle, location, amount, x, y, z, speed);
             }
         } catch (Exception exception) {
-            Logger.warn("Unknown particle " + particleKey + " in Lua power " + definition.getFileName() + ".");
+            warnUnspawnable(particleKey, exception);
         }
     }
 
