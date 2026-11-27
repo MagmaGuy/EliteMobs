@@ -73,6 +73,8 @@ public class MobCombatSettingsConfig extends ConfigurationFile {
     @Getter
     private static boolean regenerateCustomBossHealthOnCombatEnd;
     @Getter
+    private static int combatEndOutOfRangeSeconds;
+    @Getter
     private static String defaultOtherWorldBossLocationMessage;
     @Getter
     private static String weakTextColor;
@@ -285,6 +287,14 @@ public class MobCombatSettingsConfig extends ConfigurationFile {
         regenerateCustomBossHealthOnCombatEnd = ConfigurationEngine.setBoolean(
                 List.of("Sets if bosses regenerate health when they go out of combat. Strongly recommended."),
                 fileConfiguration, "regenerateCustomBossHealthOnCombatEnd", true);
+        // 10 s lets a player close the gap an enderman teleport, a knockback or kiting opens (a sprinting player
+        // covers a 30-block follow range in about 6 s) while an abandoned boss still resets soon after.
+        combatEndOutOfRangeSeconds = ConfigurationEngine.setInt(
+                List.of("Sets how many seconds in a row no player may be within an elite's follow range before the elite leaves combat.",
+                        "Leaving combat is what heals bosses when regenerateCustomBossHealthOnCombatEnd is true, so a short gap",
+                        "(an enderman teleport, a knockback, a player kiting) no longer resets a fight that is still going.",
+                        "Set to 1 or less to end combat at the first once-a-second check that finds nobody in range."),
+                fileConfiguration, "combatEndOutOfRangeSeconds", 10);
         defaultOtherWorldBossLocationMessage = ConfigurationEngine.setString(
                 List.of("Sets the message sent to players that are trying to track bosses currently in a different world."),
                 file, fileConfiguration, "defaultOtherWorldBossLocationMessage", "$name: In different world!", true);

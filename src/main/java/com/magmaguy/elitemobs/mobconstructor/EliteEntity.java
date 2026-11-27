@@ -1455,6 +1455,10 @@ public class EliteEntity {
         stopCombatWatchdog();
         LivingEntity encounterBody = livingEntity;
         combatWatchdog = new BukkitRunnable() {
+            // Checks in a row (one per second) that found no player in follow range. A fight ends only after
+            // combatEndOutOfRangeSeconds of them, so a teleport, knockback or kite does not end it (EliteMobs#247).
+            int checksWithoutNearbyPlayer = 0;
+
             @Override
             public void run() {
                 if (!ownsWatchdog() || !inCombat || livingEntity != encounterBody) {
@@ -1466,7 +1470,9 @@ public class EliteEntity {
                 else if (!isInCombatGracePeriod()) {
                     double followRange = encounterBody.getType() == EntityType.ENDER_DRAGON ? 200
                             : AttributeManager.getAttributeBaseValue(encounterBody, "generic_follow_range");
-                    if (!EntitySearch.hasNearbyCombatPlayer(getLocation(), followRange))
+                    if (EntitySearch.hasNearbyCombatPlayer(getLocation(), followRange))
+                        checksWithoutNearbyPlayer = 0;
+                    else if (++checksWithoutNearbyPlayer >= Math.max(1, MobCombatSettingsConfig.getCombatEndOutOfRangeSeconds()))
                         reason = EliteMobExitCombatEvent.EliteMobExitCombatReason.NO_NEARBY_PLAYERS;
                 }
                 if (reason == null) return;
