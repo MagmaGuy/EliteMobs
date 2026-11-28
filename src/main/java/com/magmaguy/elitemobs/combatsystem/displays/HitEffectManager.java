@@ -198,9 +198,10 @@ final class HitEffectManager {
         public boolean update() {
             if (ticks > 10 || !sameValidWorld(eliteEntity, player)) return false;
             for (int index = 0; index < displays.length; index++) {
-                Location newLocation = locations[index].add(eliteEntity.getLocation()
-                        .subtract(locations[index]).toVector().normalize().multiply(.4));
-                displays[index].teleport(newLocation);
+                Vector step = eliteEntity.getLocation().subtract(locations[index]).toVector();
+                // A display already on the elite has no direction left; it stays put instead of going NaN.
+                if (!isFinite(step) || step.lengthSquared() < 1.0E-6) continue;
+                displays[index].teleport(locations[index].add(step.normalize().multiply(.4)));
             }
             ticks++;
             return true;
@@ -214,8 +215,10 @@ final class HitEffectManager {
         private static FakeText createDisplay(Player player, EliteEntity eliteEntity, int offset,
                                               Location[] locations, int index) {
             Vector direction = player.getLocation().clone().add(new Vector(0, 2, 0))
-                    .subtract(eliteEntity.getLocation()).toVector().normalize().multiply(3.0)
-                    .rotateAroundY(Math.PI / 8 * offset);
+                    .subtract(eliteEntity.getLocation()).toVector();
+            // A player 2 blocks straight below the elite leaves no direction; skip the effect rather than go NaN.
+            if (!isFinite(direction) || direction.lengthSquared() < 1.0E-6) return null;
+            direction.normalize().multiply(3.0).rotateAroundY(Math.PI / 8 * offset);
             Location location = eliteEntity.getLocation().add(direction);
             location.setDirection(direction.clone().multiply(-1));
             if (location.getWorld() == null) return null;
