@@ -535,7 +535,7 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
                 lineage, abilityName, practicing ? 0D : abilityCost)
                 : ClassAbilityActivationFeedback.message(
                 lineage, slot, abilitySpec, active.activeEffectiveLevel(), practicing ? 0D : abilityCost));
-        skillTutorial.successfulCast(player, progression, slot);
+        skillTutorial.successfulCast(player, progression, slot, fLayerSupported(player));
         return result;
     }
 
@@ -709,7 +709,7 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
             ActionBarCompositor.show(player, ActionBarCompositor.Source.CONTEXT_HINT,
                     ChatColorConverter.convert(controls(player)));
         } else endLobbyPractice(player);
-        if (fLayerSupported(player)) skillTutorial.prompt(player, progression, waiting);
+        skillTutorial.prompt(player, progression, waiting, fLayerSupported(player));
     }
 
     private void endLobbyPractice(Player player) {

@@ -1,6 +1,9 @@
 package com.magmaguy.elitemobs.advancedcombat.menu;
 
 
+import com.magmaguy.elitemobs.advancedcombat.classes.AbilitySlot;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassSkillTutorial;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.StringJoiner;
@@ -124,7 +127,8 @@ final class ClassMenuPresenter {
                 ClassMenuStyle.themed(form, form.displayName()), body, 2, BUTTON_WIDTH, actions);
     }
 
-    static ClassMenuPresentation controls(ClassMenuView view) {
+    /** {@code javaKeys} is whether the viewer's client has the F-key layer; Bedrock clients do not. */
+    static ClassMenuPresentation controls(ClassMenuView view, boolean javaKeys) {
         ClassMenuView.FormView active = view.forms().values().stream()
                 .filter(ClassMenuView.FormView::active)
                 .findFirst()
@@ -133,11 +137,14 @@ final class ClassMenuPresenter {
         String signature = active == null ? "Signature" : active.signature().displayName();
         String utility = active == null ? "Utility" : active.utility().displayName();
         List<String> body = List.of(
-                ClassMenuStyle.section(ClassMenuStyle.BLUE, "F, F")
+                ClassMenuStyle.section(ClassMenuStyle.BLUE,
+                        javaKeys ? "F, F" : ClassSkillTutorial.bedrockChord(AbilitySlot.MOBILITY))
                         + " &8• &f" + mobility,
-                ClassMenuStyle.section(ClassMenuStyle.ORANGE, "F + LMB")
+                ClassMenuStyle.section(ClassMenuStyle.ORANGE,
+                        javaKeys ? "F + LMB" : ClassSkillTutorial.bedrockChord(AbilitySlot.SIGNATURE))
                         + " &8• &f" + signature,
-                ClassMenuStyle.section(ClassMenuStyle.GREEN, "F + RMB")
+                ClassMenuStyle.section(ClassMenuStyle.GREEN,
+                        javaKeys ? "F + RMB" : ClassSkillTutorial.bedrockChord(AbilitySlot.UTILITY))
                         + " &8• &f" + utility);
 
         List<ClassMenuPresentation.ActionView> actions = List.of(

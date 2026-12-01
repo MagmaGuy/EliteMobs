@@ -5,6 +5,7 @@ import com.magmaguy.elitemobs.advancedcombat.classes.ClassCatalog;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassFormDefinition;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassLineage;
 import com.magmaguy.elitemobs.advancedcombat.content.BuiltInClassContent;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassSkillTutorial;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -41,12 +42,13 @@ class ClassMenuPresenterTest {
     @Test
     void controlsUseCurrentChordsAndNameTheActiveAbilities() {
         ClassMenuPresentation controls = ClassMenuPresenter.controls(
-                withActiveForm(catalogView(true), "berserker"));
+                withActiveForm(catalogView(true), "berserker"), true);
         String copy = visibleText(String.join("\n", playerFacingCopy(controls)));
 
         assertTrue(copy.contains("F, F • Crater Leap"));
         assertTrue(copy.contains("F + LMB • Rampage"));
         assertTrue(copy.contains("F + RMB • War Cry"));
+        assertFalse(copy.contains("Sneak"), copy);
         assertFalse(copy.contains("Double F"));
         assertFalse(copy.contains("F then right-click"));
         assertFalse(copy.contains("Shift+F"));
@@ -54,6 +56,35 @@ class ClassMenuPresenterTest {
         assertFalse(copy.contains("next run"));
         assertFalse(copy.contains("Hotbar Layer"));
         assertFalse(copy.contains("F then 1"));
+    }
+
+    @Test
+    void bedrockControlsUseTheSneakWindowInputsAndNameTheActiveAbilities() {
+        ClassMenuPresentation controls = ClassMenuPresenter.controls(
+                withActiveForm(catalogView(true), "berserker"), false);
+        String copy = visibleText(String.join("\n", playerFacingCopy(controls)));
+
+        assertTrue(copy.contains("Sneak, then Jump • Crater Leap"), copy);
+        assertTrue(copy.contains("Sneak, then Attack • Rampage"), copy);
+        assertTrue(copy.contains("Sneak, then Use • War Cry"), copy);
+        assertFalse(copy.contains("F, F"), copy);
+        assertFalse(copy.contains("LMB"), copy);
+        assertFalse(copy.contains("RMB"), copy);
+    }
+
+    @Test
+    void classSelectLineTellsJavaPlayersTheFChords() {
+        assertEquals("How to play: F,F: Mobility | F+LMB: Signature | F+RMB: Utility.",
+                visibleText(ClassMenuCoordinator.howToPlay(true)));
+    }
+
+    @Test
+    void classSelectLineTellsBedrockPlayersTheSneakWindowControls() {
+        String line = visibleText(ClassMenuCoordinator.howToPlay(false));
+
+        assertEquals("How to play: Sneak, then Jump: Mobility | Attack: Signature | Use: Utility.", line);
+        // The same sentence as the HUD reminder, the lobby hint and the toggle feedback.
+        assertEquals("How to play: " + visibleText(ClassSkillTutorial.BEDROCK_CONTROLS) + ".", line);
     }
 
     @Test
@@ -97,7 +128,8 @@ class ClassMenuPresenterTest {
     private static List<ClassMenuPresentation> pages(ClassMenuView view) {
         List<ClassMenuPresentation> pages = new ArrayList<>();
         pages.add(ClassMenuPresenter.overview(view));
-        pages.add(ClassMenuPresenter.controls(view));
+        pages.add(ClassMenuPresenter.controls(view, true));
+        pages.add(ClassMenuPresenter.controls(view, false));
         for (ClassMenuView.FormView form : view.forms().values()) {
             pages.add(ClassMenuPresenter.form(view, form, true));
         }

@@ -120,7 +120,7 @@ final class ClassMenuInventoryAdapter implements ClassMenuRenderer, Listener {
 
     @Override
     public void showControls(Player player, ClassMenuView view) {
-        ClassMenuPresentation page = ClassMenuPresenter.controls(view);
+        ClassMenuPresentation page = ClassMenuPresenter.controls(view, ClassMenuCoordinator.javaKeys(player));
         Inventory inventory = inventory(player, "&6Class Ability Controls");
         InventorySession session = new InventorySession(player.getUniqueId());
         inventory.setItem(4, item(Material.WRITABLE_BOOK,

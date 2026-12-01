@@ -2,6 +2,7 @@ package com.magmaguy.elitemobs.advancedcombat.menu;
 
 import com.magmaguy.elitemobs.advancedcombat.AdvancedCombatModule;
 import com.magmaguy.elitemobs.advancedcombat.presentation.ClassPresentationTheme;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassSkillTutorial;
 import com.magmaguy.elitemobs.advancedcombat.progression.ProfileSnapshot;
 import com.magmaguy.elitemobs.advancedcombat.progression.SelectionResult;
 import com.magmaguy.elitemobs.playerdata.database.PlayerData;
@@ -123,8 +124,7 @@ final class ClassMenuCoordinator {
                 send(player, ClassPresentationTheme.gradient(ClassPresentationTheme.GREEN,
                         "Class active:") + " &f"
                         + AdvancedCombatModule.get().catalog().require(formId).displayName());
-                send(player, ClassPresentationTheme.gradient(ClassPresentationTheme.GOLD,
-                        "How to play:") + " &fF,F&7: Mobility | &fF+LMB&7: Signature | &fF+RMB&7: Utility.");
+                send(player, howToPlay(javaKeys(player)));
                 send(player, ClassPresentationTheme.gradient(ClassPresentationTheme.RED,
                         "Weapons:") + " " + com.magmaguy.elitemobs.advancedcombat.ClassWeaponAffinity.description(
                         AdvancedCombatModule.get().catalog().require(formId)));
@@ -138,6 +138,18 @@ final class ClassMenuCoordinator {
                     : "&cThat class form is still locked.");
         }
         openForm(player, formId, showAllClasses);
+    }
+
+    /** Whether this player's client has the F-key layer; Bedrock clients sneak to open the window instead. */
+    static boolean javaKeys(Player player) {
+        return !AdvancedCombatModule.isInitialized() || AdvancedCombatModule.get().fLayerSupported(player);
+    }
+
+    /** The control line sent when a class becomes active, in the controls the player's client has. */
+    static String howToPlay(boolean javaKeys) {
+        return ClassPresentationTheme.gradient(ClassPresentationTheme.GOLD, "How to play:") + " " + (javaKeys
+                ? "&fF,F&7: Mobility | &fF+LMB&7: Signature | &fF+RMB&7: Utility."
+                : ClassSkillTutorial.BEDROCK_CONTROLS + ".");
     }
 
     private ClassMenuRenderer renderer(Player player) {

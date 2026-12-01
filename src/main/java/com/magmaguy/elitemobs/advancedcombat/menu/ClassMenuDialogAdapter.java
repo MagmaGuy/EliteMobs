@@ -24,7 +24,7 @@ final class ClassMenuDialogAdapter implements ClassMenuRenderer {
 
     @Override
     public void showControls(Player player, ClassMenuView view) {
-        show(player, ClassMenuPresenter.controls(view));
+        show(player, ClassMenuPresenter.controls(view, ClassMenuCoordinator.javaKeys(player)));
     }
 
     private void show(Player player, ClassMenuPresentation page) {
