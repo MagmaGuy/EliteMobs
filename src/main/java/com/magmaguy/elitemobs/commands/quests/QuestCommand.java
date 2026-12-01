@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.commands.quests;
 
+import com.magmaguy.elitemobs.api.QuestLeaveEvent;
 import com.magmaguy.elitemobs.config.CommandMessagesConfig;
 import com.magmaguy.elitemobs.config.QuestsConfig;
 import com.magmaguy.elitemobs.config.customquests.CustomQuestsConfig;
@@ -11,12 +12,14 @@ import com.magmaguy.elitemobs.quests.QuestTracking;
 import com.magmaguy.elitemobs.quests.playercooldowns.PlayerQuestCooldowns;
 import com.magmaguy.elitemobs.quests.menus.QuestInventoryMenu;
 import com.magmaguy.easyminecraftgoals.thirdparty.BedrockChecker;
+import com.magmaguy.elitemobs.utils.EventCaller;
 import com.magmaguy.magmacore.util.SpigotMessage;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 public class QuestCommand {
@@ -94,6 +97,28 @@ public class QuestCommand {
         }
         PlayerQuestCooldowns.resetPlayerQuestCooldown(player, customQuestsConfigFields);
         commandSender.sendMessage(CommandMessagesConfig.getQuestCompletedSuccessMessage().replace("$quest", questName).replace("$player", playerString));
+    }
+
+    // /em quest fail <player> <quest filename> — for the console and scripts (world.run_console_command)
+    public static void failQuest(CommandSender commandSender, String playerString, String questName) {
+        Player player = Bukkit.getPlayer(playerString);
+        if (player == null) {
+            commandSender.sendMessage(CommandMessagesConfig.getQuestPlayerNotValidMessage());
+            return;
+        }
+        if (CustomQuestsConfig.getCustomQuests().get(questName) == null) {
+            commandSender.sendMessage(CommandMessagesConfig.getQuestNameNotValidMessage().replace("$quest", questName));
+            return;
+        }
+        List<Quest> quests = PlayerData.getQuests(player.getUniqueId());
+        if (quests == null) return;
+        // A player who does not have the quest active is left alone, without a message: a script may run this
+        // for anyone it meets.
+        for (Quest quest : new ArrayList<>(quests))
+            if (quest instanceof CustomQuest customQuest && customQuest.getConfigurationFilename().equals(questName)) {
+                new EventCaller(new QuestLeaveEvent(player, quest, true));
+                return;
+            }
     }
 
     public static void completeQuest(Player player) {

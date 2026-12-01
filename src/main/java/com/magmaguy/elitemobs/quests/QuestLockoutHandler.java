@@ -61,14 +61,19 @@ public class QuestLockoutHandler implements Listener {
     @EventHandler(priority = EventPriority.MONITOR)
     public void onQuestReward(QuestRewardEvent event) {
         if (!(event.getQuest() instanceof CustomQuest customQuest)) return;
+        startLockout(event.getPlayer(), customQuest);
+    }
 
+    /**
+     * Starts the quest's configured lockout for a player: when the quest is completed, and when it is failed.
+     */
+    public static void startLockout(Player player, CustomQuest customQuest) {
         CustomQuestsConfigFields config = customQuest.getCustomQuestsConfigFields();
         if (config == null) return;
 
         int lockoutMinutes = config.getQuestLockoutMinutes();
         if (lockoutMinutes <= 0) return; // No lockout configured
 
-        Player player = event.getPlayer();
         String questFilename = customQuest.getConfigurationFilename();
 
         // Get or create quest lockout tracker for this player

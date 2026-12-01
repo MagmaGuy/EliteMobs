@@ -150,6 +150,9 @@ permissions:
   elitemobs.quest.reset:
     description: Allows admins to reset a quest for a specific player
     default: op
+  elitemobs.quest.fail:
+    description: Allows admins to fail an active quest for a specific player
+    default: op
   elitemobs.quest.track:
     description: Allows players to track the objectives of a quest
     default: true

@@ -54,6 +54,12 @@ public class QuestsConfig extends ConfigurationFile {
     @Getter
     private static String questLeaveSubtitle;
     @Getter
+    private static String questFailMessage;
+    @Getter
+    private static String questFailTitle;
+    @Getter
+    private static String questFailSubtitle;
+    @Getter
     private static boolean doQuestChatProgression;
     @Getter
     private static String ongoingColorCode;
@@ -381,6 +387,15 @@ public class QuestsConfig extends ConfigurationFile {
         questLeaveSubtitle = ConfigurationEngine.setString(
                 List.of("Sets the subtitle sent when a player leaves a quest."),
                 file, fileConfiguration, "questLeaveSubtitle", "$questName", false);
+        questFailMessage = ConfigurationEngine.setString(
+                List.of("Sets the message sent when a quest is failed (/em quest fail)."),
+                file, fileConfiguration, "questFailMessage", "&cYou have failed the quest $questName &c!", true);
+        questFailTitle = ConfigurationEngine.setString(
+                List.of("Sets the title sent when a player fails a quest. Uses the useQuestLeaveTitles setting."),
+                file, fileConfiguration, "questFailTitle", "&cQuest Failed!", true);
+        questFailSubtitle = ConfigurationEngine.setString(
+                List.of("Sets the subtitle sent when a player fails a quest."),
+                file, fileConfiguration, "questFailSubtitle", "$questName", false);
         doQuestChatProgression = ConfigurationEngine.setBoolean(
                 List.of("Sets if messages are sent on chat reporting quest objective progression."),
                 fileConfiguration, "doQuestChatProgression", true);

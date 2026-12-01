@@ -79,6 +79,7 @@ public class CommandHandler {
         emCommand.registerCommand(new QuestCompleteCommand());
         emCommand.registerCommand(new QuestCompleteQuestCommand());
         emCommand.registerCommand(new QuestResetCommand());
+        emCommand.registerCommand(new QuestFailCommand());
         emCommand.registerCommand(new QuestResetAllCommand());
         emCommand.registerCommand(new TransitiveBlocksCancelCommand());
         emCommand.registerCommand(new TransitiveBlocksRegisterCommand());
