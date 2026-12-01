@@ -39,6 +39,10 @@ public class TimedEvent extends CustomEvent implements Listener {
     private double nextLocalEventTrigger = 0;
     private CustomSpawn customSpawn;
     private boolean silentRetry = false;
+    //True for an instance the event picker made, false for one /em event started
+    private boolean timerPicked = false;
+    //True once the bosses spawned. Until then the instance only waits for a place and time to spawn
+    private boolean started = false;
 
     public TimedEvent(CustomEventsConfigFields customEventsConfigFields) {
         super(customEventsConfigFields);
@@ -96,14 +100,37 @@ public class TimedEvent extends CustomEvent implements Listener {
         String pickedEvent = WeightedProbability.pickWeighedProbability(weighedProbabilities);
         for (TimedEvent timedEvent : blueprintEvents)
             if (timedEvent.filename.equals(pickedEvent)) {
+                abandonWaitingPicks();
                 timedEvent.nextLocalEventTrigger = System.currentTimeMillis() + timedEvent.localCooldown * 60 * 1000;
-                timedEvent.instantiateEvent();
+                timedEvent.instantiateEvent(true);
                 return;
             }
     }
 
+    /**
+     * One picked event waits at a time. Picks made while no player was where an event can spawn used to pile up,
+     * one per event file, and start back to back once a player entered a valid world. A pick that has not
+     * started by the next pick is dropped for it. Events started with /em event are left alone.
+     */
+    private static void abandonWaitingPicks() {
+        for (TimedEvent waiting : new ArrayList<>(timedEvents)) {
+            if (waiting == null || !waiting.timerPicked || waiting.started) continue;
+            if (waiting.customSpawn != null) waiting.customSpawn.setKeepTrying(false);
+            timedEvents.remove(waiting);
+            //It never ran, so its file owes no local cooldown
+            for (TimedEvent blueprint : blueprintEvents)
+                if (blueprint.filename.equals(waiting.filename)) blueprint.nextLocalEventTrigger = 0;
+            Logger.info("Event " + waiting.filename + " found no place to start and gave way to the next pick.");
+        }
+    }
+
     public EventStartResult instantiateEvent() {
+        return instantiateEvent(false);
+    }
+
+    private EventStartResult instantiateEvent(boolean pickedByTimer) {
         TimedEvent timedEvent = new TimedEvent(customEventsConfigFields);
+        timedEvent.timerPicked = pickedByTimer;
         CustomEventStartEvent customEventStartEvent = new CustomEventStartEvent(timedEvent);
         new EventCaller(customEventStartEvent);
         if (customEventStartEvent.isCancelled()) {
@@ -210,6 +237,7 @@ public class TimedEvent extends CustomEvent implements Listener {
 
         primaryEliteMobs.forEach(CustomBossEntity::announceSpawn);
 
+        started = true;
         start();
         //Commit cooldowns only after the event has successfully started.
         setNextEventTrigger();
