@@ -7,6 +7,7 @@ import com.magmaguy.elitemobs.dungeons.EMPackage;
 import com.magmaguy.elitemobs.dungeons.MetaPackage;
 import com.magmaguy.elitemobs.advancedcombat.menu.ClassSelectionMenu;
 import com.magmaguy.magmacore.command.CommandManager;
+import com.magmaguy.magmacore.command.ScriptPlayerDataCommands;
 import com.magmaguy.magmacore.nightbreak.NightbreakDownloadContentCommand;
 import com.magmaguy.magmacore.nightbreak.NightbreakDownloadEverythingCommand;
 import com.magmaguy.magmacore.nightbreak.NightbreakApplyPluginUpdateCommand;
@@ -67,6 +68,7 @@ public class CommandHandler {
         emCommand.registerCommand(new RespawnAllCommand());
         emCommand.registerCommand(new PackageDungeonCommand());
         emCommand.registerCommand(new DungeonResetLockoutCommand());
+        ScriptPlayerDataCommands.create("em", "elitemobs.playerdata").forEach(emCommand::registerCommand);
         emCommand.registerCommand(new LanguageCommand());
         emCommand.registerCommand(new PlaceWormholeCommand());
         emCommand.registerCommand(new LootStats());

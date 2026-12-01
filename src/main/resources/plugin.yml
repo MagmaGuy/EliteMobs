@@ -66,6 +66,9 @@ permissions:
   elitemobs.dungeon.resetlockout:
     description: Allows admins to clear a player's dungeon boss lockouts
     default: op
+  elitemobs.playerdata:
+    description: Allows admins to clear the data Lua scripts store on players
+    default: op
   elitemobs.command:
     description: Allows players to use the main command of the plugin
     default: true
