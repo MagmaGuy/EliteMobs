@@ -24,6 +24,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.block.*;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
+import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -41,6 +42,8 @@ public class Explosion {
     private BukkitTask task;
     private World world;
     private final int delayBeforeRegen = 1;
+    /** How far above a regrowing block a sealed-in mob is looked for room to stand. */
+    private static final int SURFACE_SEARCH_BLOCKS = 24;
     private UUID worldUUID;
 
     public Explosion(List<BlockState> detonatedBlocks) {
@@ -301,17 +304,36 @@ public class Explosion {
         BoundingBox restoredVolume = new BoundingBox(state.getX(), state.getY(), state.getZ(),
                 state.getX() + 1, state.getY() + 1, state.getZ() + 1);
         for (Entity entity : restorationWorld.getNearbyEntities(restoredVolume)) {
-            // A head or large body may intersect from more than one block below.
-            // Keep the snapshot queued when the full-body escape path is obstructed.
-            Location destination = entity.getLocation().clone().add(0,
-                    restoredVolume.getMaxY() - entity.getBoundingBox().getMinY(), 0);
-            if (!EntityMovementPath.isClear(entity, destination) || !entity.teleport(destination)) return false;
+            // Keep the snapshot queued when the occupant has nowhere to go.
+            Location destination = occupantDestination(entity, restoredVolume.getMaxY());
+            if (destination == null || !entity.teleport(destination)) return false;
         }
         // Teleport listeners can redirect an occupant or move another entity into the hole.
         if (world != restorationWorld || Bukkit.getWorld(worldUUID) != restorationWorld
                 || !restorationWorld.getNearbyEntities(restoredVolume).isEmpty()) return false;
         // Tile snapshots carry their saved inventory. Never substitute the live empty inventory.
         return state.update(true, false);
+    }
+
+    /**
+     * Where an occupant of a regrowing block goes: onto that block, or, for a mob whose way up has
+     * regrown, the first room above it. Null when it has to stay, which keeps the block queued.
+     */
+    private static Location occupantDestination(Entity entity, double regrownTop) {
+        // A head or large body may intersect from more than one block below.
+        Location lifted = entity.getLocation().clone().add(0, regrownTop - entity.getBoundingBox().getMinY(), 0);
+        // Regrowth raises an occupant inside the column it already stands in. The claim guard is for pulls
+        // that take mobs out of protected areas, and it kept every dungeon mob in its crater.
+        if (EntityMovementPath.isClearIgnoringProtection(entity, lifted)) return lifted;
+        // A player walks out. A mob may be unable to: craters of other explosions regrow over the one it
+        // stands in and seal it under the floor, so it surfaces through them.
+        if (entity instanceof Player) return null;
+        for (int blocks = 1; blocks <= SURFACE_SEARCH_BLOCKS; blocks++) {
+            Location candidate = lifted.clone();
+            candidate.setY(Math.floor(regrownTop) + blocks);
+            if (EntityMovementPath.fitsAt(entity, candidate)) return candidate;
+        }
+        return null;
     }
 
     private void discard() {
