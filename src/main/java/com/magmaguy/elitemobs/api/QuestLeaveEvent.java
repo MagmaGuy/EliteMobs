@@ -52,12 +52,12 @@ public class QuestLeaveEvent extends Event {
                         (failed ? QuestsConfig.getQuestFailTitle() : QuestsConfig.getQuestLeaveTitle()).replace("$questName", questName),
                         (failed ? QuestsConfig.getQuestFailSubtitle() : QuestsConfig.getQuestLeaveSubtitle()).replace("$questName", questName),
                         20, 60, 20);
-            // A failed quest locks like a finished one, so the player cannot take it again at once and try
-            // every answer. Abandoning starts no lockout.
-            if (failed && event.getQuest() instanceof CustomQuest customQuest) {
-                customQuest.applyEndPermissions(event.getPlayer());
+            // A failed quest starts its timed lockout (questLockoutMinutes), so the player cannot take it again at
+            // once and try every answer. It never gets the questLockoutPermission marker a completion sets: quests
+            // that follow name that marker as their questAcceptPermission, and a failure must not unlock them
+            // (Frost, 2026-12-02; 10.9.18 set it). Abandoning starts no lockout.
+            if (failed && event.getQuest() instanceof CustomQuest customQuest)
                 QuestLockoutHandler.startLockout(event.getPlayer(), customQuest);
-            }
 
             QuestTracking questTracking = QuestTracking.getPlayerTrackingQuests().get(event.getPlayer().getUniqueId());
             if (questTracking != null && questTracking.getQuest().getQuestID().equals(event.getQuest().getQuestID()))

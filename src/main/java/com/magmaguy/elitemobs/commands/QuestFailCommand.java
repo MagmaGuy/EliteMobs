@@ -11,7 +11,8 @@ import java.util.List;
 
 /**
  * Fails a player's active quest by its filename (Frost, 2026-12-01): the quest ends with the "quest failed"
- * messages and its lockout starts, as when it is completed. The console may run it, so a boss or NPC script can
+ * messages and its timed lockout (questLockoutMinutes) starts. It does not count as completed: the quests that
+ * follow it stay locked. The console may run it, so a boss or NPC script can
  * through {@code world.run_console_command}. A player who does not have that quest active is left alone.
  */
 public class QuestFailCommand extends AdvancedCommand {
