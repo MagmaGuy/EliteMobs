@@ -40,6 +40,7 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.*;
 import org.bukkit.event.Event;
+import org.bukkit.metadata.MetadataValue;
 import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.ArrayList;
@@ -51,6 +52,8 @@ import java.util.concurrent.ThreadLocalRandom;
 public class NPCEntity implements PersistentObject, PersistentMovingEntity {
 
     private static final float NAMEPLATE_SCALE = 1F;
+    /** FreeMinecraftModels' HatWearers.HAT_RISE_METADATA, copied so this class needs no link to that plugin. */
+    private static final String HAT_RISE_METADATA = "freeminecraftmodels_hat_rise";
     private static final double NAMEPLATE_LINE_GAP = 0.06;
     private static final ArrayListMultimap<String, InstancedNPCContainer> instancedNPCEntities = ArrayListMultimap.create();
     public NPCsConfigFields npCsConfigFields;
@@ -561,7 +564,21 @@ public class NPCEntity implements PersistentObject, PersistentMovingEntity {
         double height = isDisguised
                 ? DisguiseEntity.getDisguiseHeight(villager, npCsConfigFields.getScale())
                 : villager.getHeight();
-        return villager.getLocation().add(0, height + 0.08, 0);
+        return villager.getLocation().add(0, height + 0.08 + hatRise(), 0);
+    }
+
+    /**
+     * How far a hat on the body stands above its head, in blocks; 0 without one. FreeMinecraftModels puts its
+     * Christmas hat in the head slot of villagers and says so on the entity ({@link #HAT_RISE_METADATA}, the rise at
+     * scale 1). The name is the nameplate's bottom row, so without the lift the hat covers it (Frost, 2026-12-02).
+     * Read on every nameplate update: the hat comes and goes with the season, the config and a reload.
+     */
+    private double hatRise() {
+        for (MetadataValue value : villager.getMetadata(HAT_RISE_METADATA)) {
+            double rise = value.asDouble();
+            if (Double.isFinite(rise) && rise > 0) return Math.min(rise, 2) * npCsConfigFields.getScale();
+        }
+        return 0;
     }
 
     /** Anchor the marker to the same nameplate geometry rather than another body-height estimate. */
