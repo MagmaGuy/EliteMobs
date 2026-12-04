@@ -31,7 +31,7 @@ processResources {
 }
 
 group 'com.magmaguy'
-version '10.9.18'
+version '10.9.19'
 
 repositories {
     maven {
