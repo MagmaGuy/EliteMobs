@@ -55,6 +55,18 @@ public class VersionChecker {
 
     private VersionChecker() {
     }
+
+    /**
+     * True when the Nightbreak catalog is loaded and has not released this slug: it is missing from the catalog or
+     * listed without a version. A premade package can name its slug before its content goes live; the setup menu
+     * then lists it under Coming soon. False while the catalog is unavailable.
+     */
+    public static boolean isKnownUnreleased(String slug) {
+        if (slug == null || slug.isEmpty()) return false;
+        DlcCatalog catalog = dlcCatalog;
+        if (catalog.slugs().isEmpty()) return false;
+        return !catalog.slugs().contains(slug) || catalog.unpublishedSlugs().contains(slug);
+    }
     private static volatile long lastRefreshTimestamp = 0;
 
     private static boolean isCurrent(long generation) {

@@ -12,6 +12,9 @@ import com.magmaguy.magmacore.menus.ContentPackage;
 import com.magmaguy.magmacore.nightbreak.NightbreakAccount;
 import com.magmaguy.magmacore.nightbreak.NightbreakContentManager;
 import com.magmaguy.magmacore.nightbreak.NightbreakManagedContent;
+import com.magmaguy.magmacore.nightbreak.NightbreakSetupMenuHelper;
+import com.magmaguy.elitemobs.versionnotifier.VersionChecker;
+import com.magmaguy.magmacore.util.ChatColorConverter;
 import com.magmaguy.magmacore.util.ItemStackGenerator;
 import com.magmaguy.magmacore.util.Logger;
 import com.magmaguy.magmacore.util.SpigotMessage;
@@ -259,12 +262,41 @@ public abstract class EMPackage extends ContentPackage implements NightbreakMana
         // isDownloaded directly, which only ratchet true during menu rendering — a
         // package that was never rendered (or was rebuilt by the reload every toggle
         // triggers) answered from stale state.
+        if (isComingSoon()) {
+            doShowComingSoon(player);
+            return;
+        }
         switch (getContentState()) {
             case INSTALLED -> doUninstall(player);
             case NOT_INSTALLED -> doInstall(player);
             case NEEDS_ACCESS, OUT_OF_DATE_NO_ACCESS -> doShowAccessInfo(player);
             default -> doDownload(player);
         }
+    }
+
+    /**
+     * EliteMobs reads its own Nightbreak catalog (VersionChecker), not MagmaCore's version cache, so it reports that
+     * catalog's verdict here. MagmaCore then lists the package under Coming soon and Download All skips it.
+     */
+    @Override
+    public boolean isMarkedComingSoon() {
+        return VersionChecker.isKnownUnreleased(getNightbreakSlug());
+    }
+
+    @Override
+    public boolean isComingSoon() {
+        return NightbreakContentManager.isComingSoon(this);
+    }
+
+    @Override
+    protected ItemStack getComingSoonItemStack() {
+        return NightbreakSetupMenuHelper.createComingSoonItem(getDisplayName(),
+                contentPackagesConfigFields.getSetupMenuDescription());
+    }
+
+    @Override
+    protected void doShowComingSoon(Player player) {
+        notify(player, ChatColorConverter.convert("&b" + getDisplayName() + "&b is coming soon. It isn't released yet."));
     }
 
     protected ItemStack getInstalledItemStack() {
@@ -486,6 +518,11 @@ public abstract class EMPackage extends ContentPackage implements NightbreakMana
                             InitializeConfig.getContentLinkHover(),
                             getContentPageUrl()));
             Logger.sendSimpleMessage(player, DungeonsConfig.getContentDownloadSeparator());
+            return;
+        }
+
+        if (isMarkedComingSoon()) {
+            doShowComingSoon(player);
             return;
         }
 
