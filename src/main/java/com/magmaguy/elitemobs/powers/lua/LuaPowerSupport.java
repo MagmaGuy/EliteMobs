@@ -494,6 +494,20 @@ final class LuaPowerSupport {
         return firework;
     }
 
+    /**
+     * The splash potion entity type. Spigot 1.21.5 and newer refuse to spawn the abstract {@link ThrownPotion} and
+     * need {@code SPLASH_POTION}; older servers only know {@code POTION}.
+     */
+    private static final org.bukkit.entity.EntityType SPLASH_POTION_TYPE = splashPotionType();
+
+    private static org.bukkit.entity.EntityType splashPotionType() {
+        try {
+            return org.bukkit.entity.EntityType.valueOf("SPLASH_POTION");
+        } catch (IllegalArgumentException olderServer) {
+            return org.bukkit.entity.EntityType.valueOf("POTION");
+        }
+    }
+
     ThrownPotion spawnSplashPotion(Location location, LuaTable spec) {
         if (location == null || location.getWorld() == null) {
             return null;
@@ -535,7 +549,7 @@ final class LuaPowerSupport {
 
         itemStack.setItemMeta(potionMeta);
 
-        ThrownPotion thrownPotion = location.getWorld().spawn(location, ThrownPotion.class);
+        ThrownPotion thrownPotion = (ThrownPotion) location.getWorld().spawn(location, SPLASH_POTION_TYPE.getEntityClass());
         thrownPotion.setItem(itemStack);
 
         Vector velocity = toVector(spec.get("velocity"));
