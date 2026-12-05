@@ -1,6 +1,10 @@
 package com.magmaguy.elitemobs.advancedcombat.menu;
 
+import com.magmaguy.elitemobs.advancedcombat.classes.ClassResourceType;
 import com.magmaguy.elitemobs.advancedcombat.presentation.ClassPresentationTheme;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassUiText;
+
+import static com.magmaguy.elitemobs.advancedcombat.presentation.ClassText.ui;
 
 /** Shared color and status language for both class-menu renderers. */
 final class ClassMenuStyle {
@@ -21,21 +25,21 @@ final class ClassMenuStyle {
     }
 
     static String themed(ClassMenuView.FormView form, String text) {
-        return gradient(theme(form.resourceName()), text);
+        return gradient(theme(form.resourceType()), text);
     }
 
-    static String themedResource(String resourceName, String text) {
-        return gradient(theme(resourceName), text);
+    static String themedResource(ClassResourceType resource, String text) {
+        return gradient(theme(resource), text);
     }
 
     static String formButtonLabel(ClassMenuView.FormView form) {
         if (!form.unlocked()) {
-            return gradient(RED, form.displayName()) + " &8• " + gradient(RED, "Locked");
+            return gradient(RED, form.displayName()) + " &8• " + gradient(RED, ui(ClassUiText.LOCKED));
         }
 
         String status;
-        if (form.active()) status = gradient(GOLD, "Active");
-        else status = gradient(TEAL, "Lv " + form.effectiveLevel());
+        if (form.active()) status = gradient(GOLD, ui(ClassUiText.ACTIVE));
+        else status = gradient(TEAL, ui(ClassUiText.LEVEL_SHORT, "$level", form.effectiveLevel()));
         return themed(form, form.displayName()) + " &8• " + status;
     }
 
@@ -46,7 +50,7 @@ final class ClassMenuStyle {
     }
 
     static String lockTooltip(ClassMenuView.FormView form) {
-        StringBuilder tooltip = new StringBuilder(gradient(RED, "Locked"));
+        StringBuilder tooltip = new StringBuilder(gradient(RED, ui(ClassUiText.LOCKED)));
         for (ClassMenuView.BlockerView blocker : form.blockers()) {
             tooltip.append('\n').append(blockerText(blocker));
         }
@@ -56,31 +60,29 @@ final class ClassMenuStyle {
 
     static String trialInstructions(ClassMenuView.FormView form) {
         String fee = com.magmaguy.elitemobs.economy.EconomyHandler.formatCurrency(form.challengeFee());
-        return "&eVisit the " + form.trainerName() + " trainer in the Adventurer's Guild.\n"
-                + "&7Meet the training requirements, then select Challenge Instructor.\n"
-                + "&7Each solo attempt costs " + fee + " coins when combat begins.\n"
-                + "&7Defeat the instructor to unlock and activate " + form.displayName() + ".";
+        return ui(ClassUiText.TRIAL_VISIT, "$trainer", form.trainerName()) + "\n"
+                + ui(ClassUiText.TRIAL_REQUIREMENTS) + "\n"
+                + ui(ClassUiText.TRIAL_COST, "$fee", fee) + "\n"
+                + ui(ClassUiText.TRIAL_DEFEAT, "$class", form.displayName());
     }
 
     static String blockerText(ClassMenuView.BlockerView blocker) {
         if (blocker.contentRequirement()) return "&c" + blocker.reason();
         String name = blocker.classRequirement()
-                ? themedResource(blocker.classResourceName(), blocker.displayName())
+                ? themedResource(blocker.classResource(), blocker.displayName())
                 : "&f" + blocker.displayName();
         if (blocker.classRequirement()) {
-            return "&cYou need to be level &f" + blocker.requiredLevel()
-                    + " &cin " + name + "&c. &7You are level &f"
-                    + blocker.currentLevel() + "&7.";
+            return ui(ClassUiText.BLOCKER_CLASS_LEVEL, "$required", blocker.requiredLevel(),
+                    "$class", name, "$current", blocker.currentLevel());
         }
-        return "&cYou need level &f" + blocker.requiredLevel()
-                + " &cin " + name + "&c. &7You are level &f"
-                + blocker.currentLevel() + "&7.";
+        return ui(ClassUiText.BLOCKER_SKILL_LEVEL, "$required", blocker.requiredLevel(),
+                "$skill", name, "$current", blocker.currentLevel());
     }
 
     static String state(ClassMenuView.FormView form) {
-        if (!form.unlocked()) return gradient(RED, "Locked");
-        if (form.active()) return gradient(GOLD, "Active");
-        return gradient(TEAL, "Unlocked");
+        if (!form.unlocked()) return gradient(RED, ui(ClassUiText.LOCKED));
+        if (form.active()) return gradient(GOLD, ui(ClassUiText.ACTIVE));
+        return gradient(TEAL, ui(ClassUiText.UNLOCKED));
     }
 
     static String section(String colors, String text) {
@@ -91,14 +93,15 @@ final class ClassMenuStyle {
         return ClassPresentationTheme.gradient(colors, text);
     }
 
-    static String theme(String resourceName) {
-        return switch (resourceName) {
-            case "Resolve" -> GOLD;
-            case "Fury" -> ORANGE;
-            case "Focus" -> GREEN;
-            case "Grace" -> BLUE;
-            case "Mana" -> PURPLE;
-            default -> ELITE;
+    /** Keyed by the resource, never its name, so a translated name keeps its class colours. */
+    static String theme(ClassResourceType resource) {
+        return switch (resource) {
+            case RESOLVE -> GOLD;
+            case FURY -> ORANGE;
+            case FOCUS -> GREEN;
+            case GRACE -> BLUE;
+            case MANA -> PURPLE;
+            case STAMINA -> ELITE;
         };
     }
 }

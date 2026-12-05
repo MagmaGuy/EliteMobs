@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.advancedcombat.menu;
 
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassUiText;
 import com.magmaguy.elitemobs.menus.EliteMenu;
 import com.magmaguy.magmacore.util.ChatColorConverter;
 import com.magmaguy.magmacore.util.ItemStackGenerator;
@@ -21,6 +22,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static com.magmaguy.elitemobs.advancedcombat.presentation.ClassText.ui;
+
 /** Inventory presentation used by Bedrock, legacy servers and players who disable book menus. */
 final class ClassMenuInventoryAdapter implements ClassMenuRenderer, Listener {
     private static final int MENU_SIZE = 54;
@@ -41,7 +44,7 @@ final class ClassMenuInventoryAdapter implements ClassMenuRenderer, Listener {
     @Override
     public void showOverview(Player player, ClassMenuView view) {
         ClassMenuPresentation page = ClassMenuPresenter.overview(view);
-        Inventory inventory = inventory(player, "&6Classes");
+        Inventory inventory = inventory(player, ui(ClassUiText.INVENTORY_CLASSES_TITLE));
         InventorySession session = new InventorySession(player.getUniqueId());
         inventory.setItem(4, item(
                 Material.NETHER_STAR,
@@ -64,32 +67,32 @@ final class ClassMenuInventoryAdapter implements ClassMenuRenderer, Listener {
                         action.label(), tooltipLore(action), player, action.action());
             }
         }
-        inventory.setItem(49, item(Material.BARRIER, "&cClose", List.of("&7Close this menu.")));
+        inventory.setItem(49, item(Material.BARRIER, ui(ClassUiText.CLOSE), List.of(ui(ClassUiText.CLOSE_TOOLTIP))));
         open(player, inventory, session);
     }
 
     @Override
     public void showForm(Player player, ClassMenuView view, ClassMenuView.FormView form, boolean showAllClasses) {
         ClassMenuPresentation page = ClassMenuPresenter.form(view, form, showAllClasses);
-        Inventory inventory = inventory(player, "&6Class: " + form.displayName());
+        Inventory inventory = inventory(player, ui(ClassUiText.INVENTORY_FORM_TITLE, "$class", form.displayName()));
         InventorySession session = new InventorySession(player.getUniqueId());
 
         List<String> summary = new ArrayList<>();
         if (form.lineage().size() > 1) summary.add("&7" + String.join(" &8> &7", form.lineage()));
         summary.add(ClassMenuStyle.state(form));
         if (form.unlocked()) {
-            summary.add("&7Level &8• &f" + form.effectiveLevel() + "/" + form.effectiveCap());
-            summary.add("&7XP &8• &f" + form.xpSummary());
+            summary.add(ui(ClassUiText.INVENTORY_LEVEL, "$level", form.effectiveLevel(), "$cap", form.effectiveCap()));
+            summary.add(ui(ClassUiText.XP_LABEL) + " &8• &f" + form.xpSummary());
         }
         summary.add(ClassMenuStyle.themed(form, form.resourceName()) + " &8• &7" + form.resourceDescription());
         inventory.setItem(13, item(rootMaterial(form), ClassMenuStyle.themed(form, form.displayName()), summary));
 
         inventory.setItem(20, abilityItem(Material.FEATHER,
-                ClassMenuStyle.section(ClassMenuStyle.BLUE, "Mobility"), form.mobility()));
+                ClassMenuStyle.section(ClassMenuStyle.BLUE, ui(ClassUiText.MOBILITY)), form.mobility()));
         inventory.setItem(22, abilityItem(Material.NETHER_STAR,
-                ClassMenuStyle.section(ClassMenuStyle.ORANGE, "Signature"), form.signature()));
+                ClassMenuStyle.section(ClassMenuStyle.ORANGE, ui(ClassUiText.SIGNATURE)), form.signature()));
         inventory.setItem(24, abilityItem(Material.COMPASS,
-                ClassMenuStyle.section(ClassMenuStyle.GREEN, "Utility"), form.utility()));
+                ClassMenuStyle.section(ClassMenuStyle.GREEN, ui(ClassUiText.UTILITY)), form.utility()));
         inventory.setItem(29, requirementsItem(form));
         inventory.setItem(33, passivesItem(form));
 
@@ -121,10 +124,10 @@ final class ClassMenuInventoryAdapter implements ClassMenuRenderer, Listener {
     @Override
     public void showControls(Player player, ClassMenuView view) {
         ClassMenuPresentation page = ClassMenuPresenter.controls(view, ClassMenuCoordinator.javaKeys(player));
-        Inventory inventory = inventory(player, "&6Class Ability Controls");
+        Inventory inventory = inventory(player, ui(ClassUiText.INVENTORY_CONTROLS_TITLE));
         InventorySession session = new InventorySession(player.getUniqueId());
         inventory.setItem(4, item(Material.WRITABLE_BOOK,
-                ClassMenuStyle.title("Ability Controls"), page.bodyLines()));
+                ClassMenuStyle.title(ui(ClassUiText.ABILITY_CONTROLS)), page.bodyLines()));
 
         for (ClassMenuPresentation.ActionView action : page.actions()) {
             switch (action.kind()) {
@@ -232,7 +235,7 @@ final class ClassMenuInventoryAdapter implements ClassMenuRenderer, Listener {
                 lore.addAll(ClassMenuText.wrap("", ClassMenuStyle.blockerText(blocker)));
         }
         return item(Material.EXPERIENCE_BOTTLE,
-                ClassMenuStyle.section(ClassMenuStyle.GOLD, "Skills"), lore);
+                ClassMenuStyle.section(ClassMenuStyle.GOLD, ui(ClassUiText.SKILLS)), lore);
     }
 
     private static ItemStack passivesItem(ClassMenuView.FormView form) {
@@ -242,21 +245,22 @@ final class ClassMenuInventoryAdapter implements ClassMenuRenderer, Listener {
             lore.addAll(ClassMenuBonusText.lines(form, passive));
         }
         return item(Material.ENCHANTED_BOOK,
-                ClassMenuStyle.section(ClassMenuStyle.PURPLE, "Bonuses"), lore);
+                ClassMenuStyle.section(ClassMenuStyle.PURPLE, ui(ClassUiText.BONUSES)), lore);
     }
 
     private static List<String> tooltipLore(ClassMenuPresentation.ActionView action) {
         return List.of(action.tooltip().split("\\n"));
     }
 
-    private static Material rootMaterial(ClassMenuView.FormView form) {
-        return switch (form.resourceName()) {
-            case "Resolve" -> Material.SHIELD;
-            case "Fury" -> Material.IRON_AXE;
-            case "Focus" -> Material.BOW;
-            case "Grace" -> Material.GHAST_TEAR;
-            case "Mana" -> Material.BLAZE_ROD;
-            default -> Material.NETHER_STAR;
+    /** Keyed by the resource, never its name, so a translated name keeps its icon. */
+    static Material rootMaterial(ClassMenuView.FormView form) {
+        return switch (form.resourceType()) {
+            case RESOLVE -> Material.SHIELD;
+            case FURY -> Material.IRON_AXE;
+            case FOCUS -> Material.BOW;
+            case GRACE -> Material.GHAST_TEAR;
+            case MANA -> Material.BLAZE_ROD;
+            case STAMINA -> Material.NETHER_STAR;
         };
     }
 

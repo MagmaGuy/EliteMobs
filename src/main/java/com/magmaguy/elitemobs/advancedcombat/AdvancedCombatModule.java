@@ -42,6 +42,8 @@ import com.magmaguy.elitemobs.advancedcombat.passives.PassiveMechanics;
 import com.magmaguy.elitemobs.advancedcombat.progression.ActiveLineageSnapshot;
 import com.magmaguy.elitemobs.advancedcombat.presentation.ClassHudPresentation;
 import com.magmaguy.elitemobs.advancedcombat.presentation.ClassSkillTutorial;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassText;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassUiText;
 import com.magmaguy.elitemobs.advancedcombat.progression.AwardResult;
 import com.magmaguy.elitemobs.advancedcombat.progression.ClassProgressionModule;
 import com.magmaguy.elitemobs.advancedcombat.progression.ClassContentAvailability;
@@ -329,7 +331,7 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
 
     /** The ability controls this player's client uses, for hints and the text HUD. */
     private String controls(Player player) {
-        return fLayerSupported(player) ? ClassSkillTutorial.CONTROLS : ClassSkillTutorial.BEDROCK_CONTROLS;
+        return fLayerSupported(player) ? ClassSkillTutorial.controls() : ClassSkillTutorial.bedrockControls();
     }
 
     /** The command form of the outside-content control toggle, for players without an F key. */
@@ -580,8 +582,8 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
         if (result.changed()) {
             if (result.currentLocalLevel() > result.previousLocalLevel()) {
                 ClassFormDefinition form = catalog.require(result.formId());
-                player.sendMessage(ChatColorConverter.convert("&b&lClass level up! &f"
-                        + form.displayName() + " &7is now level &f" + result.currentEffectiveLevel() + "&7."));
+                player.sendMessage(ChatColorConverter.convert(ClassText.ui(ClassUiText.LEVEL_UP,
+                        "$class", ClassText.formName(form), "$level", result.currentEffectiveLevel())));
             }
             CombatLevelDisplay.updateDisplay(player);
         }
@@ -766,8 +768,8 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
         if (active == null) return null;
         ClassFormDefinition form = catalog.require(active.activeFormId());
         int level = active.activeEffectiveLevel();
-        return new ClassIdentity(form.id(), form.displayName(), level,
-                ClassIdentityLabelFormatter.format(form.displayName(), level));
+        String name = ClassText.formName(form);
+        return new ClassIdentity(form.id(), name, level, ClassIdentityLabelFormatter.format(name, level));
     }
 
     private String renderHud(Player player) {
@@ -781,7 +783,7 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
             return hudPresentation.render(player.getUniqueId(),
                     new ClassHudPresentation.Vitals(health, maximumHealth,
                             player.getAbsorptionAmount(), 0D, 0D, null),
-                    healthDisplay, "&7No active class &8| &e/em class", System.nanoTime());
+                    healthDisplay, ClassText.ui(ClassUiText.HUD_NO_CLASS), System.nanoTime());
 
         ActiveProfileSnapshot profile = optional.get();
         ActiveLineageSnapshot active = profile.activeLineage();
@@ -796,7 +798,7 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
                 + " " + Math.round(amount) + "/" + Math.round(maximum);
         if (isWaitingForMatch(player)) return compact;
         String reminder = "&b[" + active.activeEffectiveLevel() + "] "
-                + lineage.activeForm().displayName() + " &8| " + controls;
+                + ClassText.formName(lineage.activeForm()) + " &8| " + controls;
         return hudPresentation.render(player.getUniqueId(),
                 new ClassHudPresentation.Vitals(health, maximumHealth,
                         player.getAbsorptionAmount(), amount, maximum, active.activeFormId()),
@@ -881,20 +883,21 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
         ClassFormDefinition form = catalog.require(result.formId());
         String message;
         if (result.capReason() == ProgressionCapReason.BAND_COMPLETE) {
-            String choices = String.join(" or ", catalog.childrenOf(form.id()).stream()
-                    .map(ClassFormDefinition::displayName)
-                    .toList());
+            String choices = catalog.childrenOf(form.id()).stream()
+                    .map(ClassText::formName)
+                    .reduce((left, right) -> ClassText.ui(ClassUiText.OR, "$left", left, "$right", right))
+                    .orElse("");
             message = choices.isBlank()
-                    ? "&eClass XP paused at &f" + form.displayName() + " " + result.currentEffectiveLevel()
-                    + "&e, the current v0 cap. Overflow XP is not banked."
-                    : "&eClass XP paused at &f" + form.displayName() + " " + result.currentEffectiveLevel()
-                    + "&e. Choose &f" + choices + " &ewith &f/em class&e; overflow XP is not banked.";
+                    ? ClassText.ui(ClassUiText.XP_PAUSED_FINAL_CAP,
+                    "$class", ClassText.formName(form), "$level", result.currentEffectiveLevel())
+                    : ClassText.ui(ClassUiText.XP_PAUSED_CHOOSE, "$class", ClassText.formName(form),
+                    "$level", result.currentEffectiveLevel(), "$choices", choices);
         } else {
             String skills = result.limitingSkills().isEmpty()
-                    ? "its required skills"
-                    : String.join(" and ", result.limitingSkills().stream().map(SkillType::getDisplayName).toList());
-            message = "&eClass XP paused at &f" + form.displayName() + " " + result.currentEffectiveLevel()
-                    + "&e because &f" + skills + " &eis the limiting requirement. Raise it to progress; overflow XP is not banked.";
+                    ? ClassText.ui(ClassUiText.XP_PAUSED_REQUIRED_SKILLS)
+                    : result.limitingSkills().stream().map(ClassText::skillName).reduce(ClassText::and).orElseThrow();
+            message = ClassText.ui(ClassUiText.XP_PAUSED_SKILLS, "$class", ClassText.formName(form),
+                    "$level", result.currentEffectiveLevel(), "$needed", skills);
         }
         player.sendMessage(ChatColorConverter.convert(message));
     }
@@ -1095,14 +1098,14 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
 
     private static String abilityName(ClassLineage lineage, AbilitySlot slot) {
         return switch (slot) {
-            case MOBILITY -> lineage.mobility().displayName();
-            case SIGNATURE -> lineage.signature().displayName();
-            case UTILITY -> lineage.utility().displayName();
+            case MOBILITY -> ClassText.abilityName(lineage.mobility());
+            case SIGNATURE -> ClassText.abilityName(lineage.signature());
+            case UTILITY -> ClassText.abilityName(lineage.utility());
         };
     }
 
     private static String resourceName(ClassResourceType type) {
-        return type.displayName();
+        return ClassText.resourceName(type);
     }
 
     private static Throwable rootCause(Throwable throwable) {

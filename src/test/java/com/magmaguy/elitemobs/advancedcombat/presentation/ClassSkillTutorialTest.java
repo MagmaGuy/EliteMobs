@@ -67,7 +67,7 @@ class ClassSkillTutorialTest {
 
     @Test
     void bedrockStepsNameTheInputsOfTheBedrockControlsLine() {
-        String controls = visible(List.of(ClassSkillTutorial.BEDROCK_CONTROLS)).get(0);
+        String controls = visible(List.of(ClassSkillTutorial.bedrockControls())).get(0);
         List<String> steps = visible(ClassSkillTutorial.remainingLines(false, NOTHING_CAST));
 
         for (String step : steps.subList(0, 3)) {

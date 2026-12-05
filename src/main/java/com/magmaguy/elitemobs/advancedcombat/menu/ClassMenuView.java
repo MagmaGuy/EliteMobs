@@ -1,6 +1,7 @@
 package com.magmaguy.elitemobs.advancedcombat.menu;
 
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassBand;
+import com.magmaguy.elitemobs.advancedcombat.classes.ClassResourceType;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -42,6 +43,7 @@ record ClassMenuView(
             String xpSummary,
             List<FoundationRequirement> requirements,
             List<BlockerView> blockers,
+            ClassResourceType resourceType,
             String resourceName,
             String resourceDescription,
             AbilityView mobility,
@@ -59,6 +61,7 @@ record ClassMenuView(
             Objects.requireNonNull(xpSummary, "xpSummary");
             requirements = List.copyOf(requirements);
             blockers = List.copyOf(blockers);
+            Objects.requireNonNull(resourceType, "resourceType");
             Objects.requireNonNull(resourceName, "resourceName");
             Objects.requireNonNull(resourceDescription, "resourceDescription");
             Objects.requireNonNull(mobility, "mobility");
@@ -77,18 +80,19 @@ record ClassMenuView(
         }
     }
 
+    /** {@code classResource} is the required class's resource, which colours its name; null for a skill or content. */
     record BlockerView(
             String displayName,
             int requiredLevel,
             int currentLevel,
-            String classResourceName,
+            ClassResourceType classResource,
             String reason) {
         BlockerView(
                 String displayName,
                 int requiredLevel,
                 int currentLevel,
-                String classResourceName) {
-            this(displayName, requiredLevel, currentLevel, classResourceName, null);
+                ClassResourceType classResource) {
+            this(displayName, requiredLevel, currentLevel, classResource, null);
         }
 
         BlockerView {
@@ -98,7 +102,7 @@ record ClassMenuView(
         }
 
         boolean classRequirement() {
-            return classResourceName != null;
+            return classResource != null;
         }
 
         boolean contentRequirement() {
@@ -124,7 +128,8 @@ record ClassMenuView(
         }
     }
 
-    record PassiveStat(String label, double fraction) {
+    /** {@code lowerIsBetter} marks a stat, such as damage taken, that helps the player when it goes down. */
+    record PassiveStat(String label, double fraction, boolean lowerIsBetter) {
         PassiveStat {
             Objects.requireNonNull(label, "label");
             if (!Double.isFinite(fraction))

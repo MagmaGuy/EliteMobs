@@ -84,7 +84,7 @@ class ClassMenuPresenterTest {
 
         assertEquals("How to play: Sneak, then Jump: Mobility | Attack: Signature | Use: Utility.", line);
         // The same sentence as the HUD reminder, the lobby hint and the toggle feedback.
-        assertEquals("How to play: " + visibleText(ClassSkillTutorial.BEDROCK_CONTROLS) + ".", line);
+        assertEquals("How to play: " + visibleText(ClassSkillTutorial.bedrockControls()) + ".", line);
     }
 
     @Test
@@ -210,6 +210,7 @@ class ClassMenuPresenterTest {
                     unlocked ? "0/100 XP" : "Unavailable until this form is unlocked.",
                     requirements,
                     blockers,
+                    lineage.resourceType(),
                     lineage.resourceType().displayName(),
                     lineage.resourceType().description(),
                     ability(lineage.mobility()),
@@ -249,6 +250,7 @@ class ClassMenuPresenterTest {
                     form.xpSummary(),
                     form.requirements(),
                     form.blockers(),
+                    form.resourceType(),
                     form.resourceName(),
                     form.resourceDescription(),
                     form.mobility(),
@@ -272,7 +274,7 @@ class ClassMenuPresenterTest {
                     parent.displayName(),
                     30,
                     0,
-                    catalog.lineageOf(parent.id()).resourceType().displayName()));
+                    catalog.lineageOf(parent.id()).resourceType()));
         }
         definition.foundationSkills().asList().forEach(skill -> blockers.add(new ClassMenuView.BlockerView(
                 skill.getDisplayName(),

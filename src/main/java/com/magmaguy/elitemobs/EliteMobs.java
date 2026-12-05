@@ -182,6 +182,8 @@ public class EliteMobs extends JavaPlugin {
         new InitializeConfig();
         new SoundsConfig();
         new com.magmaguy.elitemobs.config.GamblingConfig();
+        // Class text lives in code, not a config file, so its language keys are written here for translators.
+        com.magmaguy.elitemobs.advancedcombat.presentation.ClassText.registerAll();
     }
 
     public static void worldScanner() {

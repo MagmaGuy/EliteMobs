@@ -3,10 +3,13 @@ package com.magmaguy.elitemobs.advancedcombat.menu;
 
 import com.magmaguy.elitemobs.advancedcombat.classes.AbilitySlot;
 import com.magmaguy.elitemobs.advancedcombat.presentation.ClassSkillTutorial;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassUiText;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.StringJoiner;
+
+import static com.magmaguy.elitemobs.advancedcombat.presentation.ClassText.ui;
 
 /** Owns concise copy and navigation so both presentation adapters stay in sync. */
 final class ClassMenuPresenter {
@@ -22,14 +25,13 @@ final class ClassMenuPresenter {
                 .findFirst()
                 .orElse(null);
         String activeClass = activeForm == null
-                ? "&7None"
+                ? ui(ClassUiText.NO_ACTIVE_CLASS)
                 : ClassMenuStyle.themed(activeForm, activeForm.displayName());
         List<String> body = new ArrayList<>();
-        body.add(ClassMenuStyle.section(ClassMenuStyle.GOLD, "Active class:") + " " + activeClass);
+        body.add(ClassMenuStyle.section(ClassMenuStyle.GOLD, ui(ClassUiText.ACTIVE_CLASS_LABEL)) + " " + activeClass);
         for (ClassMenuView.FormView root : view.roots()) {
             if (root.band() == com.magmaguy.elitemobs.advancedcombat.classes.ClassBand.STARTER)
-                body.add("&7Start as " + root.displayName() + ". Reach level " + root.band().effectiveEnd()
-                        + " to challenge the other class instructors.");
+                body.add(ui(ClassUiText.START_AS, "$class", root.displayName(), "$level", root.band().effectiveEnd()));
         }
 
         List<ClassMenuPresentation.ActionView> actions = new ArrayList<>();
@@ -38,31 +40,31 @@ final class ClassMenuPresenter {
         }
         actions.add(new ClassMenuPresentation.ActionView(
                 ClassMenuPresentation.ActionKind.CONTROLS,
-                ClassMenuStyle.section(ClassMenuStyle.TEAL, "Ability Controls"),
-                "&7View the controls for your three abilities.",
+                ClassMenuStyle.section(ClassMenuStyle.TEAL, ui(ClassUiText.ABILITY_CONTROLS)),
+                ui(ClassUiText.CONTROLS_TOOLTIP),
                 new ClassMenuAction.OpenControls()));
         if (activeForm != null) {
             actions.add(new ClassMenuPresentation.ActionView(
                     ClassMenuPresentation.ActionKind.DEACTIVATE,
-                    ClassMenuStyle.section(ClassMenuStyle.RED, "Deactivate Class"),
-                    "&7Play without any class. Your levels are kept.",
+                    ClassMenuStyle.section(ClassMenuStyle.RED, ui(ClassUiText.DEACTIVATE_CLASS)),
+                    ui(ClassUiText.DEACTIVATE_TOOLTIP),
                     new ClassMenuAction.DeactivateClass()));
         }
         return new ClassMenuPresentation(
-                ClassMenuStyle.title("Classes"), body, 2, BUTTON_WIDTH, actions);
+                ClassMenuStyle.title(ui(ClassUiText.CLASSES_TITLE)), body, 2, BUTTON_WIDTH, actions);
     }
 
     static ClassMenuPresentation form(ClassMenuView view, ClassMenuView.FormView form, boolean showAllClasses) {
         List<String> body = new ArrayList<>();
         if (form.lineage().size() > 1) {
-            body.add("&7Path &8• " + String.join(" &8> ", form.lineage().stream()
+            body.add(ui(ClassUiText.PATH_LABEL) + " &8• " + String.join(" &8> ", form.lineage().stream()
                     .map(name -> ClassMenuStyle.themed(form, name))
                     .toList()));
         }
         if (form.unlocked()) {
-            body.add(ClassMenuStyle.state(form) + " &8• &fLv "
-                    + form.effectiveLevel() + "/" + form.effectiveCap());
-            body.add("&7XP &8• &f" + form.xpSummary());
+            body.add(ClassMenuStyle.state(form) + " &8• " + ui(ClassUiText.LEVEL_PROGRESS,
+                    "$level", form.effectiveLevel(), "$cap", form.effectiveCap()));
+            body.add(ui(ClassUiText.XP_LABEL) + " &8• &f" + form.xpSummary());
         } else {
             body.add(ClassMenuStyle.state(form));
         }
@@ -75,15 +77,15 @@ final class ClassMenuPresenter {
         body.add(ClassMenuStyle.themed(form, form.resourceName())
                 + " &8• &7" + form.resourceDescription());
         body.add("");
-        body.add(abilityLine(ClassMenuStyle.BLUE, "Mobility", form.mobility()));
-        body.add(abilityLine(ClassMenuStyle.ORANGE, "Signature", form.signature()));
-        body.add(abilityLine(ClassMenuStyle.GREEN, "Utility", form.utility()));
+        body.add(abilityLine(ClassMenuStyle.BLUE, ui(ClassUiText.MOBILITY), form.mobility()));
+        body.add(abilityLine(ClassMenuStyle.ORANGE, ui(ClassUiText.SIGNATURE), form.signature()));
+        body.add(abilityLine(ClassMenuStyle.GREEN, ui(ClassUiText.UTILITY), form.utility()));
         for (ClassMenuView.PassiveView passive : form.passives()) {
             body.addAll(ClassMenuBonusText.lines(form, passive));
         }
         if (view.runLocked() && !form.selected()) {
             body.add("");
-            body.add("&cYour active class is locked for this run.");
+            body.add(ui(ClassUiText.RUN_LOCKED));
         }
 
         List<ClassMenuPresentation.ActionView> actions = new ArrayList<>();
@@ -92,7 +94,7 @@ final class ClassMenuPresenter {
             actions.add(new ClassMenuPresentation.ActionView(
                     ClassMenuPresentation.ActionKind.PARENT,
                     "← " + ClassMenuStyle.themed(parent, parent.displayName()),
-                    "&7Back to the previous class.",
+                    ui(ClassUiText.BACK_TOOLTIP),
                     new ClassMenuAction.OpenForm(parent.id(), showAllClasses)));
         }
         for (ClassMenuView.FormLink childLink : form.children()) {
@@ -104,23 +106,23 @@ final class ClassMenuPresenter {
         if (form.unlocked() && !form.selected() && !view.runLocked()) {
             actions.add(new ClassMenuPresentation.ActionView(
                     ClassMenuPresentation.ActionKind.SELECT,
-                    ClassMenuStyle.section(ClassMenuStyle.GREEN, "Activate " + form.displayName()),
-                    "&7Make this your active class.",
+                    ClassMenuStyle.section(ClassMenuStyle.GREEN, ui(ClassUiText.ACTIVATE, "$class", form.displayName())),
+                    ui(ClassUiText.ACTIVATE_TOOLTIP),
                     new ClassMenuAction.SelectForm(form.id(), showAllClasses)));
         }
         if (!showAllClasses && form.challengeEligible() && !view.runLocked()) {
             String fee = com.magmaguy.elitemobs.economy.EconomyHandler.formatCurrency(form.challengeFee());
             actions.add(new ClassMenuPresentation.ActionView(
                     ClassMenuPresentation.ActionKind.SELECT,
-                    "&6Challenge Instructor · " + fee + " coins",
-                    "&7Solo trial, level " + form.band().skillUnlockLevel()
-                            + ". Costs " + fee + " coins when combat begins. Win to unlock and activate " + form.displayName() + ".",
+                    ui(ClassUiText.CHALLENGE_LABEL, "$fee", fee),
+                    ui(ClassUiText.CHALLENGE_TOOLTIP, "$level", form.band().skillUnlockLevel(),
+                            "$fee", fee, "$class", form.displayName()),
                     new ClassMenuAction.Challenge(form.id(), form.challengeFee())));
         }
         if (showAllClasses) actions.add(new ClassMenuPresentation.ActionView(
                 ClassMenuPresentation.ActionKind.OVERVIEW,
-                "← " + ClassMenuStyle.section(ClassMenuStyle.GOLD, "All Classes"),
-                "&7Return to all classes.",
+                "← " + ClassMenuStyle.section(ClassMenuStyle.GOLD, ui(ClassUiText.ALL_CLASSES)),
+                ui(ClassUiText.ALL_CLASSES_TOOLTIP),
                 new ClassMenuAction.OpenOverview()));
 
         return new ClassMenuPresentation(
@@ -133,28 +135,28 @@ final class ClassMenuPresenter {
                 .filter(ClassMenuView.FormView::active)
                 .findFirst()
                 .orElse(null);
-        String mobility = active == null ? "Mobility" : active.mobility().displayName();
-        String signature = active == null ? "Signature" : active.signature().displayName();
-        String utility = active == null ? "Utility" : active.utility().displayName();
+        String mobility = active == null ? ui(ClassUiText.MOBILITY) : active.mobility().displayName();
+        String signature = active == null ? ui(ClassUiText.SIGNATURE) : active.signature().displayName();
+        String utility = active == null ? ui(ClassUiText.UTILITY) : active.utility().displayName();
         List<String> body = List.of(
                 ClassMenuStyle.section(ClassMenuStyle.BLUE,
-                        javaKeys ? "F, F" : ClassSkillTutorial.bedrockChord(AbilitySlot.MOBILITY))
+                        javaKeys ? ui(ClassUiText.JAVA_CHORD_MOBILITY) : ClassSkillTutorial.bedrockChord(AbilitySlot.MOBILITY))
                         + " &8• &f" + mobility,
                 ClassMenuStyle.section(ClassMenuStyle.ORANGE,
-                        javaKeys ? "F + LMB" : ClassSkillTutorial.bedrockChord(AbilitySlot.SIGNATURE))
+                        javaKeys ? ui(ClassUiText.JAVA_CHORD_SIGNATURE) : ClassSkillTutorial.bedrockChord(AbilitySlot.SIGNATURE))
                         + " &8• &f" + signature,
                 ClassMenuStyle.section(ClassMenuStyle.GREEN,
-                        javaKeys ? "F + RMB" : ClassSkillTutorial.bedrockChord(AbilitySlot.UTILITY))
+                        javaKeys ? ui(ClassUiText.JAVA_CHORD_UTILITY) : ClassSkillTutorial.bedrockChord(AbilitySlot.UTILITY))
                         + " &8• &f" + utility);
 
         List<ClassMenuPresentation.ActionView> actions = List.of(
                 new ClassMenuPresentation.ActionView(
                         ClassMenuPresentation.ActionKind.OVERVIEW,
-                        "← " + ClassMenuStyle.section(ClassMenuStyle.GOLD, "All Classes"),
-                        "&7Return to all classes.",
+                        "← " + ClassMenuStyle.section(ClassMenuStyle.GOLD, ui(ClassUiText.ALL_CLASSES)),
+                        ui(ClassUiText.ALL_CLASSES_TOOLTIP),
                         new ClassMenuAction.OpenOverview()));
         return new ClassMenuPresentation(
-                ClassMenuStyle.title("Ability Controls"), body, 1, BODY_WIDTH, actions);
+                ClassMenuStyle.title(ui(ClassUiText.ABILITY_CONTROLS)), body, 1, BODY_WIDTH, actions);
     }
 
     private static ClassMenuPresentation.ActionView formAction(
@@ -182,7 +184,7 @@ final class ClassMenuPresenter {
                     + requirement.displayName() + " "
                     + requirement.currentLevel() + "&8/&f" + requirement.requiredLevel());
         }
-        return ClassMenuStyle.section(ClassMenuStyle.GOLD, "Skills") + " &8• " + skills;
+        return ClassMenuStyle.section(ClassMenuStyle.GOLD, ui(ClassUiText.SKILLS)) + " &8• " + skills;
     }
 
     private static String abilityLine(

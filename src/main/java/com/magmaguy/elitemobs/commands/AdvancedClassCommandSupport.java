@@ -8,6 +8,8 @@ import com.magmaguy.elitemobs.advancedcombat.classes.BuiltInClassCatalog;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassCatalog;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassFormDefinition;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassLineage;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassText;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassUiText;
 import com.magmaguy.elitemobs.advancedcombat.progression.FormProgressSnapshot;
 import com.magmaguy.elitemobs.advancedcombat.progression.ProfileSnapshot;
 import com.magmaguy.elitemobs.advancedcombat.progression.ProgressionCapReason;
@@ -17,6 +19,7 @@ import com.magmaguy.elitemobs.skills.SkillXPCalculator;
 import com.magmaguy.magmacore.util.ChatColorConverter;
 import org.bukkit.entity.Player;
 
+import static com.magmaguy.elitemobs.advancedcombat.presentation.ClassText.ui;
 
 final class AdvancedClassCommandSupport {
 
@@ -28,12 +31,12 @@ final class AdvancedClassCommandSupport {
         CustomClassAbilities.Bound custom = CustomClassAbilities.get().bound(form.id(), slot);
         return custom != null
                 ? custom.registration().displayName() + ": &f" + custom.registration().description()
-                : builtIn.displayName() + ": &f" + builtIn.description();
+                : ClassText.abilityName(builtIn) + ": &f" + ClassText.abilityDescription(builtIn);
     }
 
     static boolean requireModule(Player player) {
         if (AdvancedCombatModule.isInitialized()) return true;
-        send(player, "&c[Alpha] Advanced Combat System is disabled on this server.");
+        send(player, ui(ClassUiText.SYSTEM_DISABLED));
         return false;
     }
 
@@ -42,60 +45,61 @@ final class AdvancedClassCommandSupport {
         ClassCatalog catalog = catalog();
         ClassFormDefinition form = catalog.find(formId).orElse(null);
         if (form == null) {
-            send(player, "&cUnknown class form: &f" + formId);
+            send(player, ui(ClassUiText.COMMAND_UNKNOWN_FORM, "$id", formId));
             return;
         }
         ProfileSnapshot profile = AdvancedCombatModule.get().profile(player.getUniqueId()).orElse(null);
         if (profile == null) {
-            send(player, "&eYour class profile is still loading. Try again in a moment.");
+            send(player, ui(ClassUiText.PROFILE_LOADING_RETRY));
             return;
         }
         FormProgressSnapshot progress = profile.forms().get(form.id());
         ClassLineage lineage = catalog.lineageOf(form.id());
-        send(player, "&6&l" + form.displayName() + " &8(&7" + form.id() + "&8)");
-        send(player, "&7Branch: &f" + String.join(" &8> &f", catalog.progressionPathOf(form.id()).stream()
-                .map(ClassFormDefinition::displayName).toList()));
+        send(player, "&6&l" + ClassText.formName(form) + " &8(&7" + form.id() + "&8)");
+        send(player, ui(ClassUiText.COMMAND_BRANCH, "$path", String.join(" &8> &f",
+                catalog.progressionPathOf(form.id()).stream().map(ClassText::formName).toList())));
         if (progress.unlocked())
-            send(player, "&7Level: &f" + progress.effectiveLevel() + " &8(local " + progress.localLevel()
-                    + ") &7cap: &f" + progress.effectiveCap());
-        else send(player, "&7Level: &8Unavailable until this form is unlocked.");
-        send(player, "&7Required skills: &f" + form.foundationSkills().first().getDisplayName() + " "
-                + form.requiredFoundationSkillLevel() + " &7and &f"
-                + form.foundationSkills().second().getDisplayName() + " " + form.requiredFoundationSkillLevel());
-        send(player, "&7Resource: &f" + lineage.resourceType().displayName() + " &8- &7"
-                + lineage.resourceType().description());
-        if (progress.unlocked()) send(player, "&aUnlocked");
+            send(player, ui(ClassUiText.COMMAND_LEVEL, "$level", progress.effectiveLevel(),
+                    "$local", progress.localLevel(), "$cap", progress.effectiveCap()));
+        else send(player, ui(ClassUiText.COMMAND_LEVEL_UNAVAILABLE));
+        send(player, ui(ClassUiText.COMMAND_REQUIRED_SKILLS,
+                "$first", ClassText.skillName(form.foundationSkills().first()),
+                "$second", ClassText.skillName(form.foundationSkills().second()),
+                "$level", form.requiredFoundationSkillLevel()));
+        send(player, ui(ClassUiText.COMMAND_RESOURCE,
+                "$resource", ClassText.resourceName(lineage.resourceType()),
+                "$description", ClassText.resourceDescription(lineage.resourceType())));
+        if (progress.unlocked()) send(player, ui(ClassUiText.COMMAND_UNLOCKED));
         else for (UnlockBlocker blocker : progress.unlockBlockers()) send(player, formatBlocker(blocker));
-        send(player, "&ePassive: &f" + form.passive().description());
-        send(player, "&bMobility - " + abilityText(form, AbilitySlot.MOBILITY, lineage.mobility()));
-        send(player, "&cSignature - " + abilityText(form, AbilitySlot.SIGNATURE, form.signature()));
-        send(player, "&aUtility - " + abilityText(form, AbilitySlot.UTILITY, form.utility()));
+        send(player, ui(ClassUiText.COMMAND_PASSIVE, "$description", ClassText.passiveDescription(form.passive())));
+        send(player, ui(ClassUiText.COMMAND_MOBILITY, "$ability", abilityText(form, AbilitySlot.MOBILITY, lineage.mobility())));
+        send(player, ui(ClassUiText.COMMAND_SIGNATURE, "$ability", abilityText(form, AbilitySlot.SIGNATURE, form.signature())));
+        send(player, ui(ClassUiText.COMMAND_UTILITY, "$ability", abilityText(form, AbilitySlot.UTILITY, form.utility())));
         if (!catalog.childrenOf(form.id()).isEmpty()) {
-            send(player, "&7Next specializations:");
+            send(player, ui(ClassUiText.COMMAND_NEXT_SPECIALIZATIONS));
             for (ClassFormDefinition child : catalog.childrenOf(form.id())) {
                 FormProgressSnapshot childProgress = profile.forms().get(child.id());
-                String state = childProgress != null && childProgress.unlocked() ? "&aunlocked" : "&clocked";
-                send(player, "  &f" + child.displayName() + " &8(&7" + child.id() + "&8) - " + state);
+                String state = ui(childProgress != null && childProgress.unlocked()
+                        ? ClassUiText.COMMAND_CHILD_UNLOCKED : ClassUiText.COMMAND_CHILD_LOCKED);
+                send(player, "  &f" + ClassText.formName(child) + " &8(&7" + child.id() + "&8) - " + state);
             }
         }
         if (!progress.unlocked()) {
-            send(player, "&7Class XP: &8Unavailable until this form is unlocked.");
+            send(player, ui(ClassUiText.COMMAND_XP_UNAVAILABLE));
         } else if (progress.xp() >= progress.xpAtCap()) {
             if (progress.capReason() == ProgressionCapReason.BAND_COMPLETE) {
-                send(player, "&7Class XP: &eCAPPED &8- &7choose a specialization to continue; overflow XP is not banked.");
+                send(player, ui(ClassUiText.COMMAND_XP_CAPPED_BAND));
             } else {
-                String limitingSkills = String.join(" and ", progress.limitingSkills().stream()
-                        .map(skill -> skill.getDisplayName())
-                        .toList());
-                send(player, "&7Class XP: &eCAPPED &8- &7raise &f" + limitingSkills
-                        + " &7to continue; overflow XP is not banked.");
+                String limitingSkills = progress.limitingSkills().stream()
+                        .map(ClassText::skillName).reduce(ClassText::and).orElse("");
+                send(player, ui(ClassUiText.COMMAND_XP_CAPPED_SKILLS, "$needed", limitingSkills));
             }
         } else {
             long curveBaseline = SkillXPCalculator.totalXPForLevel(form.band().effectiveStart());
             long currentLevelStart = SkillXPCalculator.totalXPForLevel(progress.effectiveLevel()) - curveBaseline;
             long nextLevelXp = SkillXPCalculator.xpToNextLevel(progress.effectiveLevel());
-            send(player, "&7Class XP: &f" + Math.max(0, progress.xp() - currentLevelStart)
-                    + "/" + nextLevelXp);
+            send(player, ui(ClassUiText.COMMAND_XP, "$xp", Math.max(0, progress.xp() - currentLevelStart),
+                    "$next", nextLevelXp));
         }
     }
 
@@ -103,13 +107,13 @@ final class AdvancedClassCommandSupport {
         switch (result.status()) {
             case APPLIED -> {
                 ClassFormDefinition form = catalog().require(requestedId);
-                send(player, "&aSelected &f" + form.displayName() + "&a.");
+                send(player, ui(ClassUiText.COMMAND_SELECTED, "$class", ClassText.formName(form)));
             }
-            case UNCHANGED -> send(player, "&7That class or control profile is already selected.");
-            case NOT_READY -> send(player, "&eYour class profile is still loading.");
-            case UNKNOWN_FORM -> send(player, "&cUnknown class form: &f" + requestedId);
+            case UNCHANGED -> send(player, ui(ClassUiText.COMMAND_ALREADY_SELECTED));
+            case NOT_READY -> send(player, ui(ClassUiText.PROFILE_LOADING));
+            case UNKNOWN_FORM -> send(player, ui(ClassUiText.COMMAND_UNKNOWN_FORM, "$id", requestedId));
             case LOCKED_FORM -> {
-                send(player, "&cThat selection is locked right now.");
+                send(player, ui(ClassUiText.COMMAND_SELECTION_LOCKED));
                 ProfileSnapshot snapshot = result.snapshot();
                 if (snapshot != null && snapshot.forms().containsKey(requestedId)) {
                     for (UnlockBlocker blocker : snapshot.forms().get(requestedId).unlockBlockers())
@@ -121,16 +125,14 @@ final class AdvancedClassCommandSupport {
 
     private static String formatBlocker(UnlockBlocker blocker) {
         if (blocker.optionalReason().isPresent())
-            return "&c" + blocker.reason();
+            return "&c" + ClassText.blockerReason(blocker);
         if (blocker.kind() == UnlockBlocker.Kind.FOUNDATION_SKILL)
-            return "&cYou need level &f" + blocker.requiredLevel() + "&c in &f"
-                    + blocker.skillType().getDisplayName() + "&c. You are level &f"
-                    + blocker.currentLevel() + "&c.";
+            return ui(ClassUiText.COMMAND_BLOCKER_SKILL, "$required", blocker.requiredLevel(),
+                    "$skill", ClassText.skillName(blocker.skillType()), "$current", blocker.currentLevel());
         ClassFormDefinition parent = catalog().require(blocker.formId());
-        return "&cMax out &f" + parent.displayName() + " &cat level &f"
-                + parent.band().toEffectiveLevel(blocker.requiredLevel()) + "&c before branching. "
-                + "You are level &f" + (blocker.currentLevel() == 0 ? 0
-                : parent.band().toEffectiveLevel(blocker.currentLevel())) + "&c.";
+        return ui(ClassUiText.COMMAND_BLOCKER_PARENT, "$class", ClassText.formName(parent),
+                "$required", parent.band().toEffectiveLevel(blocker.requiredLevel()),
+                "$current", blocker.currentLevel() == 0 ? 0 : parent.band().toEffectiveLevel(blocker.currentLevel()));
     }
 
     static void send(Player player, String message) {

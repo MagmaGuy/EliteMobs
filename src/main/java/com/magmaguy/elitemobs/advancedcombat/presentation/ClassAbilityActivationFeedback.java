@@ -49,13 +49,13 @@ public final class ClassAbilityActivationFeedback {
             throw new IllegalArgumentException("Ability definition and mechanic do not match");
 
         StringBuilder message = new StringBuilder(ClassPresentationTheme.resourceGradient(
-                lineage.resourceType(), ability.displayName() + "!"));
+                lineage.resourceType(), ClassText.abilityName(ability) + "!"));
         if (slot != AbilitySlot.MOBILITY) {
             String summary = summary(spec, effectiveLevel);
             if (!summary.isBlank()) message.append(" &f").append(summary);
         }
         message.append(" &c-").append(number(spentResource))
-                .append(" &f").append(lineage.resourceType().displayName());
+                .append(" &f").append(ClassText.resourceName(lineage.resourceType()));
         return message.toString();
     }
 
@@ -66,7 +66,7 @@ public final class ClassAbilityActivationFeedback {
         Objects.requireNonNull(lineage, "lineage");
         Objects.requireNonNull(abilityName, "abilityName");
         return ClassPresentationTheme.resourceGradient(lineage.resourceType(), abilityName + "!")
-                + " &c-" + number(spentResource) + " &f" + lineage.resourceType().displayName();
+                + " &c-" + number(spentResource) + " &f" + ClassText.resourceName(lineage.resourceType());
     }
 
     static String summary(FixedAbilitySpec spec, int effectiveLevel) {

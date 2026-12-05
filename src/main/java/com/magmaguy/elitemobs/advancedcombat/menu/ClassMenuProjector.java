@@ -13,6 +13,8 @@ import com.magmaguy.elitemobs.advancedcombat.passives.PassiveMechanics;
 import com.magmaguy.elitemobs.advancedcombat.passives.PassiveMechanicTrait;
 import com.magmaguy.elitemobs.advancedcombat.passives.PassiveProfile;
 import com.magmaguy.elitemobs.advancedcombat.passives.PassiveTrait;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassText;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassUiText;
 import com.magmaguy.elitemobs.advancedcombat.progression.FormProgressSnapshot;
 import com.magmaguy.elitemobs.advancedcombat.progression.ProfileSnapshot;
 import com.magmaguy.elitemobs.advancedcombat.progression.ProgressionCapReason;
@@ -27,6 +29,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.ToIntFunction;
+
+import static com.magmaguy.elitemobs.advancedcombat.presentation.ClassText.ui;
 
 /** Converts authoritative class state into one UI-neutral tree snapshot. */
 final class ClassMenuProjector {
@@ -70,7 +74,7 @@ final class ClassMenuProjector {
         ClassLineage lineage = catalog.lineageOf(form.id());
         List<ClassMenuView.FoundationRequirement> requirements = form.foundationSkills().asList().stream()
                 .map(skill -> new ClassMenuView.FoundationRequirement(
-                        skill.getDisplayName(), skillLevels.applyAsInt(skill), form.requiredFoundationSkillLevel()))
+                        ClassText.skillName(skill), skillLevels.applyAsInt(skill), form.requiredFoundationSkillLevel()))
                 .toList();
         List<ClassMenuView.BlockerView> blockers = progress.unlockBlockers().stream()
                 .map(blocker -> blockerView(catalog, blocker))
@@ -84,8 +88,8 @@ final class ClassMenuProjector {
             PassiveDefinition passive = lineageForm.passive();
             int contributionLevel = contributionLevels.get(lineageForm.id());
             passives.add(new ClassMenuView.PassiveView(
-                    lineageForm.displayName(),
-                    passive.description(),
+                    ClassText.formName(lineageForm),
+                    ClassText.passiveDescription(passive),
                     contributionLevel,
                     !progress.unlocked(),
                     passiveStats(lineageForm.id(), contributionLevel)));
@@ -93,7 +97,7 @@ final class ClassMenuProjector {
 
         return new ClassMenuView.FormView(
                 form.id(),
-                form.displayName(),
+                ClassText.formName(form),
                 form.band(),
                 progress.unlocked(),
                 !progress.unlocked() && !profile.optionalLockedRunId().isPresent()
@@ -102,8 +106,8 @@ final class ClassMenuProjector {
                 com.magmaguy.elitemobs.advancedcombat.challenges.ClassChallengeInstance.fee(form),
                 form.id().equals(selectedFormId),
                 form.id().equals(activeFormId),
-                lineage.root().displayName(),
-                catalog.progressionPathOf(form.id()).stream().map(ClassFormDefinition::displayName).toList(),
+                ClassText.formName(lineage.root()),
+                catalog.progressionPathOf(form.id()).stream().map(ClassText::formName).toList(),
                 form.parentId(),
                 catalog.childrenOf(form.id()).stream()
                         .map(child -> new ClassMenuView.FormLink(child.id()))
@@ -113,8 +117,9 @@ final class ClassMenuProjector {
                 xpSummary(form, progress),
                 requirements,
                 blockers,
-                lineage.resourceType().displayName(),
-                lineage.resourceType().description(),
+                lineage.resourceType(),
+                ClassText.resourceName(lineage.resourceType()),
+                ClassText.resourceDescription(lineage.resourceType()),
                 ability(form, AbilitySlot.MOBILITY, lineage.mobility()),
                 ability(form, AbilitySlot.SIGNATURE, form.signature()),
                 ability(form, AbilitySlot.UTILITY, form.utility()),
@@ -128,31 +133,32 @@ final class ClassMenuProjector {
         if (custom != null)
             return new ClassMenuView.AbilityView(
                     custom.registration().displayName(), custom.registration().description());
-        return new ClassMenuView.AbilityView(definition.displayName(), definition.description());
+        return new ClassMenuView.AbilityView(
+                ClassText.abilityName(definition), ClassText.abilityDescription(definition));
     }
 
     private static ClassMenuView.BlockerView blockerView(ClassCatalog catalog, UnlockBlocker blocker) {
         if (blocker.optionalReason().isPresent()) {
             return new ClassMenuView.BlockerView(
-                    catalog.require(blocker.formId()).displayName(),
+                    ClassText.formName(catalog.require(blocker.formId())),
                     0,
                     0,
                     null,
-                    blocker.reason());
+                    ClassText.blockerReason(blocker));
         }
         if (blocker.kind() == UnlockBlocker.Kind.FOUNDATION_SKILL) {
             return new ClassMenuView.BlockerView(
-                    blocker.skillType().getDisplayName(),
+                    ClassText.skillName(blocker.skillType()),
                     blocker.requiredLevel(),
                     blocker.currentLevel(),
                     null);
         }
         ClassFormDefinition requiredForm = catalog.require(blocker.formId());
         return new ClassMenuView.BlockerView(
-                requiredForm.displayName(),
+                ClassText.formName(requiredForm),
                 requiredForm.band().toEffectiveLevel(blocker.requiredLevel()),
                 blocker.currentLevel() == 0 ? 0 : requiredForm.band().toEffectiveLevel(blocker.currentLevel()),
-                catalog.lineageOf(requiredForm.id()).resourceType().displayName());
+                catalog.lineageOf(requiredForm.id()).resourceType());
     }
 
     static List<ClassMenuView.PassiveStat> passiveStats(
@@ -180,8 +186,8 @@ final class ClassMenuProjector {
         }
 
         List<ClassMenuView.PassiveStat> stats = new ArrayList<>();
-        addContribution(stats, always, "");
-        addMechanics(stats, alwaysMechanics, "");
+        addContribution(stats, always, null);
+        addMechanics(stats, alwaysMechanics, null);
         for (ConditionalContribution contribution : conditional)
             addContribution(stats, contribution.contribution(), contribution.suffix());
         for (ConditionalMechanics contribution : conditionalMechanics)
@@ -193,23 +199,24 @@ final class ClassMenuProjector {
             List<ClassMenuView.PassiveStat> stats,
             PassiveProfile.Contribution contribution,
             String suffix) {
-        addStat(stats, "Damage" + suffix, contribution.outgoingDamage());
-        addStat(stats, "Damage taken" + suffix, contribution.incomingDamage());
-        addStat(stats, "Speed" + suffix, contribution.movementSpeed());
-        addStat(stats, "Healing" + suffix, contribution.healingDone());
-        addStat(stats, "Ability cost reduction" + suffix, contribution.abilityCostReduction());
-        addStat(stats, "Healing received" + suffix, contribution.healingReceived());
+        addStat(stats, ClassUiText.STAT_DAMAGE, suffix, contribution.outgoingDamage());
+        addStat(stats, ClassUiText.STAT_DAMAGE_TAKEN, suffix, contribution.incomingDamage());
+        addStat(stats, ClassUiText.STAT_SPEED, suffix, contribution.movementSpeed());
+        addStat(stats, ClassUiText.STAT_HEALING, suffix, contribution.healingDone());
+        addStat(stats, ClassUiText.STAT_ABILITY_COST_REDUCTION, suffix, contribution.abilityCostReduction());
+        addStat(stats, ClassUiText.STAT_HEALING_RECEIVED, suffix, contribution.healingReceived());
     }
 
     private static String conditionSuffix(PassiveTrait trait) {
         return conditionSuffix(trait.conditions());
     }
 
+    /** The conditions joined into one phrase; empty for a stat that always applies. */
     private static String conditionSuffix(Set<PassiveCondition> conditions) {
-        return " " + conditions.stream()
+        return conditions.stream()
                 .map(ClassMenuProjector::conditionText)
                 .sorted()
-                .reduce((left, right) -> left + " and " + right)
+                .reduce(ClassText::and)
                 .orElseThrow();
     }
 
@@ -217,61 +224,62 @@ final class ClassMenuProjector {
             List<ClassMenuView.PassiveStat> stats,
             PassiveMechanics mechanics,
             String suffix) {
-        addMultiplierStat(stats, "Burst healing" + suffix, mechanics.burstHealingMultiplier());
-        addMultiplierStat(stats, "Periodic healing" + suffix, mechanics.periodicHealingMultiplier());
-        addMultiplierStat(stats, "Healing against groups" + suffix,
+        addMultiplierStat(stats, ClassUiText.STAT_BURST_HEALING, suffix, mechanics.burstHealingMultiplier());
+        addMultiplierStat(stats, ClassUiText.STAT_PERIODIC_HEALING, suffix, mechanics.periodicHealingMultiplier());
+        addMultiplierStat(stats, ClassUiText.STAT_HEALING_AGAINST_GROUPS, suffix,
                 mechanics.groupedEnemyHealingMultiplier());
-        addMultiplierStat(stats, "Periodic duration" + suffix, mechanics.periodicDurationMultiplier());
-        addMultiplierStat(stats, "Shield strength" + suffix, mechanics.shieldStrengthMultiplier());
-        addMultiplierStat(stats, "Damage taken through links" + suffix,
+        addMultiplierStat(stats, ClassUiText.STAT_PERIODIC_DURATION, suffix, mechanics.periodicDurationMultiplier());
+        addMultiplierStat(stats, ClassUiText.STAT_SHIELD_STRENGTH, suffix, mechanics.shieldStrengthMultiplier());
+        addMultiplierStat(stats, ClassUiText.STAT_DAMAGE_TAKEN_THROUGH_LINKS, suffix,
                 mechanics.redirectedDamageMultiplier());
-        addMultiplierStat(stats, "Control duration" + suffix, mechanics.controlDurationMultiplier());
-        addMultiplierStat(stats, "Control power" + suffix, mechanics.controlPotencyMultiplier());
-        addStat(stats, "Ability cost reduction" + suffix, 1D - mechanics.abilityCostMultiplier());
-        addStat(stats, "Control resistance" + suffix, mechanics.controlResistanceFraction());
-        addStat(stats, "Party speed" + suffix, mechanics.partyMovementSpeedAdjustment());
+        addMultiplierStat(stats, ClassUiText.STAT_CONTROL_DURATION, suffix, mechanics.controlDurationMultiplier());
+        addMultiplierStat(stats, ClassUiText.STAT_CONTROL_POWER, suffix, mechanics.controlPotencyMultiplier());
+        addStat(stats, ClassUiText.STAT_ABILITY_COST_REDUCTION, suffix, 1D - mechanics.abilityCostMultiplier());
+        addStat(stats, ClassUiText.STAT_CONTROL_RESISTANCE, suffix, mechanics.controlResistanceFraction());
+        addStat(stats, ClassUiText.STAT_PARTY_SPEED, suffix, mechanics.partyMovementSpeedAdjustment());
     }
 
     private static void addMultiplierStat(
             List<ClassMenuView.PassiveStat> stats,
-            String label,
+            ClassUiText label,
+            String condition,
             double multiplier) {
-        addStat(stats, label, multiplier - 1D);
+        addStat(stats, label, condition, multiplier - 1D);
     }
 
     private static String conditionText(PassiveCondition condition) {
-        return switch (condition) {
-            case ALWAYS -> "always";
-            case HEALTH_BELOW_75 -> "under 75% HP";
-            case HEALTH_BELOW_50 -> "under 50% HP";
-            case HEALTH_BELOW_25 -> "under 25% HP";
-            case MOVING -> "while moving";
-            case STANDING -> "while still";
-            case DRAWING_RANGED_WEAPON -> "while drawing a bow or crossbow";
-            case RECENTLY_HIT -> "after being hit";
-            case NOT_RECENTLY_HIT -> "while unhit";
-            case GROUPED -> "near allies";
-            case SOLO -> "while alone";
-            case TARGET_WOUNDED -> "against wounded foes";
-            case TARGET_HEALTHY -> "against healthy foes";
-            case TARGET_BOSS -> "against bosses";
-            case TARGET_ORDINARY -> "against ordinary foes";
-            case TARGET_CONTROLLED -> "against controlled foes";
-            case TARGET_UNCONTROLLED -> "against uncontrolled foes";
-            case TARGET_ISOLATED -> "against lone foes";
-            case TARGET_GROUPED -> "against groups";
-            case CLOSE_RANGE -> "at close range";
-            case LONG_RANGE -> "at long range";
-            case CRITICAL_HIT -> "on critical hits";
-            case RANGED_ATTACK -> "on ranged attacks";
-            case CLASS_ABILITY_DAMAGE -> "on ability damage";
-            case AREA_CLASS_ABILITY_DAMAGE -> "on area ability damage";
-            case TRAP_CLASS_ABILITY_DAMAGE -> "on trap damage";
-            case BLAST_CLASS_ABILITY_DAMAGE -> "on blast damage";
-            case SPELL_DAMAGE -> "on spell damage";
-            case RECENT_ELITE_KILL -> "after an Elite kill";
-            case WARD_BROKEN -> "after your ward breaks";
-        };
+        return ui(switch (condition) {
+            case ALWAYS -> ClassUiText.CONDITION_ALWAYS;
+            case HEALTH_BELOW_75 -> ClassUiText.CONDITION_HEALTH_BELOW_75;
+            case HEALTH_BELOW_50 -> ClassUiText.CONDITION_HEALTH_BELOW_50;
+            case HEALTH_BELOW_25 -> ClassUiText.CONDITION_HEALTH_BELOW_25;
+            case MOVING -> ClassUiText.CONDITION_MOVING;
+            case STANDING -> ClassUiText.CONDITION_STANDING;
+            case DRAWING_RANGED_WEAPON -> ClassUiText.CONDITION_DRAWING_RANGED_WEAPON;
+            case RECENTLY_HIT -> ClassUiText.CONDITION_RECENTLY_HIT;
+            case NOT_RECENTLY_HIT -> ClassUiText.CONDITION_NOT_RECENTLY_HIT;
+            case GROUPED -> ClassUiText.CONDITION_GROUPED;
+            case SOLO -> ClassUiText.CONDITION_SOLO;
+            case TARGET_WOUNDED -> ClassUiText.CONDITION_TARGET_WOUNDED;
+            case TARGET_HEALTHY -> ClassUiText.CONDITION_TARGET_HEALTHY;
+            case TARGET_BOSS -> ClassUiText.CONDITION_TARGET_BOSS;
+            case TARGET_ORDINARY -> ClassUiText.CONDITION_TARGET_ORDINARY;
+            case TARGET_CONTROLLED -> ClassUiText.CONDITION_TARGET_CONTROLLED;
+            case TARGET_UNCONTROLLED -> ClassUiText.CONDITION_TARGET_UNCONTROLLED;
+            case TARGET_ISOLATED -> ClassUiText.CONDITION_TARGET_ISOLATED;
+            case TARGET_GROUPED -> ClassUiText.CONDITION_TARGET_GROUPED;
+            case CLOSE_RANGE -> ClassUiText.CONDITION_CLOSE_RANGE;
+            case LONG_RANGE -> ClassUiText.CONDITION_LONG_RANGE;
+            case CRITICAL_HIT -> ClassUiText.CONDITION_CRITICAL_HIT;
+            case RANGED_ATTACK -> ClassUiText.CONDITION_RANGED_ATTACK;
+            case CLASS_ABILITY_DAMAGE -> ClassUiText.CONDITION_CLASS_ABILITY_DAMAGE;
+            case AREA_CLASS_ABILITY_DAMAGE -> ClassUiText.CONDITION_AREA_CLASS_ABILITY_DAMAGE;
+            case TRAP_CLASS_ABILITY_DAMAGE -> ClassUiText.CONDITION_TRAP_CLASS_ABILITY_DAMAGE;
+            case BLAST_CLASS_ABILITY_DAMAGE -> ClassUiText.CONDITION_BLAST_CLASS_ABILITY_DAMAGE;
+            case SPELL_DAMAGE -> ClassUiText.CONDITION_SPELL_DAMAGE;
+            case RECENT_ELITE_KILL -> ClassUiText.CONDITION_RECENT_ELITE_KILL;
+            case WARD_BROKEN -> ClassUiText.CONDITION_WARD_BROKEN;
+        });
     }
 
     private record ConditionalContribution(
@@ -284,27 +292,33 @@ final class ClassMenuProjector {
             PassiveMechanics mechanics) {
     }
 
+    /** {@code condition} is the phrase from {@link #conditionSuffix}, or null for a stat that always applies. */
     private static void addStat(
             List<ClassMenuView.PassiveStat> stats,
-            String label,
+            ClassUiText stat,
+            String condition,
             double fraction) {
-        if (Math.abs(fraction) > 1.0E-9D)
-            stats.add(new ClassMenuView.PassiveStat(label, fraction));
+        if (Math.abs(fraction) <= 1.0E-9D) return;
+        String label = condition == null
+                ? ui(stat)
+                : ui(ClassUiText.STAT_WITH_CONDITION, "$stat", ui(stat), "$condition", condition);
+        boolean lowerIsBetter = stat == ClassUiText.STAT_DAMAGE_TAKEN || stat == ClassUiText.STAT_DAMAGE_TAKEN_THROUGH_LINKS;
+        stats.add(new ClassMenuView.PassiveStat(label, fraction, lowerIsBetter));
     }
 
     private static String xpSummary(ClassFormDefinition form, FormProgressSnapshot progress) {
-        if (!progress.unlocked()) return "Unavailable until this form is unlocked.";
+        if (!progress.unlocked()) return ui(ClassUiText.XP_UNAVAILABLE);
         if (progress.xp() >= progress.xpAtCap()) {
             if (progress.capReason() == ProgressionCapReason.BAND_COMPLETE) {
-                return "Capped. Choose a specialization. No XP is earned.";
+                return ui(ClassUiText.XP_CAPPED_BAND);
             }
-            String skills = String.join(" and ", progress.limitingSkills().stream()
-                    .map(SkillType::getDisplayName).toList());
-            return "Capped. Raise " + skills + ". No XP is earned.";
+            String skills = progress.limitingSkills().stream()
+                    .map(ClassText::skillName).reduce(ClassText::and).orElse("");
+            return ui(ClassUiText.XP_CAPPED_SKILLS, "$needed", skills);
         }
         long curveBaseline = SkillXPCalculator.totalXPForLevel(form.band().effectiveStart());
         long currentLevelStart = SkillXPCalculator.totalXPForLevel(progress.effectiveLevel()) - curveBaseline;
         long nextLevelXp = SkillXPCalculator.xpToNextLevel(progress.effectiveLevel());
-        return Math.max(0, progress.xp() - currentLevelStart) + "/" + nextLevelXp + " XP";
+        return ui(ClassUiText.XP_PROGRESS, "$xp", Math.max(0, progress.xp() - currentLevelStart), "$next", nextLevelXp);
     }
 }

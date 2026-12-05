@@ -3,6 +3,8 @@ package com.magmaguy.elitemobs.advancedcombat;
 import com.magmaguy.elitemobs.api.EliteMobDamagedByPlayerEvent;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassFormDefinition;
 import com.magmaguy.elitemobs.advancedcombat.presentation.ClassPresentationTheme;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassText;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassUiText;
 import com.magmaguy.elitemobs.presentation.actionbar.ActionBarCompositor;
 import com.magmaguy.elitemobs.skills.SkillType;
 import com.magmaguy.elitemobs.skills.WeaponIdentityResolver;
@@ -18,7 +20,8 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
+
+import static com.magmaguy.elitemobs.advancedcombat.presentation.ClassText.ui;
 
 /**
  * Encourages playing the active class's weapons: class weapons hit elites 10% harder and
@@ -62,30 +65,32 @@ public final class ClassWeaponAffinity implements Listener {
                 .orElse(null);
         if (form == null) return;
         lastWarnings.put(player.getUniqueId(), now);
-        String header = ClassPresentationTheme.gradient(ClassPresentationTheme.RED, "Off-class weapon");
+        String header = ClassPresentationTheme.gradient(ClassPresentationTheme.RED, ui(ClassUiText.WEAPON_OFF_CLASS));
         String bonus = bonusDescription(form);
         ActionBarCompositor.show(
                 player,
                 ActionBarCompositor.Source.AFFINITY_WARNING,
                 ChatColorConverter.convert(
-                        header + " &8» &c-" + OFF_CLASS_WEAPON_PENALTY_PERCENT + "% damage&7. " + bonus));
+                        header + " &8» " + ui(ClassUiText.WEAPON_OFF_CLASS_SHORT,
+                                "$percent", OFF_CLASS_WEAPON_PENALTY_PERCENT) + " " + bonus));
         if (chatWarnedThisSession.add(player.getUniqueId()))
             player.sendMessage(ChatColorConverter.convert(
-                    header + " &8» &7This weapon does not match your class: &c-"
-                            + OFF_CLASS_WEAPON_PENALTY_PERCENT + "% damage&7."
-                            + " " + bonus));
+                    header + " &8» " + ui(ClassUiText.WEAPON_OFF_CLASS_CHAT,
+                            "$percent", OFF_CLASS_WEAPON_PENALTY_PERCENT) + " " + bonus));
     }
 
     public static String description(ClassFormDefinition form) {
-        return bonusDescription(form) + " &7Other weapons deal &c"
-                + OFF_CLASS_WEAPON_PENALTY_PERCENT + "% less damage&7.";
+        return bonusDescription(form) + " "
+                + ui(ClassUiText.WEAPON_PENALTY, "$percent", OFF_CLASS_WEAPON_PENALTY_PERCENT);
     }
 
     private static String bonusDescription(ClassFormDefinition form) {
-        return "&f" + form.weaponAffinities().stream()
-                .map(SkillType::getDisplayName).collect(Collectors.joining(" &7and &f"))
-                + " &7deal &a" + CLASS_WEAPON_BONUS_PERCENT + "% more damage &7with &f"
-                + form.displayName() + "&7.";
+        String weapons = form.weaponAffinities().stream()
+                .map(ClassText::skillName)
+                .reduce((left, right) -> ui(ClassUiText.WEAPON_AND, "$left", left, "$right", right))
+                .orElse("");
+        return ui(ClassUiText.WEAPON_BONUS, "$weapons", weapons,
+                "$percent", CLASS_WEAPON_BONUS_PERCENT, "$class", ClassText.formName(form));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

@@ -8,6 +8,8 @@ import com.magmaguy.elitemobs.api.internal.RemovalReason;
 import com.magmaguy.elitemobs.economy.EconomyHandler;
 import com.magmaguy.elitemobs.advancedcombat.AdvancedCombatModule;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassFormDefinition;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassText;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassUiText;
 import com.magmaguy.elitemobs.instanced.InstancePlayerManager;
 import com.magmaguy.elitemobs.instanced.MatchInstance;
 import com.magmaguy.elitemobs.instanced.arena.ArenaContainer;
@@ -232,9 +234,10 @@ public final class ClassChallengeInstance extends MatchInstance implements Liste
         }
         if (classUnlocked && challenger.isOnline() && AdvancedCombatModule.isInitialized()) {
             AdvancedCombatModule.get().onClassTrialEnded(challenger);
-            tell(challenger, "&aUnlocked and activated " + trial.form().displayName() + "!");
-            challenger.sendTitle(ChatColorConverter.convert("&6Class Unlocked!"),
-                    ChatColorConverter.convert("&f" + trial.form().displayName() + " &ais now active"),
+            String className = ClassText.formName(trial.form());
+            tell(challenger, ClassText.ui(ClassUiText.TRIAL_UNLOCKED, "$class", className));
+            challenger.sendTitle(ChatColorConverter.convert(ClassText.ui(ClassUiText.TRIAL_UNLOCKED_TITLE)),
+                    ChatColorConverter.convert(ClassText.ui(ClassUiText.TRIAL_UNLOCKED_SUBTITLE, "$class", className)),
                     10, 70, 20);
             challenger.playSound(challenger.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 1f, 1f);
         }

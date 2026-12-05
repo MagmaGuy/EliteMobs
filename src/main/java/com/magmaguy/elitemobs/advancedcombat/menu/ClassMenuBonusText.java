@@ -1,8 +1,12 @@
 package com.magmaguy.elitemobs.advancedcombat.menu;
 
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassUiText;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+
+import static com.magmaguy.elitemobs.advancedcombat.presentation.ClassText.ui;
 
 /** Shared concise, level-aware passive copy for dialog and chest menus. */
 final class ClassMenuBonusText {
@@ -14,10 +18,10 @@ final class ClassMenuBonusText {
     static List<String> lines(
             ClassMenuView.FormView form,
             ClassMenuView.PassiveView passive) {
-        String styledHeader = (passive.preview() ? "&8Preview &8• " : "")
-                + ClassMenuStyle.section(ClassMenuStyle.PURPLE, "Bonus")
+        String styledHeader = (passive.preview() ? ui(ClassUiText.PREVIEW) + " &8• " : "")
+                + ClassMenuStyle.section(ClassMenuStyle.PURPLE, ui(ClassUiText.BONUS))
                 + " " + ClassMenuStyle.themed(form, passive.sourceFormName())
-                + " &8• &7Lv &f" + passive.contributionLevel();
+                + " &8• " + ui(ClassUiText.BONUS_LEVEL, "$level", passive.contributionLevel());
 
         List<String> lines = new ArrayList<>();
         lines.add(styledHeader);
@@ -29,7 +33,7 @@ final class ClassMenuBonusText {
         for (ClassMenuView.PassiveStat stat : passive.stats()) {
             String percent = signedPercent(stat.fraction());
             String value = stat.label() + " " + percent;
-            boolean beneficial = stat.label().startsWith("Damage taken")
+            boolean beneficial = stat.lowerIsBetter()
                     ? stat.fraction() < 0D
                     : stat.fraction() > 0D;
             String styledValue = "&7" + stat.label() + " "

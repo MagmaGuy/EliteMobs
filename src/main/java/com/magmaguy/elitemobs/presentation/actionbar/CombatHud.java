@@ -44,7 +44,8 @@ public final class CombatHud {
         bar(line, 5, '\uE980', player.getExp(), 1, 180, false, animationFrame);
         classDiamond(line, player, animationFrame, active);
         String className = AdvancedCombatModule.activeClassLineageSnapshot(player.getUniqueId())
-                .map(lineage -> lineage.activeForm().displayName()).orElse("");
+                .map(lineage -> com.magmaguy.elitemobs.advancedcombat.presentation.ClassText.formName(
+                        lineage.activeForm())).orElse("");
         if (active) abilityIcons(line, player);
         // All overlays return to the layout origin. The total advance is the full panel width,
         // so the action bar centers the art and the layout together.

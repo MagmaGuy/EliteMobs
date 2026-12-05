@@ -3,6 +3,7 @@ package com.magmaguy.elitemobs.advancedcombat.input;
 import com.magmaguy.elitemobs.combatsystem.CombatDamageContext;
 import com.magmaguy.elitemobs.advancedcombat.MonotonicTickClock;
 import com.magmaguy.elitemobs.advancedcombat.presentation.ClassPresentationTheme;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassUiText;
 import com.magmaguy.elitemobs.advancedcombat.classes.AbilitySlot;
 import com.magmaguy.elitemobs.presentation.actionbar.ActionBarCompositor;
 import org.bukkit.Bukkit;
@@ -33,6 +34,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+
+import static com.magmaguy.elitemobs.advancedcombat.presentation.ClassText.ui;
 
 /**
  * Interprets the F-key ability layer without owning combat behavior.
@@ -340,13 +343,15 @@ public final class ClassAbilityInputRouter implements Listener {
 
     private static void sendControlFeedback(Player player, ClassControlMode.FAction action, boolean javaKeys) {
         String header = ClassPresentationTheme.gradient(
-                ClassPresentationTheme.PURPLE, "Class Controls");
+                ClassPresentationTheme.PURPLE, ui(ClassUiText.CONTROLS_TOGGLE_HEADER));
         String message = switch (action) {
-            case TOGGLED_ON -> header + " &8» &aON &8- " + (javaKeys
-                    ? "&7F,F: Mobility | F+LMB: Signature | F+RMB: Utility"
-                    : com.magmaguy.elitemobs.advancedcombat.presentation.ClassSkillTutorial.BEDROCK_CONTROLS);
-            case TOGGLED_OFF -> header + " &8» &cOFF &8- " + (javaKeys ? "&7F swaps hands again" : "&7sneaking is just sneaking again");
-            case TOGGLE_BLOCKED -> header + " &8» &cBLOCKED &8- &7outside EliteMobs worlds";
+            case TOGGLED_ON -> header + " &8» " + ui(ClassUiText.CONTROLS_TOGGLE_ON) + " &8- " + (javaKeys
+                    ? com.magmaguy.elitemobs.advancedcombat.presentation.ClassSkillTutorial.controls()
+                    : com.magmaguy.elitemobs.advancedcombat.presentation.ClassSkillTutorial.bedrockControls());
+            case TOGGLED_OFF -> header + " &8» " + ui(ClassUiText.CONTROLS_TOGGLE_OFF) + " &8- "
+                    + ui(javaKeys ? ClassUiText.CONTROLS_OFF_JAVA : ClassUiText.CONTROLS_OFF_BEDROCK);
+            case TOGGLE_BLOCKED -> header + " &8» " + ui(ClassUiText.CONTROLS_TOGGLE_BLOCKED) + " &8- "
+                    + ui(ClassUiText.CONTROLS_BLOCKED_REASON);
             default -> null;
         };
         if (message != null)

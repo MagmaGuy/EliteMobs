@@ -57,6 +57,18 @@ public class TranslationsConfig {
         return translated;
     }
 
+    /**
+     * {@link #add(String, String, String)} without the colour conversion, for text the caller fills in and converts
+     * afterwards, as it does in English. Returns the English when there is no usable translation.
+     */
+    public static String addRaw(String filename, String key, String value) {
+        if (value == null || isEnglish() || translationsConfigFields == null) return value;
+        translationsConfigFields.add(filename, key, value);
+        if (!(translationsConfigFields.getRaw(filename, key) instanceof String translated) || translated.isBlank())
+            return value;
+        return usesUnknownPlaceholders(filename, key, translated, value) ? value : translated;
+    }
+
     // $prefix is replaced as a literal substring and its stock texts run straight into words ("$prefixYou are..."), so it
     // is matched on its own first; otherwise "$prefixYou" and "$prefixDu" would read as two different placeholders.
     private static final java.util.regex.Pattern PLACEHOLDER = java.util.regex.Pattern.compile("\\$prefix|\\$[A-Za-z][A-Za-z0-9_]*");
