@@ -215,6 +215,7 @@ public class LuaElitePower extends ElitePower {
             // EliteMobSpawnEvent), so a tick-only boss script still starts its on_game_tick loop.
             instance.start();
             instance.setPaused(powerPauseState.isPaused());
+            scriptableBoss.warmContextTables(instance);
         } catch (Exception exception) {
             if (instance != null) {
                 try {

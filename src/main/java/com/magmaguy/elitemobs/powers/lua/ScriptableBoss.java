@@ -209,6 +209,30 @@ public class ScriptableBoss extends ScriptableEntity {
         this.helpersReady = true;
     }
 
+    // Whether the boss context tables were built since these classes loaded; see warmContextTables.
+    private static boolean contextTablesWarm;
+    private static final java.util.List<String> WARM_CONTEXT_KEYS = java.util.List.of(
+            "log", "cooldowns", "scheduler", "players", "entities", "vectors", "world", "settings", "zones", "script");
+
+    /**
+     * Builds every context table a boss script can read, and drops them, once per class load (a reload keeps the
+     * classes linked; a new jar starts cold). The first build loads and links EliteMobs' Lua table classes and the
+     * hundreds of lambdas they hold: 25-40 ms on a cold server, which the first script to read {@code context.boss}
+     * or {@code context.scheduler} was charged inside MagmaCore's 50 ms Lua CPU budget, so a script that only
+     * schedules could fail its on_spawn. Called before the first hook, outside any Lua limit unless the boss was
+     * spawned from another script. Building a table only creates functions; nothing runs.
+     */
+    void warmContextTables(ScriptInstance instance) {
+        if (contextTablesWarm) return;
+        contextTablesWarm = true;
+        try {
+            buildContextTable(instance);
+            for (String key : WARM_CONTEXT_KEYS) resolveExtraContext(key, instance);
+        } catch (RuntimeException | LinkageError failure) {
+            Logger.warn("Could not prepare the Lua boss tables ahead of time: " + failure);
+        }
+    }
+
     // ── ScriptableEntity contract ───────────────────────────────────────
 
     @Override
