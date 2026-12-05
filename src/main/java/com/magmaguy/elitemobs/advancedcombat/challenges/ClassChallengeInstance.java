@@ -67,25 +67,25 @@ public final class ClassChallengeInstance extends MatchInstance implements Liste
         if (!Bukkit.isPrimaryThread()) throw new IllegalStateException("Trial admission requires the server thread");
         var module = AdvancedCombatModule.get();
         if (!module.canChallenge(player, formId)) {
-            tell(player, "&cMeet this class's training requirements before challenging its instructor.");
+            tell(player, ClassText.ui(ClassUiText.TRIAL_REQUIREMENTS_UNMET));
             return;
         }
         var form = module.catalog().require(formId);
         if (Double.compare(quotedFee, fee(form)) != 0) {
-            tell(player, "&eThe entry fee changed. Reopen the class menu for the current price.");
+            tell(player, ClassText.ui(ClassUiText.TRIAL_FEE_CHANGED));
             return;
         }
         ArenaInstance league = ArenaInstance.getArenaInstances().get("wood_league.yml");
         if (league == null || league.isDefunct()) {
-            tell(player, "&cThe Wood League arena is not available.");
+            tell(player, ClassText.ui(ClassUiText.TRIAL_ARENA_MISSING));
             return;
         }
         if (league.getContainer().occupied()) {
-            tell(player, "&eThe arena is in use. Wait for the current group or class trial to finish.");
+            tell(player, ClassText.ui(ClassUiText.TRIAL_ARENA_BUSY));
             return;
         }
         if (EconomyHandler.checkCurrency(player.getUniqueId()) < quotedFee) {
-            tell(player, "&cThis attempt costs " + EconomyHandler.formatCurrency(quotedFee) + " coins.");
+            tell(player, ClassText.ui(ClassUiText.TRIAL_FEE_UNAFFORDABLE, "$fee", EconomyHandler.formatCurrency(quotedFee)));
             return;
         }
         ClassTrialDefinition trial;
@@ -93,7 +93,7 @@ public final class ClassChallengeInstance extends MatchInstance implements Liste
             trial = ClassTrialDefinition.forForm(formId);
         } catch (RuntimeException failure) {
             Logger.warn("Could not prepare class trial " + formId + ": " + failure.getMessage());
-            tell(player, "&cThis instructor's trial is unavailable. Ask an administrator to check its required content. You were not charged.");
+            tell(player, ClassText.ui(ClassUiText.TRIAL_CONTENT_MISSING));
             return;
         }
         ClassChallengeInstance run = new ClassChallengeInstance(league.getContainer(), player, trial, quotedFee);
@@ -109,7 +109,7 @@ public final class ClassChallengeInstance extends MatchInstance implements Liste
         } catch (RuntimeException failure) {
             run.destroyMatch();
             Logger.warn("Could not admit class trial " + formId + ": " + failure.getMessage());
-            tell(player, "&cThe trial could not begin. You were not charged.");
+            tell(player, ClassText.ui(ClassUiText.TRIAL_ADMIT_FAILED));
         }
     }
 
@@ -137,7 +137,7 @@ public final class ClassChallengeInstance extends MatchInstance implements Liste
             if (!instructor.exists()) throw new IllegalStateException("Instructor spawn was rejected");
             requireActivePowers();
             if (!EconomyHandler.tryWithdraw(challenger.getUniqueId(), quotedFee)) {
-                tell(challenger, "&cThe entry fee could not be paid. The trial was cancelled.");
+                tell(challenger, ClassText.ui(ClassUiText.TRIAL_FEE_FAILED));
                 destroyMatch();
                 return;
             }
@@ -147,7 +147,7 @@ public final class ClassChallengeInstance extends MatchInstance implements Liste
             combatTask = Bukkit.getScheduler().runTaskTimer(MetadataHandler.PLUGIN, this::tickCombat, 5, 5);
         } catch (RuntimeException failure) {
             Logger.warn("Class trial " + trial.form().id() + " failed: " + failure.getMessage());
-            tell(challenger, "&cThe instructor could not complete this trial.");
+            tell(challenger, ClassText.ui(ClassUiText.TRIAL_INSTRUCTOR_FAILED));
             refund();
             endMatch();
         }
@@ -157,7 +157,7 @@ public final class ClassChallengeInstance extends MatchInstance implements Liste
         if (closing || state != InstancedRegionState.ONGOING) return;
         if (!instructor.exists()) {
             // Despawns, reloads and other removals never count as completing training.
-            tell(challenger, "&cThe instructor disappeared; no class was unlocked.");
+            tell(challenger, ClassText.ui(ClassUiText.TRIAL_INSTRUCTOR_GONE));
             refund();
             endMatch();
             return;
@@ -171,7 +171,7 @@ public final class ClassChallengeInstance extends MatchInstance implements Liste
             return;
         }
         if ((elapsedTicks += 5) >= 6000 && state == InstancedRegionState.ONGOING) {
-            tell(challenger, "&eThe trial time limit was reached.");
+            tell(challenger, ClassText.ui(ClassUiText.TRIAL_TIME_LIMIT));
             defeat();
         }
     }
@@ -199,7 +199,7 @@ public final class ClassChallengeInstance extends MatchInstance implements Liste
             classUnlocked = true;
             victory();
         } else {
-            tell(challenger, "&cYour class data became unavailable. Contact an administrator about this victory.");
+            tell(challenger, ClassText.ui(ClassUiText.TRIAL_DATA_UNAVAILABLE));
             refund();
             endMatch();
         }
@@ -264,7 +264,7 @@ public final class ClassChallengeInstance extends MatchInstance implements Liste
         if (!feeCharged) return;
         feeCharged = false;
         if (EconomyHandler.refundPayment(challenger.getUniqueId(), quotedFee))
-            tell(challenger, "&eYour trial entry fee was refunded.");
+            tell(challenger, ClassText.ui(ClassUiText.TRIAL_REFUNDED));
         else Logger.warn("Trial refund failed for " + challenger.getUniqueId() + ": " + quotedFee);
     }
 
