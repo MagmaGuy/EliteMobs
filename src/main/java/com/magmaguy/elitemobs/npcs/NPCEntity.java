@@ -290,6 +290,15 @@ public class NPCEntity implements PersistentObject, PersistentMovingEntity {
         else if (disguiseQueued) {
             DisguiseEntity.setDisguiseNameVisibility(true, villager, displayName);
             isDisguised = true;
+            // On Spigot LibsDisguises consumes the queued disguise at the spawn event without starting it (seen on
+            // Spigot 26.3 with LibsDisguises 26.9.26), so the NPC stayed a villager; disguise it directly instead.
+            LivingEntity queuedBody = villager;
+            Bukkit.getScheduler().runTaskLater(MetadataHandler.PLUGIN, () -> {
+                if (villager != queuedBody || !queuedBody.isValid()
+                        || !Bukkit.getPluginManager().isPluginEnabled("LibsDisguises")
+                        || DisguiseEntity.isDisguised(queuedBody)) return;
+                setDisguise(queuedBody);
+            }, 2L);
         } else
             setDisguise(villager);
         EntityTracker.registerNPCEntity(this);
