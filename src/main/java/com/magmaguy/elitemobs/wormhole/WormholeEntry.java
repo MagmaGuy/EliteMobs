@@ -204,7 +204,38 @@ public class WormholeEntry implements PersistentObject {
         return teleportLocation.clone();
     }
 
+    /**
+     * The package this end leads to while that package exists but is not installed, or null. Read when a player
+     * uses the portal rather than stored: wormholes load before packages do, and a package can be installed or
+     * removed later, so a message chosen at construction goes stale.
+     */
+    public EMPackage getUninstalledDestinationPackage() {
+        if (locationString == null || locationString.contains(",")) return null;
+        EMPackage emPackage = EMPackage.getEmPackages().get(locationString);
+        if (emPackage == null || (emPackage.isDownloaded() && emPackage.isInstalled())) return null;
+        return emPackage;
+    }
+
+    /** True for a coordinate end whose world is not loaded. */
+    boolean isCoordinateInUnloadedWorld() {
+        if (locationString == null || !locationString.contains(",")) return false;
+        try {
+            return location == null || location.getWorld() == null;
+        } catch (IllegalArgumentException unloaded) {
+            return true;
+        }
+    }
+
+    private void clearUnavailableMessages() {
+        portalMissingMessage = null;
+        opMessage = null;
+        showDownloadHint = false;
+    }
+
     private void setLocationFromConfiguration() {
+        // Recomputed from scratch each time: a world that loads after this entry was built (dungeon worlds load after
+        // wormholes on every boot) must not keep the "set up this portal" message from the first, unresolved attempt.
+        clearUnavailableMessages();
         if (locationString.contains(",")) {
             this.worldName = ConfigurationLocation.worldName(locationString);
             this.location = ConfigurationLocation.serialize(locationString);
@@ -229,6 +260,7 @@ public class WormholeEntry implements PersistentObject {
     }
 
     public void onDungeonInstall() {
+        clearUnavailableMessages();
         this.location = getDungeonLocation();
         if (persistentObjectHandler != null) persistentObjectHandler.remove();
         persistentObjectHandler = new PersistentObjectHandler(this);

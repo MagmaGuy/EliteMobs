@@ -604,6 +604,8 @@ public class EliteMobs extends JavaPlugin {
             if (emPackage.isInstalled())
                 for (Wormhole wormhole : Wormhole.getWormholes())
                     wormhole.onDungeonInstall(emPackage.getContentPackagesConfigFields().getFilename());
+        //Next tick, once every plugin that loads worlds has enabled
+        Bukkit.getScheduler().runTask(this, Wormhole::warnAboutUnloadedWorlds);
 
         //Initialize custom spawn methods, this runs late because it compares loaded worlds against worlds listed in the config
         initializationContext.step("Custom Spawns");

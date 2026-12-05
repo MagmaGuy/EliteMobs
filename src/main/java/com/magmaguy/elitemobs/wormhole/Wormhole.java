@@ -124,6 +124,27 @@ public class Wormhole {
         if (wormholeEntry2 != null) wormholeEntry2.stop();
     }
 
+    /**
+     * One console line after startup naming every coordinate end whose world is still not loaded. Players using such a
+     * portal are told it leads nowhere, and nothing else tells the admin why.
+     */
+    public static void warnAboutUnloadedWorlds() {
+        List<String> ends = new ArrayList<>();
+        for (Wormhole wormhole : wormholes) {
+            if (wormhole.isInstanceCopy()) continue;
+            describeIfUnloaded(ends, wormhole, wormhole.wormholeEntry1, 1);
+            describeIfUnloaded(ends, wormhole, wormhole.wormholeEntry2, 2);
+        }
+        if (ends.isEmpty()) return;
+        Logger.warn("These wormhole ends are in worlds that are not loaded, so they will not work until those worlds load: "
+                + String.join(", ", ends));
+    }
+
+    private static void describeIfUnloaded(List<String> ends, Wormhole wormhole, WormholeEntry entry, int number) {
+        if (entry == null || !entry.isCoordinateInUnloadedWorld()) return;
+        ends.add(wormhole.wormholeConfigFields.getFilename() + " location" + number + " (world " + entry.getWorldName() + ")");
+    }
+
     public void onDungeonInstall(String dungeonFilename) {
         if (getWormholeEntry1() != null &&
                 getWormholeEntry1().getLocationString() != null &&

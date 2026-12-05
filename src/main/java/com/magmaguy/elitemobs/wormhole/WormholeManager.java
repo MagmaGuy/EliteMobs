@@ -191,6 +191,15 @@ public class WormholeManager {
             }
         }
         if (destinationInvalid) {
+            // Decided now rather than from what the entry stored when it was built: wormholes load before packages, and
+            // a package can be installed or removed afterwards.
+            EMPackage uninstalledPackage = destinationEntry.getUninstalledDestinationPackage();
+            if (uninstalledPackage != null) {
+                player.sendMessage(WormholesConfig.getDungeonNotInstalledMessage()
+                        .replace("$dungeonID", uninstalledPackage.getContentPackagesConfigFields().getName()));
+                if (player.isOp() || player.hasPermission("elitemobs.*")) sendDownloadHint(player);
+                return;
+            }
             // Check destination entry for messages first (it's the broken side), then source entry
             String missingMessage = destinationEntry.getPortalMissingMessage();
             if (missingMessage == null) missingMessage = sourceEntry.getPortalMissingMessage();
