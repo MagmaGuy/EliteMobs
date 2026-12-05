@@ -1,5 +1,7 @@
 package com.magmaguy.elitemobs.advancedcombat.abilities;
 
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassText;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassUiText;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
@@ -102,7 +104,7 @@ final class DivineSteedManager implements Listener, AutoCloseable {
         horse.setDomestication(horse.getMaxDomestication());
         horse.setColor(Horse.Color.WHITE);
         horse.setStyle(Horse.Style.NONE);
-        horse.setCustomName("Divine Steed");
+        horse.setCustomName(ClassText.ui(ClassUiText.STEED_NAME));
         horse.setCustomNameVisible(false);
         horse.setCanPickupItems(false);
         horse.setLootTable(null);

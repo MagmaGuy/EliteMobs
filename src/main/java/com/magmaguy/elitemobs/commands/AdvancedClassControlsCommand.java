@@ -1,5 +1,7 @@
 package com.magmaguy.elitemobs.commands;
 
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassText;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassUiText;
 import com.magmaguy.elitemobs.advancedcombat.AdvancedCombatModule;
 import com.magmaguy.magmacore.command.AdvancedCommand;
 import com.magmaguy.magmacore.command.CommandData;
@@ -14,7 +16,7 @@ public final class AdvancedClassControlsCommand extends AdvancedCommand {
         super(List.of("class"));
         addLiteral("controls");
         setUsage("/em class controls");
-        setDescription("Toggles [Beta] Advanced Combat System class controls outside EliteMobs content.");
+        setDescription(ClassText.ui(ClassUiText.COMMAND_DESCRIPTION_CONTROLS));
         setPermission("elitemobs.command");
         setSenderType(SenderType.PLAYER);
     }

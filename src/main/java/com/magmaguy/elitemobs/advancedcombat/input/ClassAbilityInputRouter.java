@@ -287,13 +287,13 @@ public final class ClassAbilityInputRouter implements Listener {
         ActionBarCompositor.show(
                 player,
                 ActionBarCompositor.Source.ABILITY_INPUT,
-                ChatColor.GRAY + "[" + (javaKeys ? (heldSlot == 0 ? "7" : "1") + "/F" : "Jump") + "] "
+                ChatColor.GRAY + "[" + (javaKeys ? (heldSlot == 0 ? "7" : "1") + "/F" : ui(ClassUiText.INPUT_JUMP)) + "] "
                         + ChatColor.WHITE
                         + input.abilityName(player, AbilitySlot.MOBILITY)
-                        + ChatColor.GRAY + "  [" + (javaKeys ? (heldSlot == 1 ? "8" : "2") + "/LMB" : "Attack") + "] "
+                        + ChatColor.GRAY + "  [" + (javaKeys ? (heldSlot == 1 ? "8" : "2") + "/LMB" : ui(ClassUiText.INPUT_ATTACK)) + "] "
                         + ChatColor.WHITE
                         + input.abilityName(player, AbilitySlot.SIGNATURE)
-                        + ChatColor.GRAY + "  [" + (javaKeys ? (heldSlot == 2 ? "9" : "3") + "/RMB" : "Use") + "] "
+                        + ChatColor.GRAY + "  [" + (javaKeys ? (heldSlot == 2 ? "9" : "3") + "/RMB" : ui(ClassUiText.INPUT_USE)) + "] "
                         + ChatColor.WHITE
                         + input.abilityName(player, AbilitySlot.UTILITY),
                 state.windowTicks() + 1L);

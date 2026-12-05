@@ -1,5 +1,7 @@
 package com.magmaguy.elitemobs.advancedcombat.minions;
 
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassText;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassUiText;
 import com.magmaguy.elitemobs.api.EliteMobDeathEvent;
 import com.magmaguy.elitemobs.api.EliteMobRemoveEvent;
 import com.magmaguy.elitemobs.api.internal.RemovalReason;
@@ -277,7 +279,7 @@ public final class ClassMinionManager implements Listener, AutoCloseable {
         Location markerLocation = deathLocation.clone().add(0D, .35D, 0D);
         TextDisplay display = markerLocation.getWorld().spawn(
                 markerLocation, TextDisplay.class, text -> {
-                    text.setText(ChatColorConverter.convert("&5&lCorpse"));
+                    text.setText(ChatColorConverter.convert(ClassText.ui(ClassUiText.CORPSE_LABEL)));
                     text.setBillboard(Display.Billboard.CENTER);
                     text.setShadowed(true);
                     text.setPersistent(false);

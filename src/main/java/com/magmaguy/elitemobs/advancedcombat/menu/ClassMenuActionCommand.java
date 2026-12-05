@@ -1,5 +1,7 @@
 package com.magmaguy.elitemobs.advancedcombat.menu;
 
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassText;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassUiText;
 import com.magmaguy.magmacore.command.AdvancedCommand;
 import com.magmaguy.magmacore.command.CommandData;
 import com.magmaguy.magmacore.command.SenderType;
@@ -16,7 +18,7 @@ final class ClassMenuActionCommand extends AdvancedCommand {
         this.coordinator = coordinator;
         addArgument("token", new ListStringCommandArgument("<menu-action>"));
         setUsage("/em _classmenu <menu-action>");
-        setDescription("Handles a short-lived [Beta] Advanced Combat System class-menu action.");
+        setDescription(ClassText.ui(ClassUiText.COMMAND_DESCRIPTION_MENU_ACTION));
         setPermission("elitemobs.command");
         setSenderType(SenderType.PLAYER);
     }

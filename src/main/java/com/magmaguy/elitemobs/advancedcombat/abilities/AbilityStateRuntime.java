@@ -1,5 +1,7 @@
 package com.magmaguy.elitemobs.advancedcombat.abilities;
 
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassText;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassUiText;
 import com.magmaguy.elitemobs.api.EliteMobDamagedByPlayerEvent;
 import com.magmaguy.elitemobs.api.PlayerDamagedByEliteMobEvent;
 import com.magmaguy.elitemobs.combatsystem.CombatDamageContext;
@@ -693,8 +695,7 @@ final class AbilityStateRuntime implements Listener, AutoCloseable {
             applyAbsorption(target, shield, 80);
             AbilityStateSpectacle.deathRefused(plugin, target);
             ActionBarCompositor.show(target, ActionBarCompositor.Source.ABILITY_STATE,
-                    ward != null ? "&dDeath refused! &fYour ward pulled you back."
-                            : "&dDeath refused!", 50L);
+                    ClassText.ui(ward != null ? ClassUiText.DEATH_REFUSED_WARD : ClassUiText.DEATH_REFUSED), 50L);
             Player source = Bukkit.getPlayer(guard.sourceId());
             if (source != null) {
                 semantics.recordContribution(source, guard.abilityId(),
@@ -730,7 +731,7 @@ final class AbilityStateRuntime implements Listener, AutoCloseable {
      * fades unused says so, so players know the window closed.
      */
     private void startGuardCountdown(UUID targetId, DeathGuard guard) {
-        String label = guard.ward() != null ? "Phylactery ward" : "Death guard";
+        String label = ClassText.ui(guard.ward() != null ? ClassUiText.GUARD_WARD : ClassUiText.GUARD_DEATH);
         new org.bukkit.scheduler.BukkitRunnable() {
             @Override
             public void run() {
@@ -745,7 +746,7 @@ final class AbilityStateRuntime implements Listener, AutoCloseable {
                     guard.discardWard();
                     if (target != null && target.isOnline()) {
                         ActionBarCompositor.show(target, ActionBarCompositor.Source.ABILITY_STATE,
-                                "&7" + label + " faded", 40L);
+                                ClassText.ui(ClassUiText.GUARD_FADED, "$guard", label), 40L);
                         target.playSound(target.getLocation(), Sound.BLOCK_RESPAWN_ANCHOR_DEPLETE, .5F, 1.4F);
                     }
                     cancel();
@@ -753,7 +754,8 @@ final class AbilityStateRuntime implements Listener, AutoCloseable {
                 }
                 long seconds = Math.max(1L, (guard.expiresAtNanos() - now + 999_999_999L) / 1_000_000_000L);
                 ActionBarCompositor.show(target, ActionBarCompositor.Source.ABILITY_STATE,
-                        "&5" + label + " &f" + seconds + "s", 15L);
+                        ClassText.ui(ClassUiText.GUARD_COUNTDOWN, "$time",
+                                seconds + ClassText.ui(ClassUiText.RECEIPT_SECONDS), "$guard", label), 15L);
                 if (guard.ward() != null) guard.ward().pulse();
             }
         }.runTaskTimer(plugin, 0L, 10L);

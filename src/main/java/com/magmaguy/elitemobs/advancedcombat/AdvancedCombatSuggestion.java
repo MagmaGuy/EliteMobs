@@ -1,6 +1,8 @@
 package com.magmaguy.elitemobs.advancedcombat;
 
 import com.magmaguy.elitemobs.MetadataHandler;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassText;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassUiText;
 import com.magmaguy.elitemobs.config.AdvancedCombatSystemConfig;
 import com.magmaguy.magmacore.util.SpigotMessage;
 import org.bukkit.entity.Player;
@@ -35,15 +37,15 @@ public final class AdvancedCombatSuggestion implements Listener {
 
     private static void sendSuggestion(Player player) {
         player.spigot().sendMessage(
-                SpigotMessage.simpleMessage("&6[EliteMobs] &fA message from the MagmaGuy, the developer about the new combat system. "),
+                SpigotMessage.simpleMessage(ClassText.ui(ClassUiText.DEVELOPER_MESSAGE) + " "),
                 SpigotMessage.hoverLinkMessage(
-                        "&a[Click to read!]",
-                        "&7Read MagmaGuy's free Patreon post",
+                        ClassText.ui(ClassUiText.DEVELOPER_READ),
+                        ClassText.ui(ClassUiText.DEVELOPER_READ_HOVER),
                         DEVELOPER_MESSAGE_URL),
                 SpigotMessage.simpleMessage(" "),
                 SpigotMessage.commandHoverMessage(
-                        "&c[Dismiss permanently]",
-                        "&7Stop showing this message to all administrators on this server",
+                        ClassText.ui(ClassUiText.DEVELOPER_DISMISS),
+                        ClassText.ui(ClassUiText.DEVELOPER_DISMISS_HOVER),
                         "/em advancedcombat dismiss"));
     }
 }

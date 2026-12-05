@@ -379,9 +379,9 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
                 .flatMap(ActiveProfileSnapshot::optionalActiveLineage)
                 .map(active -> effectiveAbilityName(catalog.lineageOf(active.activeFormId()), slot))
                 .orElseGet(() -> switch (slot) {
-                    case MOBILITY -> "Mobility";
-                    case SIGNATURE -> "Signature";
-                    case UTILITY -> "Utility";
+                    case MOBILITY -> ClassText.ui(ClassUiText.MOBILITY);
+                    case SIGNATURE -> ClassText.ui(ClassUiText.SIGNATURE);
+                    case UTILITY -> ClassText.ui(ClassUiText.UTILITY);
                 });
     }
 
@@ -430,23 +430,23 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
     /** Debug loadouts scale every class branch; a refusal is reported instead of silently leaving classes locked. */
     public static void scaleClassesForDebugLoadout(Player player, int effectiveLevel) {
         if (!isInitialized()) {
-            Logger.sendMessage(player, "&eClasses were not changed: the [Beta] Advanced Combat System is disabled.");
+            Logger.sendMessage(player, ClassText.ui(ClassUiText.DEBUG_SCALE_DISABLED));
             return;
         }
         AdvancedCombatModule module = get();
         int formsAtLevel = module.scaleAllClassesForAdministration(player, effectiveLevel);
         if (formsAtLevel > 0) {
-            Logger.sendMessage(player, "&7Scaled &f" + formsAtLevel + " &7class branch(es) to level &f"
-                    + effectiveLevel + "&7. Pick one with &f/em class&7.");
+            Logger.sendMessage(player, ClassText.ui(ClassUiText.DEBUG_SCALE_DONE,
+                    "$forms", formsAtLevel, "$level", effectiveLevel));
             return;
         }
         UUID playerId = player.getUniqueId();
         if (module.progression.lockedRunId(playerId).isPresent())
-            Logger.sendMessage(player, "&eClasses were not changed: they are locked for your current dungeon or trial run.");
+            Logger.sendMessage(player, ClassText.ui(ClassUiText.DEBUG_SCALE_RUN_LOCKED));
         else if (module.progression.snapshot(playerId).isEmpty())
-            Logger.sendMessage(player, "&eClasses were not changed: your class data is not loaded yet. Try again in a moment.");
+            Logger.sendMessage(player, ClassText.ui(ClassUiText.DEBUG_SCALE_NOT_LOADED));
         else
-            Logger.sendMessage(player, "&eClasses were not changed at level &f" + effectiveLevel + "&e.");
+            Logger.sendMessage(player, ClassText.ui(ClassUiText.DEBUG_SCALE_UNCHANGED, "$level", effectiveLevel));
     }
 
     public SelectionResult clearSelectedForm(Player player) {
@@ -463,20 +463,20 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
     @Override
     public AbilityResult useAbility(Player player, AbilitySlot slot) {
         if (com.magmaguy.elitemobs.transport.TransportModule.isInTransit(player)) {
-            sendFeedback(player, "&eClass skills are unavailable during transport.");
+            sendFeedback(player, ClassText.ui(ClassUiText.SKILLS_IN_TRANSPORT));
             return AbilityResult.failure("transport." + slot.name().toLowerCase(Locale.ROOT), AbilityFailureReason.INVALID_PLAYER);
         }
         Optional<ActiveProfileSnapshot> optionalProfile = progression.activeSnapshot(player.getUniqueId());
         if (optionalProfile.isEmpty()
                 || !inputRouter.controlsEnabled(player, optionalProfile.get().activeLineage() != null)) {
-            sendFeedback(player, "&cClass controls are not active here.");
+            sendFeedback(player, ClassText.ui(ClassUiText.CONTROLS_INACTIVE));
             return AbilityResult.failure("unavailable." + slot.name().toLowerCase(Locale.ROOT),
                     AbilityFailureReason.INVALID_PLAYER);
         }
         ActiveProfileSnapshot profile = optionalProfile.get();
         ActiveLineageSnapshot active = profile.activeLineage();
         if (active == null) {
-            sendFeedback(player, "&eSelect an unlocked class with &f/em class&e first.");
+            sendFeedback(player, ClassText.ui(ClassUiText.SELECT_CLASS_FIRST));
             return AbilityResult.failure("unselected." + slot.name().toLowerCase(Locale.ROOT),
                     AbilityFailureReason.INVALID_PLAYER);
         }
@@ -496,8 +496,7 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
             observeFailedCast(player, abilitySpec);
             ClassResourceController.Snapshot resource = resources.snapshot(player.getUniqueId()).orElse(null);
             String amount = resource == null ? "0" : String.valueOf((int) Math.floor(resource.amount()));
-            sendFeedback(player, "&cNot enough " + resourceName(lineage.resourceType()) + " &7(" + amount
-                    + "/" + (int) abilityCost + " required).");
+            sendFeedback(player, notEnoughResource(resourceName(lineage.resourceType()), amount, (int) abilityCost));
             return AbilityResult.failure(
                     custom != null ? abilitySpec.id() : abilityId(lineage, slot), AbilityFailureReason.INVALID_PLAYER);
         }
@@ -610,8 +609,7 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
                         progressionFailureWarnings.add(player.getUniqueId());
                         Logger.warn("Could not load [Beta] Advanced Combat System class data for " + player.getName()
                                 + ": " + rootCause(failure).getMessage());
-                        player.sendMessage(ChatColorConverter.convert(
-                                "&cYour [Beta] Advanced Combat System class data could not be loaded. Please report this to the developer."));
+                        player.sendMessage(ChatColorConverter.convert(ClassText.ui(ClassUiText.CLASS_DATA_LOAD_FAILED)));
                         return;
                     }
                     progressionFailureWarnings.remove(player.getUniqueId());
@@ -640,8 +638,7 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
                     Throwable failure = progression.failure(player.getUniqueId()).orElse(null);
                     Logger.warn("[Beta] Advanced Combat System class progression became unavailable for "
                             + player.getName() + (failure == null ? "." : ": " + rootCause(failure).getMessage()));
-                    player.sendMessage(ChatColorConverter.convert(
-                            "&cYour [Beta] Advanced Combat System class data became unavailable. Class mechanics were disabled safely; please report this to the developer."));
+                    player.sendMessage(ChatColorConverter.convert(ClassText.ui(ClassUiText.CLASS_DATA_UNAVAILABLE)));
                 }
                 if (readiness == ProgressionReadiness.UNLOADED
                         && PlayerData.isDataLoaded(player.getUniqueId())) load(player);
@@ -678,8 +675,7 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
         if (runId != null && lockedRunId == null && !runId.equals(previousRunId)) {
             RunLockResult result = progression.lockRun(playerId, runId);
             if (result.status() == RunLockResult.Status.NO_SELECTED_FORM)
-                player.sendMessage(ChatColorConverter.convert(
-                        "&eNo class was selected when this instance began, so class abilities are unavailable for this run."));
+                player.sendMessage(ChatColorConverter.convert(ClassText.ui(ClassUiText.RUN_NO_CLASS)));
         }
     }
 
@@ -745,12 +741,11 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
         if (PlayerData.getMatchInstance(player) instanceof DungeonInstance
                 || PlayerData.getMatchInstance(player) instanceof
                 com.magmaguy.elitemobs.advancedcombat.challenges.ClassChallengeInstance) {
-            player.sendMessage(ChatColorConverter.convert(
-                    "&cYour class and input profile are locked until this run ends."));
+            player.sendMessage(ChatColorConverter.convert(ClassText.ui(ClassUiText.RUN_SELECTION_LOCKED)));
             return false;
         }
         if (combatState.isInCombat(player.getUniqueId())) {
-            player.sendMessage(ChatColorConverter.convert("&cYou cannot change classes or controls while in combat."));
+            player.sendMessage(ChatColorConverter.convert(ClassText.ui(ClassUiText.COMBAT_SELECTION_LOCKED)));
             return false;
         }
         return true;
@@ -776,8 +771,8 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
         AttributeInstance maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
         double health = player.getHealth();
         double maximumHealth = maxHealth == null ? health : maxHealth.getValue();
-        String healthDisplay = "&cHP " + CombatHealthFormatter.format(health)
-                + "/" + CombatHealthFormatter.format(maximumHealth);
+        String healthDisplay = AdvancedCombatRuntime.healthLine(CombatHealthFormatter.format(health),
+                CombatHealthFormatter.format(maximumHealth));
         Optional<ActiveProfileSnapshot> optional = progression.activeSnapshot(player.getUniqueId());
         if (optional.isEmpty() || optional.get().activeLineage() == null)
             return hudPresentation.render(player.getUniqueId(),
@@ -1052,13 +1047,21 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
             if (!progression.snapshot(player.getUniqueId())
                     .map(profile -> profile.forms().values().stream().anyMatch(FormProgressSnapshot::unlocked))
                     .orElse(false)) return;
-            player.sendMessage(ChatColorConverter.convert(
-                    ClassPresentationTheme.gradient(ClassPresentationTheme.ELITE, "[Beta] Advanced Combat System")
-                            + (fLayerSupported(player)
-                            ? " &8» &7New: hold &fsneak&7 and double-tap &fF&7 to toggle class"
-                            : " &8» &7New: use &f/em class controls&7 to toggle class")
-                            + " controls anywhere outside EliteMobs content."));
+            player.sendMessage(ChatColorConverter.convert(controlToggleNotice(fLayerSupported(player))));
         }, CONTROL_TOGGLE_NOTICE_DELAY_TICKS);
+    }
+
+    /** The join notice for the outside-content control toggle, before colour conversion. */
+    static String controlToggleNotice(boolean fLayerSupported) {
+        return ClassText.ui(fLayerSupported ? ClassUiText.CONTROLS_NOTICE_JAVA : ClassUiText.CONTROLS_NOTICE_BEDROCK,
+                "$system", ClassPresentationTheme.gradient(ClassPresentationTheme.ELITE,
+                        ClassText.ui(ClassUiText.SYSTEM_NAME)));
+    }
+
+    /** The action-bar refusal when the active class cannot pay for an ability. */
+    static String notEnoughResource(String resourceName, String amount, int cost) {
+        return ClassText.ui(ClassUiText.NOT_ENOUGH_RESOURCE,
+                "$resource", resourceName, "$amount", amount, "$cost", cost);
     }
 
     private static void sendFeedback(Player player, String message) {
@@ -1070,22 +1073,29 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
 
     private static String failureMessage(String abilityName, AbilityFailureReason reason, FixedAbilitySpec spec) {
         double reach = spec.tuning().range() > 0D ? spec.tuning().range() : spec.tuning().radius();
-        String within = reach > 0D ? " within " + Math.round(reach) + " blocks" : " in range";
-        return switch (reason) {
-            case NO_VALID_TARGET -> "&c" + abilityName + " needs a valid target.";
-            case NO_CORPSE -> "&cAim at a recent Elite corpse.";
-            case PATH_BLOCKED -> "&c" + abilityName + " is blocked by terrain.";
-            case UNSAFE_DESTINATION -> "&c" + abilityName + " could not find safe footing.";
-            case NOT_MOVING -> "&c" + abilityName + " only works while you are sprinting.";
-            case NO_ELITE_TARGET -> "&c" + abilityName + " needs an Elite" + within + ". Class skills don't hit vanilla mobs.";
-            case NO_LARGE_TARGET -> "&c" + abilityName + " needs a large foe or boss" + within + ".";
-            case NO_BOSS_TARGET -> "&c" + abilityName + " needs a boss" + within + ".";
-            case NO_LOW_HEALTH_ALLY -> "&c" + abilityName + " needs you or an ally below 35% health.";
-            case NO_WOUNDED_TARGET -> "&c" + abilityName + " needs a foe below half health.";
-            case ENGINE_CLOSED, WRONG_THREAD, ABILITY_NOT_REGISTERED -> "&c" + abilityName
-                    + " is unavailable due to an internal error. Please report this.";
-            case INVALID_LEVEL, INVALID_PLAYER, NONE -> "&c" + abilityName + " cannot be used right now.";
+        return failureMessage(abilityName, reason, reach);
+    }
+
+    /** Why an ability refused to fire, before colour conversion; {@code reach} 0 means "in range". */
+    static String failureMessage(String abilityName, AbilityFailureReason reason, double reach) {
+        String within = reach > 0D
+                ? ClassText.ui(ClassUiText.FAILURE_WITHIN_BLOCKS, "$blocks", Math.round(reach))
+                : ClassText.ui(ClassUiText.FAILURE_IN_RANGE);
+        ClassUiText line = switch (reason) {
+            case NO_VALID_TARGET -> ClassUiText.FAILURE_NO_VALID_TARGET;
+            case NO_CORPSE -> ClassUiText.FAILURE_NO_CORPSE;
+            case PATH_BLOCKED -> ClassUiText.FAILURE_PATH_BLOCKED;
+            case UNSAFE_DESTINATION -> ClassUiText.FAILURE_UNSAFE_DESTINATION;
+            case NOT_MOVING -> ClassUiText.FAILURE_NOT_MOVING;
+            case NO_ELITE_TARGET -> ClassUiText.FAILURE_NO_ELITE_TARGET;
+            case NO_LARGE_TARGET -> ClassUiText.FAILURE_NO_LARGE_TARGET;
+            case NO_BOSS_TARGET -> ClassUiText.FAILURE_NO_BOSS_TARGET;
+            case NO_LOW_HEALTH_ALLY -> ClassUiText.FAILURE_NO_LOW_HEALTH_ALLY;
+            case NO_WOUNDED_TARGET -> ClassUiText.FAILURE_NO_WOUNDED_TARGET;
+            case ENGINE_CLOSED, WRONG_THREAD, ABILITY_NOT_REGISTERED -> ClassUiText.FAILURE_INTERNAL;
+            case INVALID_LEVEL, INVALID_PLAYER, NONE -> ClassUiText.FAILURE_UNAVAILABLE;
         };
+        return ClassText.ui(line, "$reach", within, "$ability", abilityName);
     }
 
     private static String abilityId(ClassLineage lineage, AbilitySlot slot) {

@@ -4,6 +4,8 @@ import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.elitemobs.combatsystem.combattag.PlayerCombatState;
 import com.magmaguy.elitemobs.config.AdvancedCombatSystemConfig;
 import com.magmaguy.elitemobs.advancedcombat.presentation.ClassPresentationTheme;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassText;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassUiText;
 import com.magmaguy.elitemobs.presentation.actionbar.ActionBarCompositor;
 import com.magmaguy.elitemobs.skills.HealthDisplayCoordinator;
 import com.magmaguy.elitemobs.skills.HealthPercentagePreserver;
@@ -49,10 +51,6 @@ import java.util.function.Function;
 public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.Listener {
 
     private static final String HEALTH_MODIFIER_KEY = "advanced_combat_health";
-    private static final String ENTRY_WARNING =
-            "&6&l[Beta] Advanced Combat System &7is active here. The classes and the feel of combat are where we want them, but the numbers still need a lot of tuning. &fPlease share your feedback with the developer&7!";
-    private static final String COMBAT_STARTED = "&cEntering combat!";
-    private static final String COMBAT_ENDED = "&aOut of combat &8- &7slow healing resumed";
 
     private static AdvancedCombatRuntime instance;
     private static Function<Player, String> hudProvider = AdvancedCombatRuntime::defaultHud;
@@ -163,7 +161,7 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
             leave(player);
         } else if (shouldBeActive) {
             maintain(player, periodicHealing);
-            if (enteredNewWorld) player.sendMessage(ChatColorConverter.convert(ENTRY_WARNING));
+            if (enteredNewWorld) player.sendMessage(ChatColorConverter.convert(ClassText.ui(ClassUiText.ENTRY_WARNING)));
         }
     }
 
@@ -188,19 +186,32 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
         maintainHunger(player);
         if (healthChanged) scheduleHungerRefresh(player);
         renderHud(player);
-        player.sendMessage(ChatColorConverter.convert(ENTRY_WARNING));
+        player.sendMessage(ChatColorConverter.convert(ClassText.ui(ClassUiText.ENTRY_WARNING)));
         if (AdvancedCombatModule.isInitialized()
                 && !AdvancedCombatModule.get().hasActiveClass(player)) {
-            player.sendMessage(ChatColorConverter.convert(
-                    ClassPresentationTheme.gradient(ClassPresentationTheme.GOLD, "No class active!")
-                            + " &7Open &f/em class &7and pick a free class to use abilities here."));
+            player.sendMessage(ChatColorConverter.convert(noClassChatLine()));
             ActionBarCompositor.show(
                     player,
                     ActionBarCompositor.Source.SKILL_FEEDBACK,
-                    ChatColorConverter.convert(
-                            ClassPresentationTheme.gradient(ClassPresentationTheme.GOLD, "No class")
-                                    + " &8» &7pick one with &f/em class"));
+                    ChatColorConverter.convert(noClassActionBar()));
         }
+    }
+
+    /** The chat line for a player who enters the mode without a class, before colour conversion. */
+    static String noClassChatLine() {
+        return ClassText.ui(ClassUiText.NO_CLASS_ACTIVE_HINT, "$title",
+                ClassPresentationTheme.gradient(ClassPresentationTheme.GOLD, ClassText.ui(ClassUiText.NO_CLASS_ACTIVE)));
+    }
+
+    /** The action-bar reminder for a player who enters the mode without a class, before colour conversion. */
+    static String noClassActionBar() {
+        return ClassText.ui(ClassUiText.NO_CLASS_SHORT_HINT, "$title",
+                ClassPresentationTheme.gradient(ClassPresentationTheme.GOLD, ClassText.ui(ClassUiText.NO_CLASS_SHORT)));
+    }
+
+    /** The health part of the combat HUD: {@code &cHP 20/40} in English. */
+    public static String healthLine(String current, String maximum) {
+        return ClassText.ui(ClassUiText.HUD_HEALTH, "$current", current, "$maximum", maximum);
     }
 
     private void maintain(Player player, boolean periodicHealing) {
@@ -329,7 +340,7 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
         String maximum = maxHealth == null
                 ? current
                 : CombatHealthFormatter.format(maxHealth.getValue());
-        return "&cHP " + current + "/" + maximum;
+        return healthLine(current, maximum);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -461,12 +472,13 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
     @Override
     public void onCombatStarted(UUID playerId) {
         Player player = Bukkit.getPlayer(playerId);
-        if (player != null && isActive(player))
-            ActionBarCompositor.show(
-                    player,
-                    ActionBarCompositor.Source.COMBAT_TRANSITION,
-                    ChatColorConverter.convert(COMBAT_STARTED),
-                    ActionBarCompositor.readingDurationTicks(COMBAT_STARTED));
+        if (player == null || !isActive(player)) return;
+        String started = ClassText.ui(ClassUiText.COMBAT_STARTED);
+        ActionBarCompositor.show(
+                player,
+                ActionBarCompositor.Source.COMBAT_TRANSITION,
+                ChatColorConverter.convert(started),
+                ActionBarCompositor.readingDurationTicks(started));
     }
 
     @Override
@@ -476,7 +488,7 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
             ActionBarCompositor.show(
                     player,
                     ActionBarCompositor.Source.COMBAT_TRANSITION,
-                    ChatColorConverter.convert(COMBAT_ENDED));
+                    ChatColorConverter.convert(ClassText.ui(ClassUiText.COMBAT_ENDED)));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

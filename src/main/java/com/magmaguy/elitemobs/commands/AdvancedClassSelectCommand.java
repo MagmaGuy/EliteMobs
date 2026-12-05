@@ -1,5 +1,7 @@
 package com.magmaguy.elitemobs.commands;
 
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassText;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassUiText;
 import com.magmaguy.elitemobs.advancedcombat.AdvancedCombatModule;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassFormDefinition;
 import com.magmaguy.elitemobs.advancedcombat.progression.SelectionResult;
@@ -20,7 +22,7 @@ public final class AdvancedClassSelectCommand extends AdvancedCommand {
                         .map(ClassFormDefinition::id).toList(),
                 "<class>"));
         setUsage("/em class select <class>");
-        setDescription("Selects an unlocked [Beta] Advanced Combat System class form.");
+        setDescription(ClassText.ui(ClassUiText.COMMAND_DESCRIPTION_SELECT));
         setPermission("elitemobs.command");
         setSenderType(SenderType.PLAYER);
     }

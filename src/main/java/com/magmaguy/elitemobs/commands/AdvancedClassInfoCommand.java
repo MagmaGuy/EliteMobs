@@ -1,5 +1,7 @@
 package com.magmaguy.elitemobs.commands;
 
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassText;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassUiText;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassFormDefinition;
 import com.magmaguy.magmacore.command.AdvancedCommand;
 import com.magmaguy.magmacore.command.CommandData;
@@ -17,7 +19,7 @@ public final class AdvancedClassInfoCommand extends AdvancedCommand {
                         .map(ClassFormDefinition::id).toList(),
                 "<class>"));
         setUsage("/em class info <class>");
-        setDescription("Explains one [Beta] Advanced Combat System class form.");
+        setDescription(ClassText.ui(ClassUiText.COMMAND_DESCRIPTION_INFO));
         setPermission("elitemobs.command");
         setSenderType(SenderType.PLAYER);
     }
