@@ -478,7 +478,7 @@ public class PlayerDamagedByEliteMobEvent extends EliteDamageEvent {
 
             // 8. 1-shot protection
             double actualMaxHealth = AttributeManager.getAttributeValue(player, "generic_max_health");
-            // [Alpha] Advanced Combat System expands the health reservoir, not incoming damage. Remove only
+            // [Beta] Advanced Combat System expands the health reservoir, not incoming damage. Remove only
             // its flat health increase so ordinary skill and plugin bonuses still contribute to
             // the same one-shot ceiling they provided before the player entered the mode.
             double oneShotProtectionMaxHealth = AdvancedCombatRuntime.isActive(player)

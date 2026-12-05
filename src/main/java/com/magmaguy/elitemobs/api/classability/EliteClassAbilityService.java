@@ -7,8 +7,8 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Registers addon abilities for the [Alpha] Advanced Combat System and binds them to an existing
- * class form's ability slot. <b>Alpha: see the package documentation.</b>
+ * Registers addon abilities for the [Beta] Advanced Combat System and binds them to an existing
+ * class form's ability slot. <b>Beta: see the package documentation.</b>
  *
  * <p>Obtain the service from Bukkit's services manager after
  * {@link com.magmaguy.elitemobs.api.EliteMobsInitializedEvent}. Every call must run on the server

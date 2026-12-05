@@ -11,7 +11,7 @@ public final class AdvancedClassCommand extends AdvancedCommand {
     public AdvancedClassCommand() {
         super(List.of("class"));
         setUsage("/em class");
-        setDescription("Shows your [Alpha] Advanced Combat System class profile.");
+        setDescription("Shows your [Beta] Advanced Combat System class profile.");
         setPermission("elitemobs.command");
         setSenderType(SenderType.PLAYER);
     }

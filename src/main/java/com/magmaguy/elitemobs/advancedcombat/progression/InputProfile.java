@@ -3,7 +3,7 @@ package com.magmaguy.elitemobs.advancedcombat.progression;
 import java.util.Arrays;
 import java.util.Optional;
 
-/** The supported [Alpha] Advanced Combat System input layout. */
+/** The supported [Beta] Advanced Combat System input layout. */
 public enum InputProfile {
     JAVA_HOTBAR_LAYER("java_hotbar_layer");
 

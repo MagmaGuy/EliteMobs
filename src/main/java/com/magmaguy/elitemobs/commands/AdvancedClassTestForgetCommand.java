@@ -30,7 +30,7 @@ public final class AdvancedClassTestForgetCommand extends AdvancedCommand {
     @Override
     public void execute(CommandData commandData) {
         if (!AdvancedCombatModule.isInitialized()) {
-            Logger.sendMessage(commandData.getCommandSender(), "&c[Alpha] Advanced Combat System is disabled on this server.");
+            Logger.sendMessage(commandData.getCommandSender(), "&c[Beta] Advanced Combat System is disabled on this server.");
             return;
         }
         Player player = Bukkit.getPlayer(commandData.getStringArgument("player"));

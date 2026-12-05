@@ -50,7 +50,7 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
 
     private static final String HEALTH_MODIFIER_KEY = "advanced_combat_health";
     private static final String ENTRY_WARNING =
-            "&6&l[Alpha] Advanced Combat System &7is active here. The combat system is still in alpha, but testers have found it extremely enjoyable. &fPlease share your feedback with the developer&7!";
+            "&6&l[Beta] Advanced Combat System &7is active here. The classes and the feel of combat are where we want them, but the numbers still need a lot of tuning. &fPlease share your feedback with the developer&7!";
     private static final String COMBAT_STARTED = "&cEntering combat!";
     private static final String COMBAT_ENDED = "&aOut of combat &8- &7slow healing resumed";
 
@@ -66,7 +66,7 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
 
     public AdvancedCombatRuntime(PlayerCombatState combatState) {
         if (instance != null)
-            throw new IllegalStateException("[Alpha] Advanced Combat System runtime is already initialized.");
+            throw new IllegalStateException("[Beta] Advanced Combat System runtime is already initialized.");
         this.combatState = combatState;
         instance = this;
     }
@@ -96,7 +96,7 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
 
     public void start() {
         if (reconciliationTask != null)
-            throw new IllegalStateException("[Alpha] Advanced Combat System runtime is already running.");
+            throw new IllegalStateException("[Beta] Advanced Combat System runtime is already running.");
         rangerAmmunition = com.magmaguy.easyminecraftgoals.NMSManager.getAdapter()
                 .grantOrdinaryAmmunition(MetadataHandler.PLUGIN, player -> isActive(player)
                         && AdvancedCombatModule.activeClassLineageSnapshot(player.getUniqueId())
@@ -305,7 +305,7 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
         }
     }
 
-    /** Fixed alpha policy, including effects already present when entering a managed world. */
+    /** Fixed beta policy, including effects already present when entering a managed world. */
     private static void capDamageOverTime(Player player) {
         if (player.getFireTicks() > 60) player.setFireTicks(60);
         var poison = player.getPotionEffect(org.bukkit.potion.PotionEffectType.POISON);

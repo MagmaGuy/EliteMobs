@@ -130,7 +130,7 @@ public enum ClassUiText {
     PROFILE_LOADING_RETRY("profileLoadingRetry", "&eYour class profile is still loading. Try again in a moment."),
     LOCKED_UNTIL_RUN_ENDS("lockedUntilRunEnds", "&cYour class is locked until this dungeon run ends."),
     DEACTIVATE_FAILED("deactivateFailed", "&cYour class could not be deactivated."),
-    SYSTEM_DISABLED("systemDisabled", "&c[Alpha] Advanced Combat System is disabled on this server."),
+    SYSTEM_DISABLED("systemDisabled", "&c[Beta] Advanced Combat System is disabled on this server."),
     CLASS_ACTIVE_LABEL("classActiveLabel", "Class active:"),
     WEAPONS_LABEL("weaponsLabel", "Weapons:"),
     ALREADY_ACTIVE("alreadyActive", "&7That is already your active class."),

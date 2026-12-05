@@ -17,7 +17,7 @@ public final class AdvancedClassInfoCommand extends AdvancedCommand {
                         .map(ClassFormDefinition::id).toList(),
                 "<class>"));
         setUsage("/em class info <class>");
-        setDescription("Explains one [Alpha] Advanced Combat System class form.");
+        setDescription("Explains one [Beta] Advanced Combat System class form.");
         setPermission("elitemobs.command");
         setSenderType(SenderType.PLAYER);
     }

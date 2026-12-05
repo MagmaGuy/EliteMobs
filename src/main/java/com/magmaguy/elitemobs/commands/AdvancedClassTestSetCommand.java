@@ -28,7 +28,7 @@ public final class AdvancedClassTestSetCommand extends AdvancedCommand {
                 "<class>"));
         addArgument("level", new IntegerCommandArgument("<effectiveLevel>"));
         setUsage("/em class test set <player> <class> <effectiveLevel>");
-        setDescription("Sets and selects an exact [Alpha] Advanced Combat System branch level for testing.");
+        setDescription("Sets and selects an exact [Beta] Advanced Combat System branch level for testing.");
         setPermission("elitemobs.advancedcombat.admin");
     }
 
@@ -38,7 +38,7 @@ public final class AdvancedClassTestSetCommand extends AdvancedCommand {
         if (parsedLevel == null) return;
         if (!AdvancedCombatModule.isInitialized()) {
             Logger.sendMessage(commandData.getCommandSender(),
-                    "&c[Alpha] Advanced Combat System is disabled on this server.");
+                    "&c[Beta] Advanced Combat System is disabled on this server.");
             return;
         }
         String playerName = commandData.getStringArgument("player");

@@ -14,7 +14,7 @@ public final class AdvancedClassControlsCommand extends AdvancedCommand {
         super(List.of("class"));
         addLiteral("controls");
         setUsage("/em class controls");
-        setDescription("Toggles [Alpha] Advanced Combat System class controls outside EliteMobs content.");
+        setDescription("Toggles [Beta] Advanced Combat System class controls outside EliteMobs content.");
         setPermission("elitemobs.command");
         setSenderType(SenderType.PLAYER);
     }

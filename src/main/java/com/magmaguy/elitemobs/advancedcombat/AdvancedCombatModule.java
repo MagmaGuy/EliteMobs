@@ -107,7 +107,7 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
- * Deep module boundary for [Alpha] Advanced Combat System classes.
+ * Deep module boundary for [Beta] Advanced Combat System classes.
  *
  * <p>Bukkit adapters submit player intent here; this object alone coordinates progression,
  * run locks, resources, passives, threat, contribution and presentation. Active abilities have
@@ -207,7 +207,7 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
     }
 
     public static AdvancedCombatModule initialize(PlayerCombatState combatState) {
-        if (instance != null) throw new IllegalStateException("[Alpha] Advanced Combat System module is already initialized");
+        if (instance != null) throw new IllegalStateException("[Beta] Advanced Combat System module is already initialized");
         AdvancedCombatModule module = new AdvancedCombatModule(combatState);
         instance = module;
         ClassAbilityEligibility.install(
@@ -242,7 +242,7 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
     }
 
     public static AdvancedCombatModule get() {
-        if (instance == null) throw new IllegalStateException("[Alpha] Advanced Combat System is not initialized");
+        if (instance == null) throw new IllegalStateException("[Beta] Advanced Combat System is not initialized");
         return instance;
     }
 
@@ -430,7 +430,7 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
     /** Debug loadouts scale every class branch; a refusal is reported instead of silently leaving classes locked. */
     public static void scaleClassesForDebugLoadout(Player player, int effectiveLevel) {
         if (!isInitialized()) {
-            Logger.sendMessage(player, "&eClasses were not changed: the [Alpha] Advanced Combat System is disabled.");
+            Logger.sendMessage(player, "&eClasses were not changed: the [Beta] Advanced Combat System is disabled.");
             return;
         }
         AdvancedCombatModule module = get();
@@ -608,10 +608,10 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
                             || PlayerData.getPlayerData(player.getUniqueId()) != loadedData) return;
                     if (failure != null) {
                         progressionFailureWarnings.add(player.getUniqueId());
-                        Logger.warn("Could not load [Alpha] Advanced Combat System class data for " + player.getName()
+                        Logger.warn("Could not load [Beta] Advanced Combat System class data for " + player.getName()
                                 + ": " + rootCause(failure).getMessage());
                         player.sendMessage(ChatColorConverter.convert(
-                                "&cYour [Alpha] Advanced Combat System class data could not be loaded. Please report this to the developer."));
+                                "&cYour [Beta] Advanced Combat System class data could not be loaded. Please report this to the developer."));
                         return;
                     }
                     progressionFailureWarnings.remove(player.getUniqueId());
@@ -638,10 +638,10 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
                 if (readiness == ProgressionReadiness.FAILED
                         && progressionFailureWarnings.add(player.getUniqueId())) {
                     Throwable failure = progression.failure(player.getUniqueId()).orElse(null);
-                    Logger.warn("[Alpha] Advanced Combat System class progression became unavailable for "
+                    Logger.warn("[Beta] Advanced Combat System class progression became unavailable for "
                             + player.getName() + (failure == null ? "." : ": " + rootCause(failure).getMessage()));
                     player.sendMessage(ChatColorConverter.convert(
-                            "&cYour [Alpha] Advanced Combat System class data became unavailable. Class mechanics were disabled safely; please report this to the developer."));
+                            "&cYour [Beta] Advanced Combat System class data became unavailable. Class mechanics were disabled safely; please report this to the developer."));
                 }
                 if (readiness == ProgressionReadiness.UNLOADED
                         && PlayerData.isDataLoaded(player.getUniqueId())) load(player);
@@ -735,7 +735,7 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
     private void reconcileAfterClassSelection(Player player) {
         // A selection is a hard ability-state boundary. Source-scoped fields, links and delayed
         // callbacks from the previous class must not survive merely because the player remains in
-        // the same [Alpha] Advanced Combat System world.
+        // the same [Beta] Advanced Combat System world.
         abilityEngine.deactivate(player);
         reconcilePlayer(player);
         CombatLevelDisplay.updateDisplay(player);
@@ -990,7 +990,7 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
             progression.unload(playerId);
             flush.whenComplete((ignored, failure) -> {
                 if (failure != null)
-                    Logger.warn("Could not flush [Alpha] Advanced Combat System class progression for "
+                    Logger.warn("Could not flush [Beta] Advanced Combat System class progression for "
                             + playerName + ": " + rootCause(failure).getMessage());
             });
         } finally {
@@ -1029,7 +1029,7 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
         try {
             progression.closeAsync().join();
         } catch (CompletionException exception) {
-            Logger.warn("Could not flush [Alpha] Advanced Combat System class progression during shutdown: "
+            Logger.warn("Could not flush [Beta] Advanced Combat System class progression during shutdown: "
                     + rootCause(exception).getMessage());
         }
         weaponAffinity.shutdown();
@@ -1053,7 +1053,7 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
                     .map(profile -> profile.forms().values().stream().anyMatch(FormProgressSnapshot::unlocked))
                     .orElse(false)) return;
             player.sendMessage(ChatColorConverter.convert(
-                    ClassPresentationTheme.gradient(ClassPresentationTheme.ELITE, "[Alpha] Advanced Combat System")
+                    ClassPresentationTheme.gradient(ClassPresentationTheme.ELITE, "[Beta] Advanced Combat System")
                             + (fLayerSupported(player)
                             ? " &8» &7New: hold &fsneak&7 and double-tap &fF&7 to toggle class"
                             : " &8» &7New: use &f/em class controls&7 to toggle class")

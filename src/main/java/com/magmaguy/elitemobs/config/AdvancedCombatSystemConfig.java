@@ -8,10 +8,11 @@ import java.io.IOException;
 import java.util.List;
 
 /**
- * The deliberately narrow feature flag for the [Alpha] Advanced Combat System baseline.
+ * The deliberately narrow feature flag for the [Beta] Advanced Combat System baseline.
  *
  * <p>Balance values and class definitions are intentionally versioned with the plugin while the
- * feature is in alpha. This prevents locally modified values from contaminating tester
+ * feature is in beta: the class identities and the feel of combat are settled, but the values are still
+ * being tuned, and no balance setting is exposed, so locally modified values cannot contaminate tester
  * feedback.</p>
  */
 public final class AdvancedCombatSystemConfig extends ConfigurationFile {
@@ -61,17 +62,17 @@ public final class AdvancedCombatSystemConfig extends ConfigurationFile {
     public void initializeValues() {
         enabled = ConfigurationEngine.setBoolean(
                 List.of(
-                        "Enables the fixed [Alpha] Advanced Combat System baseline in EliteMobs dungeons and worlds.",
+                        "Enables the fixed [Beta] Advanced Combat System baseline in EliteMobs dungeons and worlds.",
                         "This feature is under active development. Please test the unchanged defaults and send feedback to the developer.",
-                        "Localization and customization settings are deliberately deferred during alpha.",
-                        "They will be added after the system has been tested, feedback has been gathered, and the system is out of alpha.",
+                        "The class identities and the overall feel of combat are settled; the final values still need a lot of tuning.",
+                        "Customization settings are deliberately deferred until that tuning settles.",
                         "Please keep the fixed defaults while we establish a solid baseline; no balance settings are exposed yet."),
                 fileConfiguration,
                 "enabled",
                 true);
         enableInAllWorlds = ConfigurationEngine.setBoolean(
                 List.of(
-                        "Runs the whole [Alpha] Advanced Combat System in every world, not only in EliteMobs dungeons and worlds.",
+                        "Runs the whole [Beta] Advanced Combat System in every world, not only in EliteMobs dungeons and worlds.",
                         "WARNING: while this is true, vanilla food and natural health regeneration no longer apply in normal worlds.",
                         "Hunger stays fixed and never drains, eating heals instead of feeding, and health comes back slowly out of combat.",
                         "Players also get the larger health pool, the combat HUD, always-on class controls and class XP in every world.",

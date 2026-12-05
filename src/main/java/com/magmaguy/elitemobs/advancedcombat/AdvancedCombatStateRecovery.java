@@ -25,7 +25,7 @@ import org.bukkit.event.player.PlayerChangedWorldEvent;
  * Restores persistent state left behind by interrupted combat sessions.
  *
  * <p>Normal exits are restored from the live runtime baseline. This listener is intentionally
- * registered even while [Alpha] Advanced Combat System is disabled, because a disabled build must still be
+ * registered even while [Beta] Advanced Combat System is disabled, because a disabled build must still be
  * able to recover a player saved by an earlier enabled build.</p>
  */
 public final class AdvancedCombatStateRecovery implements Listener {

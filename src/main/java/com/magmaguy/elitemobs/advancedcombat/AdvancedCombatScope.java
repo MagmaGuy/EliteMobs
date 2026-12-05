@@ -5,7 +5,7 @@ import com.magmaguy.elitemobs.config.AdvancedCombatSystemConfig;
 import org.bukkit.entity.Player;
 
 /**
- * Where the [Alpha] Advanced Combat System mode runs: EliteMobs combat content (dungeon instances and EliteMobs
+ * Where the [Beta] Advanced Combat System mode runs: EliteMobs combat content (dungeon instances and EliteMobs
  * worlds), or every world while {@code enableInAllWorlds} is on.
  *
  * <p>This is the scope of the combat mode alone: its health pool, fixed hunger, out-of-combat regeneration, combat

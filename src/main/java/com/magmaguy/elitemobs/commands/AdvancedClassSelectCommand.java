@@ -20,7 +20,7 @@ public final class AdvancedClassSelectCommand extends AdvancedCommand {
                         .map(ClassFormDefinition::id).toList(),
                 "<class>"));
         setUsage("/em class select <class>");
-        setDescription("Selects an unlocked [Alpha] Advanced Combat System class form.");
+        setDescription("Selects an unlocked [Beta] Advanced Combat System class form.");
         setPermission("elitemobs.command");
         setSenderType(SenderType.PLAYER);
     }
