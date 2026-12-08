@@ -106,9 +106,9 @@ public class WormholeManager {
     }
 
     /**
-     * Checks if any players should be teleported by this wormhole
+     * Checks if any players should be teleported by this wormhole. Package-private so tests drive the real gate.
      */
-    private void checkForTeleports(WormholeEntry wormholeEntry, List<Player> nearbyPlayers) {
+    void checkForTeleports(WormholeEntry wormholeEntry, List<Player> nearbyPlayers) {
         // During startup and reloads, transport and packages may not be ready; don't trigger or set cooldowns yet.
         if (MetadataHandler.pluginState != PluginState.INITIALIZED) return;
         double teleportDistanceSquared = Math.pow(TELEPORT_DISTANCE_MULTIPLIER * wormholeEntry.getWormhole().getWormholeConfigFields().getSizeMultiplier(), 2);
@@ -116,26 +116,57 @@ public class WormholeManager {
             if (player.getWorld() != wormholeEntry.getLocation().getWorld()
                     || player.getLocation().distanceSquared(wormholeEntry.getLocation()) > teleportDistanceSquared)
                 continue;
-            if (!canPlayerTeleport(wormholeEntry, player)) continue;
-            teleportPlayer(wormholeEntry, player);
+            switch (teleportGate(wormholeEntry, player)) {
+                case OPEN -> teleportPlayer(wormholeEntry, player);
+                case LOCKED -> sendLockedFeedback(wormholeEntry, player);
+                case SILENT -> { }
+            }
         }
     }
 
-    /**
-     * Checks if a player can teleport through a wormhole
-     */
-    private boolean canPlayerTeleport(WormholeEntry wormholeEntry, Player player) {
-        UUID playerId = player.getUniqueId();
-        if (activeTravel.contains(playerId) || unresolvedTravel.containsKey(playerId)) return false;
-        // Flight paths can pass through portals; a rider must not be teleported off the mount or reopen a menu.
-        if (TransportModule.isInTransit(player)) return false;
-        PlayerWormholeData cooldown = playerTeleportData.get(playerId);
-        if (cooldown != null && !cooldown.canTeleport()) return false;
-        // Check permissions
-        if (!PlayerQuestCooldowns.mayEnter(player, wormholeEntry.getWormhole().getWormholeConfigFields().getPermission()))
-            return false;
+    private enum TeleportGate { OPEN, SILENT, LOCKED }
 
-        return true;
+    /**
+     * Whether a player standing in a wormhole goes through it. Travel in progress, flight transit and the cooldown keep
+     * the player silent; a missing permission is answered once per approach by {@link #sendLockedFeedback}.
+     */
+    private TeleportGate teleportGate(WormholeEntry wormholeEntry, Player player) {
+        UUID playerId = player.getUniqueId();
+        if (activeTravel.contains(playerId) || unresolvedTravel.containsKey(playerId)) return TeleportGate.SILENT;
+        // Flight paths can pass through portals; a rider must not be teleported off the mount or reopen a menu.
+        if (TransportModule.isInTransit(player)) return TeleportGate.SILENT;
+        PlayerWormholeData cooldown = playerTeleportData.get(playerId);
+        if (cooldown != null && !cooldown.canTeleport()) return TeleportGate.SILENT;
+        if (!PlayerQuestCooldowns.mayEnter(player, wormholeEntry.getWormhole().getWormholeConfigFields().getPermission()))
+            return TeleportGate.LOCKED;
+        return TeleportGate.OPEN;
+    }
+
+    /**
+     * Tells a player without the wormhole's permission why nothing happens (EliteMobs#253). The cooldown makes it once
+     * per approach rather than every check. No teleport, payment, blindness or dungeon menu.
+     */
+    private void sendLockedFeedback(WormholeEntry sourceEntry, Player player) {
+        addPlayerToCooldown(player, sourceEntry);
+        WormholeEntry destinationEntry = otherEnd(sourceEntry);
+        EMPackage uninstalledPackage = destinationEntry == null ? null : destinationEntry.getUninstalledDestinationPackage();
+        if (uninstalledPackage != null) {
+            sendNotInstalled(player, uninstalledPackage);
+            return;
+        }
+        player.sendMessage(WormholesConfig.getWormholeLockedMessage());
+    }
+
+    /** The end a player stepping into {@code sourceEntry} would travel to; null for a one-ended flight portal. */
+    private static WormholeEntry otherEnd(WormholeEntry sourceEntry) {
+        Wormhole wormhole = sourceEntry.getWormhole();
+        return sourceEntry == wormhole.getWormholeEntry1() ? wormhole.getWormholeEntry2() : wormhole.getWormholeEntry1();
+    }
+
+    private void sendNotInstalled(Player player, EMPackage uninstalledPackage) {
+        player.sendMessage(WormholesConfig.getDungeonNotInstalledMessage()
+                .replace("$dungeonID", uninstalledPackage.getContentPackagesConfigFields().getName()));
+        if (player.isOp() || player.hasPermission("elitemobs.*")) sendDownloadHint(player);
     }
 
     /**
@@ -156,14 +187,7 @@ public class WormholeManager {
             return;
         }
 
-        // Determine destination wormhole
-        WormholeEntry destinationEntry;
-
-        if (sourceEntry == sourceEntry.getWormhole().getWormholeEntry1()) {
-            destinationEntry = sourceEntry.getWormhole().getWormholeEntry2();
-        } else {
-            destinationEntry = sourceEntry.getWormhole().getWormholeEntry1();
-        }
+        WormholeEntry destinationEntry = otherEnd(sourceEntry);
         // Only one-ended flight portals lack a second entry, and they returned above.
         if (destinationEntry == null) return;
 
@@ -191,13 +215,13 @@ public class WormholeManager {
             }
         }
         if (destinationInvalid) {
+            // Once per approach: without the cooldown a player standing in the portal got this every check.
+            addPlayerToCooldown(player, sourceEntry);
             // Decided now rather than from what the entry stored when it was built: wormholes load before packages, and
             // a package can be installed or removed afterwards.
             EMPackage uninstalledPackage = destinationEntry.getUninstalledDestinationPackage();
             if (uninstalledPackage != null) {
-                player.sendMessage(WormholesConfig.getDungeonNotInstalledMessage()
-                        .replace("$dungeonID", uninstalledPackage.getContentPackagesConfigFields().getName()));
-                if (player.isOp() || player.hasPermission("elitemobs.*")) sendDownloadHint(player);
+                sendNotInstalled(player, uninstalledPackage);
                 return;
             }
             // Check destination entry for messages first (it's the broken side), then source entry

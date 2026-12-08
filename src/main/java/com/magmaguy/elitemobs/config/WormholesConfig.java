@@ -16,6 +16,8 @@ public class WormholesConfig extends ConfigurationFile {
     private static boolean noParticlesMode;
     @Getter
     private static String insufficientCurrencyForWormholeMessage;
+    @Getter
+    private static String wormholeLockedMessage;
 
     public WormholesConfig() {
         super("Wormholes.yml");
@@ -38,5 +40,8 @@ public class WormholesConfig extends ConfigurationFile {
         insufficientCurrencyForWormholeMessage = ConfigurationEngine.setString(
                 List.of("Sets the message that is sent when a player tries to use a wormhole but does not have enough currency to use it."),
                 file, fileConfiguration, "insufficientCurrencyForWormholeMessage", "&8[EliteMobs] &cInsufficient currency! You need $amount to use this wormhole!", true);
+        wormholeLockedMessage = ConfigurationEngine.setString(
+                List.of("Sets the message that is sent when a player steps into a wormhole without the permission it requires, usually because they haven't completed a quest yet."),
+                file, fileConfiguration, "wormholeLockedMessage", "&8[EliteMobs] &cYou can't go here yet! (You don't have the permission, maybe you haven't completed a quest yet?)", true);
     }
 }
