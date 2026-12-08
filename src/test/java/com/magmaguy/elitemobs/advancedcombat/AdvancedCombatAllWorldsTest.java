@@ -9,8 +9,15 @@ import com.magmaguy.elitemobs.config.contentpackages.ContentPackagesConfigFields
 import com.magmaguy.elitemobs.dungeons.EliteMobsWorld;
 import com.magmaguy.magmacore.instance.InstanceProtector;
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.attribute.Attribute;
+import org.bukkit.block.BlockFace;
+import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerItemConsumeEvent;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.Plugin;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -169,6 +176,44 @@ class AdvancedCombatAllWorldsTest {
         assertEquals(11, player.getFoodLevel(), "hunger is no longer held in place");
     }
 
+    @Test
+    void foodIsLeftAsItIsAndAnEatenCarrotHealsHalfItsSaturation() throws ReflectiveOperationException {
+        set("enableInAllWorlds", true);
+        startRuntime();
+        player.getInventory().setItem(0, new ItemStack(Material.CARROT, 10));
+        server.getScheduler().performTicks(45);
+        assertMode("a normal world, key on");
+
+        ItemStack held = player.getInventory().getItem(0);
+        assertTrue(held.isSimilar(new ItemStack(Material.CARROT)), "the mode leaves food in the inventory unchanged");
+        assertTrue(player.getInventory().addItem(new ItemStack(Material.CARROT)).isEmpty());
+        assertEquals(11, player.getInventory().getItem(0).getAmount(), "more of the same food joins the stack");
+
+        player.setHealth(20D);
+        Bukkit.getPluginManager().callEvent(new PlayerItemConsumeEvent(player, new ItemStack(Material.CARROT), EquipmentSlot.HAND));
+        server.getScheduler().performTicks(1);
+        assertEquals(20D + 3.6D * AdvancedCombatRules.FOOD_SATURATION_TO_HEALTH, player.getHealth(), 1e-4,
+                "a carrot (3.6 saturation) heals 1.8");
+        assertEquals(AdvancedCombatRules.FOOD_LEVEL, player.getFoodLevel(), "hunger after eating");
+    }
+
+    @Test
+    void aRightClickInTheAirWithFoodPutsHungerBackBelowFull() throws ReflectiveOperationException {
+        set("enableInAllWorlds", true);
+        startRuntime();
+        server.getScheduler().performTicks(25);
+        assertMode("a normal world, key on");
+
+        // A PEACEFUL world raises hunger to 20 between scheduler ticks, without an event. Bukkit reports a right
+        // click in the air as cancelled, and the server would refuse ordinary food at 20.
+        player.setFoodLevel(20);
+        PlayerInteractEvent click = new PlayerInteractEvent(
+                player, Action.RIGHT_CLICK_AIR, new ItemStack(Material.CARROT), null, BlockFace.SELF);
+        assertTrue(click.isCancelled(), "Bukkit's default for a click in the air");
+        Bukkit.getPluginManager().callEvent(click);
+        assertEquals(AdvancedCombatRules.FOOD_LEVEL, player.getFoodLevel(), "hunger when the server decides whether the food can be eaten");
+    }
+
     private void startRuntime() {
         combatClock = new DungeonCombatRuntime(400L, 100L);
         Bukkit.getPluginManager().registerEvents(combatClock, plugin);
@@ -181,10 +226,10 @@ class AdvancedCombatAllWorldsTest {
     private void assertMode(String where) {
         assertTrue(AdvancedCombatRuntime.isActive(player), "the mode is active in " + where);
         assertEquals(POOL_HEALTH, maxHealth(), "the health pool in " + where);
-        assertEquals(AdvancedCombatRules.SERVER_FOOD_LEVEL, player.getFoodLevel(), "fixed hunger in " + where);
+        assertEquals(AdvancedCombatRules.FOOD_LEVEL, player.getFoodLevel(), "fixed hunger in " + where);
         player.setFoodLevel(7);
         server.getScheduler().performTicks(2);
-        assertEquals(AdvancedCombatRules.SERVER_FOOD_LEVEL, player.getFoodLevel(), "hunger is held in place in " + where);
+        assertEquals(AdvancedCombatRules.FOOD_LEVEL, player.getFoodLevel(), "hunger is held in place in " + where);
         assertTrue(naturalRegenerationCancelled(), "natural regeneration is cancelled in " + where);
     }
 

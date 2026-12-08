@@ -182,7 +182,7 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
 
         boolean healthChanged = updateHealthModifier(player, true);
         HealthDisplayCoordinator.acquire(player, HealthDisplayCoordinator.Owner.ADVANCED_COMBAT);
-        AdvancedFoodItems.preparePlayerInventory(player);
+        AdvancedFoodItems.restorePlayerInventory(player);
         maintainHunger(player);
         if (healthChanged) scheduleHungerRefresh(player);
         renderHud(player);
@@ -224,9 +224,9 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
                 applyHealing(player, healing, EntityRegainHealthEvent.RegainReason.CUSTOM);
             }
         }
-        // Healing packets carry the server's deliberately eatable food level (19). Send the
-        // client-only full hunger HUD last so out-of-combat ticks never expose that detail.
-        AdvancedFoodItems.preparePlayerInventory(player);
+        // Food is no longer rewritten. This only returns stacks rewritten by 10.9.20 and older to
+        // vanilla, wherever the player got them from, so they stack with ordinary food again.
+        AdvancedFoodItems.restorePlayerInventory(player);
         maintainHunger(player);
         if (healthChanged) scheduleHungerRefresh(player);
         renderHud(player);
@@ -256,7 +256,7 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
         HealthDisplayCoordinator.clearStaleAdvancedDisplay(player);
         // The original pre-crash hunger baseline cannot be recovered. Full hunger is the least
         // surprising safe handoff back to vanilla and matches the mode's normal OOC guarantee.
-        player.setFoodLevel(AdvancedCombatRules.DISPLAY_FOOD_LEVEL);
+        player.setFoodLevel(AdvancedCombatRules.VANILLA_FULL_FOOD_LEVEL);
         player.setSaturation(0F);
         player.setExhaustion(0F);
         player.sendHealthUpdate();
@@ -286,8 +286,8 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
     }
 
     private static void maintainHunger(Player player) {
-        if (player.getFoodLevel() != AdvancedCombatRules.SERVER_FOOD_LEVEL)
-            player.setFoodLevel(AdvancedCombatRules.SERVER_FOOD_LEVEL);
+        if (player.getFoodLevel() != AdvancedCombatRules.FOOD_LEVEL)
+            player.setFoodLevel(AdvancedCombatRules.FOOD_LEVEL);
         if (player.getSaturation() != 0F) player.setSaturation(0F);
         if (player.getExhaustion() != 0F) player.setExhaustion(0F);
         AttributeInstance maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
@@ -296,7 +296,7 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
             displayedHealth = player.getHealth() / maxHealth.getValue() * player.getHealthScale();
         player.sendHealthUpdate(
                 displayedHealth,
-                AdvancedCombatRules.DISPLAY_FOOD_LEVEL,
+                AdvancedCombatRules.FOOD_LEVEL,
                 0F);
     }
 
@@ -309,7 +309,7 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
                 continue;
             }
             capDamageOverTime(player);
-            if (player.getFoodLevel() != AdvancedCombatRules.SERVER_FOOD_LEVEL
+            if (player.getFoodLevel() != AdvancedCombatRules.FOOD_LEVEL
                     || player.getSaturation() != 0F
                     || player.getExhaustion() != 0F)
                 maintainHunger(player);
@@ -346,11 +346,13 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onFoodLevelChange(FoodLevelChangeEvent event) {
         if (!(event.getEntity() instanceof Player player) || !isActive(player)) return;
-        event.setFoodLevel(AdvancedCombatRules.SERVER_FOOD_LEVEL);
+        event.setFoodLevel(AdvancedCombatRules.FOOD_LEVEL);
         scheduleHungerRefresh(player);
     }
 
-    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    // Not ignoreCancelled: Bukkit reports every right click in the air as cancelled (no block to
+    // use), and that is how food is usually eaten.
+    @EventHandler(priority = EventPriority.LOWEST)
     public void onFoodUseAttempt(PlayerInteractEvent event) {
         Player player = event.getPlayer();
         if (!isActive(player)
@@ -362,10 +364,11 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
                 && clicked.getType() == Material.CAKE;
         if (!isFood(event.getItem()) && !eatingCake) return;
         // CraftBukkit fires PlayerInteractEvent before the server evaluates FoodComponent's
-        // can-consume predicate. CakeBlock uses the same hunger gate without a held food item, so
-        // it must pass through this preflight too. Reassert the eatable server value here even in
-        // PEACEFUL, whose FoodData tick otherwise raises it to 20 between scheduler heartbeats.
-        player.setFoodLevel(AdvancedCombatRules.SERVER_FOOD_LEVEL);
+        // can-consume predicate, and food is ordinary food that the server refuses at 20 hunger.
+        // CakeBlock uses the same hunger gate without a held food item, so it must pass through
+        // this preflight too. Reassert the eatable server value here even in PEACEFUL, where the
+        // player's own tick otherwise raises it to 20 between scheduler heartbeats.
+        player.setFoodLevel(AdvancedCombatRules.FOOD_LEVEL);
         player.setSaturation(0F);
         player.setExhaustion(0F);
     }
@@ -428,8 +431,7 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
             if (!sliceConsumed) return;
             applyHealing(
                     player,
-                    AdvancedCombatRules.CAKE_SLICE_SATURATION
-                            * AdvancedCombatRules.FOOD_SATURATION_TO_HEALTH,
+                    AdvancedCombatRules.CAKE_SLICE_HEALTH,
                     EntityRegainHealthEvent.RegainReason.EATING);
             maintainHunger(player);
         });
@@ -531,7 +533,7 @@ public final class AdvancedCombatRuntime implements Listener, PlayerCombatState.
         // Death replaces Bukkit's FoodData. If the player later leaves the mode, restore that
         // post-respawn vanilla state rather than hunger captured before a previous life.
         activePlayers.put(player.getUniqueId(), new PlayerBaseline(
-                AdvancedCombatRules.DISPLAY_FOOD_LEVEL, 5F, 0F));
+                AdvancedCombatRules.VANILLA_FULL_FOOD_LEVEL, 5F, 0F));
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

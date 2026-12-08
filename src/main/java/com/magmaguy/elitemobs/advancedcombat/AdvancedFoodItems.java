@@ -4,7 +4,6 @@ import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.easyminecraftgoals.NMSManager;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
-import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
@@ -18,14 +17,12 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Reversible item-component adapter that lets ordinary food be eaten while the client is shown a
- * full hunger bar.
+ * Food values for [Beta] Advanced Combat System, and the cleanup of food rewritten by older builds.
  *
- * <p>The vanilla client will not start using ordinary food at 20 hunger, so changing only the
- * server-side food level is insufficient. While a player is in [Beta] Advanced Combat System, food in that
- * player's inventory receives an {@code always_edible} food component and twice its original
- * consumption duration. Original values are stored on the stack and restored whenever it leaves
- * player custody or the mode ends. Native consumption effects and animations remain intact.</p>
+ * <p>Food is never changed: what an item heals is read from it when it is eaten. EliteMobs 10.9.20
+ * and older marked food in a player's inventory as always edible and doubled its eating time,
+ * keeping the original values on the stack. Those stacks no longer matched ordinary food and would
+ * not stack with it, so this class only puts them back.</p>
  */
 final class AdvancedFoodItems {
 
@@ -35,18 +32,9 @@ final class AdvancedFoodItems {
     private static final String SATURATION = "advanced_combat_food_saturation";
     private static final String ALWAYS_EDIBLE = "advanced_combat_food_always_edible";
     private static final String CONSUMPTION_SECONDS = "advanced_combat_food_consumption_seconds";
-    private static final float CONSUMPTION_TIME_MULTIPLIER = 2F;
     private static final Map<Material, FoodSnapshot> VANILLA_FOOD = vanillaFoodProperties();
 
     private AdvancedFoodItems() {
-    }
-
-    static void preparePlayerInventory(Player player) {
-        if (!AdvancedCombatRuntime.isActive(player)) {
-            restorePlayerInventory(player);
-            return;
-        }
-        adaptInventory(player.getInventory());
     }
 
     static void restorePlayerInventory(Player player) {
@@ -59,11 +47,6 @@ final class AdvancedFoodItems {
             ItemStack stack = inventory.getItem(slot);
             if (restoreItem(stack)) inventory.setItem(slot, stack);
         }
-    }
-
-    static void restoreDroppedItem(Item item) {
-        ItemStack stack = item.getItemStack();
-        if (restoreItem(stack)) item.setItemStack(stack);
     }
 
     static boolean restoreItem(ItemStack stack) {
@@ -99,47 +82,6 @@ final class AdvancedFoodItems {
         if (originalSeconds != null)
             restored = NMSManager.getAdapter().withConsumptionSeconds(restored, originalSeconds);
         stack.setItemMeta(restored.getItemMeta());
-        return true;
-    }
-
-    private static void adaptInventory(Inventory inventory) {
-        for (int slot = 0; slot < inventory.getSize(); slot++) {
-            ItemStack stack = inventory.getItem(slot);
-            if (adaptItem(stack)) inventory.setItem(slot, stack);
-        }
-    }
-
-    private static boolean adaptItem(ItemStack stack) {
-        if (stack == null || stack.getType().isAir()) return false;
-        ItemMeta meta = stack.getItemMeta();
-        if (meta == null) return false;
-        FoodSnapshot food = effectiveFood(stack, meta);
-        if (food == null || NMSManager.getAdapter() == null) return false;
-        PersistentDataContainer data = meta.getPersistentDataContainer();
-        if (data.has(Keys.CONSUMPTION_SECONDS, PersistentDataType.FLOAT)) return false;
-        float originalSeconds = NMSManager.getAdapter().getConsumptionSeconds(stack);
-        if (originalSeconds < 0F) return false;
-        float adaptedSeconds = originalSeconds * CONSUMPTION_TIME_MULTIPLIER;
-        if (!Float.isFinite(adaptedSeconds)) return false;
-
-        // Keep pre-upgrade food snapshots intact when adding duration to an older adapted stack.
-        if (!data.has(Keys.MARKER, PersistentDataType.BYTE)) {
-            data.set(Keys.MARKER, PersistentDataType.BYTE, (byte) 1);
-            data.set(Keys.DEFAULT_COMPONENT, PersistentDataType.BYTE, meta.hasFood() ? (byte) 0 : (byte) 1);
-            data.set(Keys.NUTRITION, PersistentDataType.INTEGER, food.nutrition());
-            data.set(Keys.SATURATION, PersistentDataType.FLOAT, food.saturation());
-            data.set(Keys.ALWAYS_EDIBLE, PersistentDataType.BYTE, food.alwaysEdible() ? (byte) 1 : (byte) 0);
-        }
-        data.set(Keys.CONSUMPTION_SECONDS, PersistentDataType.FLOAT, originalSeconds);
-        FoodComponent adapted = meta.getFood();
-        adapted.setNutrition(food.nutrition());
-        adapted.setSaturation(food.saturation());
-        adapted.setCanAlwaysEat(true);
-        meta.setFood(adapted);
-        ItemStack timed = stack.clone();
-        timed.setItemMeta(meta);
-        timed = NMSManager.getAdapter().withConsumptionSeconds(timed, adaptedSeconds);
-        stack.setItemMeta(timed.getItemMeta());
         return true;
     }
 
