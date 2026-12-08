@@ -204,8 +204,9 @@ class FreeMinecraftModelsMobBehaviorsTest {
 
     @Test
     void aJarWithoutTheClassOrTheMethodIsNotReached() {
-        // A FreeMinecraftModels from before mob behaviors, which this test classpath has.
-        assertFalse(call("com.magmaguy.freeminecraftmodels.api.MobBehaviorAPI", "overrideAI", OVERRIDE,
+        // A FreeMinecraftModels from before mob behaviors: the class is absent. The test classpath's own FMM now has
+        // MobBehaviorAPI, so the absent class is named here rather than borrowed from an old jar.
+        assertFalse(call("com.magmaguy.freeminecraftmodels.api.AbsentMobBehaviorAPI", "overrideAI", OVERRIDE,
                 mock(LivingEntity.class), List.of("guardian"), null, 0L, Map.of()).reached());
         assertFalse(call(FakeApi.class.getName(), "clearEverything", new Class<?>[0]).reached());
         assertFalse(call(FakeApi.class.getName(), "overrideAI", new Class<?>[]{LivingEntity.class},
