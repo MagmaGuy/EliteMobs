@@ -82,6 +82,8 @@ public class PlayerData {
     private List<Quest> quests = new ArrayList<>();
     // Saved quest records whose content is not loaded, written back unchanged with every quest save.
     private List<JsonElement> unresolvedQuestRecords = new ArrayList<>();
+    // The quest the player last chose to track, QuestStatusCodec.UNTRACKED, or null for no record. Saved with the quests.
+    private String trackedQuestRecord;
     private boolean skippedQuestsReported = false;
     @Getter
     @Setter
@@ -271,7 +273,7 @@ public class PlayerData {
         try {
             if (!isUnreadable(uuid, StoredValue.QUESTS))
                 setDatabaseValue(uuid, StoredValue.QUESTS.jsonColumn(),
-                        QuestStatusCodec.encode(playerQuests, playerData.unresolvedQuestRecords));
+                        QuestStatusCodec.encode(playerQuests, playerData.unresolvedQuestRecords, playerData.trackedQuestRecord));
             playerData.quests = playerQuests;
         } catch (Exception ex) {
             Logger.warn("Failed to serialize player quest data!");
@@ -397,6 +399,7 @@ public class PlayerData {
             if (playerData != null) {
                 playerData.quests = resetQuests;
                 playerData.unresolvedQuestRecords = new ArrayList<>();
+                playerData.trackedQuestRecord = null; // The reset document above holds no record either.
             }
         } catch (Exception ex) {
             Logger.warn("Failed to reset player quest data!");
@@ -408,6 +411,25 @@ public class PlayerData {
         if (quest == null) return;
         if (quest instanceof CustomQuest customQuest) customQuest.releaseTemporaryPermissions();
         playerDataHashMap.get(uuid).quests.removeIf(iteratedQuest -> iteratedQuest.getQuestID().equals(quest.getQuestID()));
+        updateQuestStatus(uuid);
+    }
+
+    /** The saved tracked-quest record: a quest id, {@link QuestStatusCodec#UNTRACKED}, or null for none. */
+    @Nullable
+    public static String getTrackedQuestRecord(UUID uuid) {
+        PlayerData playerData = playerDataHashMap.get(uuid);
+        return playerData == null ? null : playerData.trackedQuestRecord;
+    }
+
+    /**
+     * Saves which quest the player tracks, with their quests, so the tracker returns after a relog or reload. A quest
+     * id or {@link QuestStatusCodec#UNTRACKED}; an unchanged record writes nothing.
+     */
+    public static void setTrackedQuestRecord(UUID uuid, String record) {
+        PlayerData playerData = playerDataHashMap.get(uuid);
+        if (playerData == null || !QuestStatusCodec.validTrackedRecord(record)) return;
+        if (record.equals(playerData.trackedQuestRecord)) return;
+        playerData.trackedQuestRecord = record;
         updateQuestStatus(uuid);
     }
 
@@ -1029,6 +1051,7 @@ public class PlayerData {
         } else if (storedQuests.value() != null) {
             quests = storedQuests.value().quests();
             unresolvedQuestRecords = new ArrayList<>(storedQuests.value().unresolved());
+            trackedQuestRecord = storedQuests.value().tracked();
             if (!storedQuests.value().skipped().isEmpty() && !skippedQuestsReported) {
                 skippedQuestsReported = true;
                 Logger.warn("Player " + uuid + " has saved quests whose content is not loaded: "

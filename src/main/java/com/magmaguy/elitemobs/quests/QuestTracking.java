@@ -1,6 +1,7 @@
 package com.magmaguy.elitemobs.quests;
 
 import com.magmaguy.elitemobs.MetadataHandler;
+import com.magmaguy.elitemobs.api.PlayerDataLoadedEvent;
 import com.magmaguy.elitemobs.api.QuestAcceptEvent;
 import com.magmaguy.elitemobs.api.QuestRewardEvent;
 import com.magmaguy.elitemobs.api.QuestProgressionEvent;
@@ -18,6 +19,7 @@ import com.magmaguy.elitemobs.mobconstructor.custombosses.RegionalBossEntity;
 import com.magmaguy.elitemobs.parties.PartyManager;
 import com.magmaguy.elitemobs.parties.PartySidebar;
 import com.magmaguy.elitemobs.playerdata.database.PlayerData;
+import com.magmaguy.elitemobs.playerdata.database.storage.QuestStatusCodec;
 import com.magmaguy.elitemobs.quests.objectives.*;
 import com.magmaguy.elitemobs.treasurechest.TreasureChest;
 import com.magmaguy.elitemobs.utils.BossBarOrderManager;
@@ -127,6 +129,9 @@ public class QuestTracking {
         startCompass();
         playerTrackingQuests.put(player.getUniqueId(), this);
         quest.getQuestObjectives().displayLazyObjectivesScoreboard(player);
+        // Every tracker starts here (accept, manual track, auto-next, restore), so this is where the choice is saved.
+        // stop() never writes: quit, shutdown, reload, completion and abandon all pass through it (EliteMobs#255).
+        PlayerData.setTrackedQuestRecord(player.getUniqueId(), quest.getQuestID().toString());
     }
 
     public static boolean isTracking(Player player) {
@@ -151,6 +156,7 @@ public class QuestTracking {
         QuestTracking current = playerTrackingQuests.get(player.getUniqueId());
         if (current != null && (quest == null || current.getQuest().getQuestID().equals(quest.getQuestID()))) {
             current.stop();
+            PlayerData.setTrackedQuestRecord(player.getUniqueId(), QuestStatusCodec.UNTRACKED);
             return;
         }
         startTracking(player, quest);
@@ -175,6 +181,33 @@ public class QuestTracking {
         }
         new QuestTracking(player, quest);
         return true;
+    }
+
+    /**
+     * The quest to track again when a player's data loads (EliteMobs#255): the recorded quest while it is still an
+     * accepted, unfinished, trackable quest of theirs; nothing after they untracked or once the recorded quest is gone;
+     * with no record, the most recently accepted eligible quest when quests are tracked on accept.
+     */
+    static Quest questToRestore(String record, List<Quest> quests, boolean autoTrackOnAccept) {
+        if (quests == null || quests.isEmpty()) return null;
+        if (record == null) {
+            if (!autoTrackOnAccept) return null;
+            for (int i = quests.size() - 1; i >= 0; i--)
+                if (restorable(quests.get(i))) return quests.get(i);
+            return null;
+        }
+        if (record.equals(QuestStatusCodec.UNTRACKED)) return null;
+        for (Quest quest : quests)
+            if (quest != null && quest.getQuestID().toString().equals(record))
+                return restorable(quest) ? quest : null;
+        return null;
+    }
+
+    private static boolean restorable(Quest quest) {
+        if (quest == null || !quest.isAccepted() || quest.getQuestObjectives() == null
+                || quest.getQuestObjectives().isTurnedIn()) return false;
+        //Only custom quests carry a trackable flag; dynamic quests are always trackable
+        return !(quest instanceof CustomQuest customQuest) || customQuest.getCustomQuestsConfigFields().isTrackable();
     }
 
     /** Whether the player's tracker is on this quest. */
@@ -773,6 +806,16 @@ public class QuestTracking {
                 QuestTracking tracking = getPlayerTrackingQuests().get(event.getPlayer().getUniqueId());
                 if (tracking != null) tracking.updateLocations(tracking.getQuest());
             });
+        }
+
+        /** Brings the tracker back after a relog or {@code /em reload}, silently, unless the player already tracks. */
+        @EventHandler(priority = EventPriority.MONITOR)
+        public void onPlayerDataLoaded(PlayerDataLoadedEvent event) {
+            Player player = event.getPlayer();
+            if (!player.isOnline() || isTracking(player)) return;
+            Quest quest = questToRestore(PlayerData.getTrackedQuestRecord(player.getUniqueId()),
+                    PlayerData.getQuests(player.getUniqueId()), QuestsConfig.isAutoTrackQuestsOnAccept());
+            if (quest != null) new QuestTracking(player, quest);
         }
 
         @EventHandler
