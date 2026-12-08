@@ -4,6 +4,8 @@ import com.magmaguy.elitemobs.advancedcombat.classes.AbilityDefinition;
 import com.magmaguy.elitemobs.advancedcombat.classes.AbilitySlot;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassLineage;
 import com.magmaguy.elitemobs.advancedcombat.ClassAbilityEligibility;
+import com.magmaguy.elitemobs.advancedcombat.ClassWeaponAffinity;
+import com.magmaguy.elitemobs.advancedcombat.damage.ClassAbilityGear;
 import com.magmaguy.elitemobs.advancedcombat.addon.CustomClassAbilities;
 import com.magmaguy.elitemobs.advancedcombat.constructs.ClassAbilityConstructRuntime;
 import com.magmaguy.elitemobs.advancedcombat.constructs.ClassConstructVisualRegistry;
@@ -157,7 +159,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
         executors.put(AbilityFamily.ZONE, this::executeZone);
         // Addon abilities resolve through their form-slot binding before any family dispatch, so a
         // custom spec only reaches this executor when nothing is bound to run it.
-        executors.put(AbilityFamily.CUSTOM, (player, spec, effectiveLevel, presentation) ->
+        executors.put(AbilityFamily.CUSTOM, (player, spec, cast, presentation) ->
                 AbilityResult.failure(spec.id(), AbilityFailureReason.ABILITY_NOT_REGISTERED));
         if (executors.size() != AbilityFamily.values().length)
             throw new IllegalStateException("Every ability family requires an executor");
@@ -177,7 +179,10 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
             return AbilityResult.failure(abilityId, AbilityFailureReason.INVALID_PLAYER);
         if (!lineage.activeForm().band().containsEffectiveLevel(effectiveLevel))
             return AbilityResult.failure(abilityId, AbilityFailureReason.INVALID_LEVEL);
-        if (custom != null) return executeCustom(player, custom, effectiveLevel);
+        // Gear and affinity are read once, here, and kept for every hit of this cast.
+        CastContext cast = new CastContext(effectiveLevel,
+                ClassAbilityGear.capture(player, ClassWeaponAffinity.currentMultiplier(player)));
+        if (custom != null) return executeCustom(player, custom, cast);
 
         FixedAbilitySpec spec;
         try {
@@ -187,7 +192,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
         }
         AbilityExecutor executor = executors.get(spec.family());
         BukkitClassAbilityPresentation.Session presentation = presentations.begin(player, lineage, spec);
-        AbilityResult result = executor.execute(player, spec, effectiveLevel, presentation);
+        AbilityResult result = executor.execute(player, spec, cast, presentation);
         if (result.successful()) presentation.commit();
         return result;
     }
@@ -200,16 +205,16 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
      * Runs an addon ability. The handler gets this engine's targeting, authorization and damage
      * path; the cast's scheduled work is cancelled with the caster's other class effects.
      */
-    private AbilityResult executeCustom(Player player, CustomClassAbilities.Bound custom, int effectiveLevel) {
+    private AbilityResult executeCustom(Player player, CustomClassAbilities.Bound custom, CastContext cast) {
         long casterLifecycleToken = states.lifecycleToken(player);
-        return new CustomAbilityCast(plugin, customAbilities, custom, player, effectiveLevel,
+        return new CustomAbilityCast(plugin, customAbilities, custom, player, cast,
                 semantics, targeting, damage, () -> currentCast(player, casterLifecycleToken)).execute();
     }
 
     private AbilityResult executeInstant(
             Player player,
             FixedAbilitySpec spec,
-            int effectiveLevel,
+            CastContext cast,
             BukkitClassAbilityPresentation.Session presentation) {
         AbilityTargeting.TargetSelection selection = targeting.select(player, spec);
         if (!hasApplicableTarget(spec, selection))
@@ -219,28 +224,28 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
         presentConstruct(player, spec, selection.origin());
         if (spec.target() == AbilityTarget.AIMED_LOCATION) presentShotPulse(player, spec, selection.origin());
         if (spec.executionTraits().mechanics().contains(AbilityMechanic.CHAINING_CAST)) {
-            launchEffectChain(player, spec, selection, effectiveLevel, presentation);
+            launchEffectChain(player, spec, selection, cast, presentation);
             return AbilityResult.scheduled(spec.id(), AbilityContribution.NONE);
         }
         if (spec.executionTraits().mechanics().contains(AbilityMechanic.RAPID_STRIKES)) {
-            AbilityContribution first = applyAndPresent(presentation, player, spec, selection, effectiveLevel);
+            AbilityContribution first = applyAndPresent(presentation, player, spec, selection, cast);
             presentRapidStrike(player, 0);
-            launchRapidStrikes(player, spec, effectiveLevel, presentation);
+            launchRapidStrikes(player, spec, cast, presentation);
             return AbilityResult.scheduled(spec.id(), first);
         }
         AbilityContribution initial = applyAndPresent(
-                presentation, player, spec, selection, effectiveLevel);
+                presentation, player, spec, selection, cast);
         if (spec.executionTraits().mechanics().contains(AbilityMechanic.MISSING_HEALTH_SCALING)) {
-            double levelScale = AbilityLevelScaling.multiplier(effectiveLevel);
+            double levelScale = AbilityLevelScaling.multiplier(cast.effectiveLevel());
             frenzy.activate(
                     player,
                     Math.max(0D, spec.tuning().modifierMultiplier() - 1D) * levelScale,
                     FrenzyScalingPolicy.BASE_MAXIMUM_SPEED_ADJUSTMENT * levelScale,
-                    FrenzyScalingPolicy.durationTicks(spec.tuning(), effectiveLevel),
+                    FrenzyScalingPolicy.durationTicks(spec.tuning(), cast.effectiveLevel()),
                     spec.id());
         }
         if (spec.executionTraits().mechanics().contains(AbilityMechanic.FOLLOW_CASTER_FIELD)) {
-            launchFollowingPulses(player, spec, effectiveLevel, presentation);
+            launchFollowingPulses(player, spec, cast, presentation);
             return AbilityResult.scheduled(spec.id(), initial);
         }
         return AbilityResult.success(spec.id(), initial);
@@ -250,7 +255,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
             Player caster,
             FixedAbilitySpec spec,
             AbilityTargeting.TargetSelection selection,
-            int effectiveLevel,
+            CastContext cast,
             BukkitClassAbilityPresentation.Session presentation) {
         long casterLifecycleToken = states.lifecycleToken(caster);
         List<LivingEntity> enemies = new ArrayList<>(selection.enemies());
@@ -290,7 +295,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                         caster,
                         spec,
                         new AbilityTargeting.TargetSelection(currentEnemies, currentAllies, origin),
-                        effectiveLevel);
+                        cast);
                 if (contribution.isMeaningful())
                     semantics.recordContribution(caster, spec.id(), contribution);
                 origin.getWorld().spawnParticle(Particle.END_ROD, origin, 8, .25D, .3D, .25D, .02D);
@@ -306,7 +311,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
     private void launchRapidStrikes(
             Player caster,
             FixedAbilitySpec spec,
-            int effectiveLevel,
+            CastContext cast,
             BukkitClassAbilityPresentation.Session presentation) {
         int strikes = Math.max(1, spec.tuning().repetitions());
         if (strikes <= 1) return;
@@ -323,7 +328,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                 AbilityTargeting.TargetSelection current = targeting.select(caster, spec);
                 if (!current.enemies().isEmpty()) {
                     AbilityContribution contribution = applyAndPresent(
-                            presentation, caster, spec, current, effectiveLevel);
+                            presentation, caster, spec, current, cast);
                     if (contribution.isMeaningful())
                         semantics.recordContribution(caster, spec.id(), contribution);
                 }
@@ -375,7 +380,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
     private void launchFollowingPulses(
             Player caster,
             FixedAbilitySpec spec,
-            int effectiveLevel,
+            CastContext cast,
             BukkitClassAbilityPresentation.Session presentation) {
         long casterLifecycleToken = states.lifecycleToken(caster);
         int pulses = Math.max(2, Math.min(5, spec.tuning().durationTicks() / 20));
@@ -391,7 +396,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                 Location origin = caster.getLocation();
                 AbilityTargeting.TargetSelection current = targeting.select(caster, spec, origin);
                 AbilityContribution contribution = applyPeriodicAndPresent(
-                        presentation, caster, spec, current, effectiveLevel);
+                        presentation, caster, spec, current, cast);
                 if (contribution.isMeaningful())
                     semantics.recordContribution(caster, spec.id(), contribution);
                 origin.getWorld().spawnParticle(Particle.SWEEP_ATTACK, origin, 8,
@@ -406,7 +411,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
     private AbilityResult executeProjectile(
             Player player,
             FixedAbilitySpec spec,
-            int effectiveLevel,
+            CastContext cast,
             BukkitClassAbilityPresentation.Session presentation) {
         Set<AbilityMechanic> mechanics = spec.executionTraits().mechanics();
         AbilityTargeting.TargetSelection selection;
@@ -432,18 +437,18 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
             player.getWorld().playSound(player.getLocation(), Sound.BLOCK_BEACON_POWER_SELECT, .7F, 1.5F);
         }
         if (selection.enemies().isEmpty()) {
-            return launchUnaimedProjectile(player, spec, effectiveLevel, windUp, presentation);
+            return launchUnaimedProjectile(player, spec, cast, windUp, presentation);
         }
 
         if (mechanics.contains(AbilityMechanic.CHAINING_CAST)) {
-            launchChain(player, spec, selection.enemies(), effectiveLevel, presentation);
+            launchChain(player, spec, selection.enemies(), cast, presentation);
         } else if (mechanics.contains(AbilityMechanic.PIERCING_CAST)) {
             List<LivingEntity> pierced = selection.enemies();
             launchProjectile(player, spec, pierced.get(pierced.size() - 1),
                     new AbilityTargeting.TargetSelection(pierced, selection.allies(), selection.origin()),
-                    effectiveLevel, windUp, presentation);
+                    cast, windUp, presentation);
         } else if (spec.target() == AbilityTarget.AIMED_ENEMY && spec.tuning().projectileCount() > 1) {
-            launchTrackingVolley(player, spec, selection.enemies().get(0), effectiveLevel, windUp, presentation);
+            launchTrackingVolley(player, spec, selection.enemies().get(0), cast, windUp, presentation);
             player.getWorld().spawnParticle(Particle.CRIT, player.getEyeLocation(), 6, .3, .3, .3, .35);
             return AbilityResult.scheduled(spec.id(), AbilityContribution.NONE);
         } else {
@@ -454,7 +459,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                 LivingEntity target = targets.get(index);
                 launchProjectile(player, spec, target,
                         new AbilityTargeting.TargetSelection(List.of(target), selection.allies(), target.getLocation()),
-                        effectiveLevel, windUp + index * 2L, presentation);
+                        cast, windUp + index * 2L, presentation);
             }
         }
         player.getWorld().spawnParticle(Particle.CRIT, player.getEyeLocation(),
@@ -466,7 +471,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
     private AbilityResult executeZone(
             Player player,
             FixedAbilitySpec spec,
-            int effectiveLevel,
+            CastContext cast,
             BukkitClassAbilityPresentation.Session presentation) {
         Location origin = spec.target() == AbilityTarget.AIMED_LOCATION
                 ? targeting.aimedLocation(player, spec.tuning().range())
@@ -490,25 +495,25 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                 spec.tuning().radius() * .5D, .3D, spec.tuning().radius() * .5D, .03D);
 
         if (spec.executionTraits().mechanics().contains(AbilityMechanic.CLUSTER_PROJECTILE)) {
-            launchClusterProjectile(player, spec, origin, effectiveLevel, presentation);
+            launchClusterProjectile(player, spec, origin, cast, presentation);
             return AbilityResult.scheduled(spec.id(), AbilityContribution.NONE);
         }
         if (spec.executionTraits().mechanics().contains(AbilityMechanic.EXPANDING_PULSES)) {
-            launchExpandingPulses(player, spec, origin, effectiveLevel, presentation);
+            launchExpandingPulses(player, spec, origin, cast, presentation);
             return AbilityResult.scheduled(spec.id(), AbilityContribution.NONE);
         }
         if (spec.executionTraits().mechanics().contains(AbilityMechanic.PROJECTILE_BOMBARDMENT)) {
-            launchProjectileBombardment(player, spec, origin, effectiveLevel, presentation);
+            launchProjectileBombardment(player, spec, origin, cast, presentation);
             return AbilityResult.scheduled(spec.id(), AbilityContribution.NONE);
         }
         if (spec.executionTraits().mechanics().contains(AbilityMechanic.WIND_UP)) {
-            launchWoundUpZone(player, spec, origin, effectiveLevel, presentation);
+            launchWoundUpZone(player, spec, origin, cast, presentation);
             return AbilityResult.scheduled(spec.id(), AbilityContribution.NONE);
         }
 
         AbilityTargeting.TargetSelection initialSelection = targeting.select(player, spec, origin);
         AbilityContribution initial = applyPeriodicAndPresent(
-                presentation, player, spec, initialSelection, effectiveLevel);
+                presentation, player, spec, initialSelection, cast);
         boolean followsCaster = spec.executionTraits().mechanics().contains(AbilityMechanic.FOLLOW_CASTER_FIELD);
         if (followsCaster) presentation.fieldPulse(origin, 0);
         double coreRadius = spec.executionTraits().mechanics().contains(AbilityMechanic.FROZEN_CORE)
@@ -536,7 +541,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                         : origin;
                 AbilityTargeting.TargetSelection selection = targeting.select(player, spec, pulseOrigin);
                 AbilityContribution delayed = applyPeriodicAndPresent(
-                        presentation, player, spec, selection, effectiveLevel);
+                        presentation, player, spec, selection, cast);
                 if (delayed.isMeaningful()) semantics.recordContribution(player, spec.id(), delayed);
                 if (pulseOrigin.getWorld() != null)
                     pulseOrigin.getWorld().spawnParticle(Particle.ENCHANT, pulseOrigin, 18,
@@ -583,7 +588,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
             Player caster,
             FixedAbilitySpec spec,
             Location origin,
-            int effectiveLevel,
+            CastContext cast,
             BukkitClassAbilityPresentation.Session presentation) {
         long casterLifecycleToken = states.lifecycleToken(caster);
         ExpandingPulsePlan plan = ExpandingPulsePlan.create(
@@ -616,7 +621,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                             caster,
                             spec,
                             new AbilityTargeting.TargetSelection(newlyReached, List.of(), origin),
-                            effectiveLevel);
+                            cast);
                     if (contribution.isMeaningful())
                         semantics.recordContribution(caster, spec.id(), contribution);
                     renderExpandingRing(origin, pulse);
@@ -647,7 +652,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
             Player caster,
             FixedAbilitySpec spec,
             Location origin,
-            int effectiveLevel,
+            CastContext cast,
             BukkitClassAbilityPresentation.Session presentation) {
         long casterLifecycleToken = states.lifecycleToken(caster);
         int fallTicks = Math.max(4, Math.min(8, spec.tuning().durationTicks() / 10));
@@ -688,7 +693,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                     Location destination = bombardmentImpactLocation(origin, impact);
                     if (age == impact.impactTick()) {
                         applyBombardmentImpact(
-                                caster, spec, destination, plan.impactRadius(), effectiveLevel, presentation);
+                                caster, spec, destination, plan.impactRadius(), cast, presentation);
                     } else {
                         renderBombardmentProjectile(destination, impact, age);
                     }
@@ -711,7 +716,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
             FixedAbilitySpec spec,
             Location impact,
             double impactRadius,
-            int effectiveLevel,
+            CastContext cast,
             BukkitClassAbilityPresentation.Session presentation) {
         List<LivingEntity> target = targeting.enemiesNear(caster, impact, impactRadius, spec).stream()
                 .limit(1)
@@ -723,7 +728,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                     caster,
                     spec,
                     new AbilityTargeting.TargetSelection(target, List.of(), impact),
-                    effectiveLevel);
+                    cast);
             if (contribution.isMeaningful())
                 semantics.recordContribution(caster, spec.id(), contribution);
         }
@@ -742,7 +747,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
             Player caster,
             FixedAbilitySpec spec,
             Location origin,
-            int effectiveLevel,
+            CastContext cast,
             BukkitClassAbilityPresentation.Session presentation) {
         long casterLifecycleToken = states.lifecycleToken(caster);
         Location start = caster.getEyeLocation().clone();
@@ -774,7 +779,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                             caster, spec, location, impact.blastRadius());
                     observeProjectileImpact(caster, spec, selection.enemies().size());
                     AbilityContribution contribution = applyProjectileAndPresent(
-                            presentation, caster, spec, selection, effectiveLevel);
+                            presentation, caster, spec, selection, cast);
                     if (contribution.isMeaningful())
                         semantics.recordContribution(caster, spec.id(), contribution);
                     location.getWorld().spawnParticle(Particle.EXPLOSION, location,
@@ -811,11 +816,11 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
     private AbilityResult launchUnaimedProjectile(
             Player player,
             FixedAbilitySpec spec,
-            int effectiveLevel,
+            CastContext cast,
             long delayTicks,
             BukkitClassAbilityPresentation.Session presentation) {
         if (spec.target() == AbilityTarget.AIMED_ENEMY && spec.tuning().projectileCount() > 1) {
-            launchTrackingVolley(player, spec, null, effectiveLevel, delayTicks, presentation);
+            launchTrackingVolley(player, spec, null, cast, delayTicks, presentation);
             player.getWorld().spawnParticle(Particle.CRIT, player.getEyeLocation(), 6, .3, .3, .3, .35);
             return AbilityResult.scheduled(spec.id(), AbilityContribution.NONE);
         }
@@ -836,7 +841,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                                 PROJECTILE_BLOCKS_PER_TICK,
                                 (projectile, hitEntity) -> impactPhysicalProjectile(
                                         player, projectile, spec, hitEntity, castOrigin,
-                                        casterLifecycleToken, effectiveLevel, presentation),
+                                        casterLifecycleToken, cast, presentation),
                                 (point, progress) -> renderProjectile(spec, point, progress));
                     }
                     BukkitClassAbilityEngine.this.cancelTracked(player.getUniqueId(), this);
@@ -867,7 +872,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
             Player caster,
             FixedAbilitySpec spec,
             LivingEntity target,
-            int effectiveLevel,
+            CastContext cast,
             long delayTicks,
             BukkitClassAbilityPresentation.Session presentation) {
         long casterLifecycleToken = states.lifecycleToken(caster);
@@ -903,7 +908,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                             (projectile, hitEntity) -> withoutVanillaKnockback(spec, hitEntity,
                                     () -> impactPhysicalProjectile(
                                             caster, projectile, spec, hitEntity, castOrigin,
-                                            casterLifecycleToken, effectiveLevel, presentation)),
+                                            casterLifecycleToken, cast, presentation)),
                             (point, progress) -> {
                                 renderVolleyBolt(spec, previous[0], point, progress);
                                 previous[0] = point.clone();
@@ -965,24 +970,24 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
             FixedAbilitySpec spec,
             LivingEntity primaryTarget,
             AbilityTargeting.TargetSelection impactSelection,
-            int effectiveLevel,
+            CastContext cast,
             long delayTicks,
             BukkitClassAbilityPresentation.Session presentation) {
         if (!spec.executionTraits().mechanics().contains(AbilityMechanic.PIERCING_CAST)) {
             launchPhysicalProjectile(
-                    caster, spec, primaryTarget, effectiveLevel, delayTicks, presentation);
+                    caster, spec, primaryTarget, cast, delayTicks, presentation);
             return;
         }
 
         launchSimulatedPiercingProjectile(
-                caster, spec, primaryTarget, impactSelection, effectiveLevel, delayTicks, presentation);
+                caster, spec, primaryTarget, impactSelection, cast, delayTicks, presentation);
     }
 
     private void launchPhysicalProjectile(
             Player caster,
             FixedAbilitySpec spec,
             LivingEntity primaryTarget,
-            int effectiveLevel,
+            CastContext cast,
             long delayTicks,
             BukkitClassAbilityPresentation.Session presentation) {
         long casterLifecycleToken = states.lifecycleToken(caster);
@@ -1001,7 +1006,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                             (projectile, hitEntity) -> impactPhysicalProjectile(
                                     caster, projectile, spec, hitEntity, castOrigin,
                                     casterLifecycleToken,
-                                    effectiveLevel, presentation),
+                                    cast, presentation),
                             (point, progress) -> renderProjectile(spec, point, progress));
                 }
                 BukkitClassAbilityEngine.this.cancelTracked(caster.getUniqueId(), this);
@@ -1017,14 +1022,14 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
             LivingEntity hitEntity,
             Location castOrigin,
             long casterLifecycleToken,
-            int effectiveLevel,
+            CastContext cast,
             BukkitClassAbilityPresentation.Session presentation) {
         if (!currentCast(caster, casterLifecycleToken)
                 || !semantics.canTargetEnemy(caster, hitEntity, spec)) return;
         Location impact = hitEntity.getLocation().add(0D, hitEntity.getHeight() * .55D, 0D);
         if (!validMinimumRangeImpact(spec, castOrigin, impact, hitEntity)) return;
         if (spec.executionTraits().mechanics().contains(AbilityMechanic.DELAYED_PAYLOAD)) {
-            armPayload(caster, spec, hitEntity, effectiveLevel, presentation);
+            armPayload(caster, spec, hitEntity, cast, presentation);
         } else {
             AbilityTargeting.TargetSelection selection =
                     new AbilityTargeting.TargetSelection(List.of(hitEntity), List.of(), impact);
@@ -1033,7 +1038,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                     projectile,
                     spec,
                     selection,
-                    effectiveLevel);
+                    cast);
             presentation.effects(selection.origin(), selection.enemies(), selection.allies());
             if (contribution.isMeaningful())
                 semantics.recordContribution(caster, spec.id(), contribution);
@@ -1047,7 +1052,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
             FixedAbilitySpec spec,
             LivingEntity primaryTarget,
             AbilityTargeting.TargetSelection impactSelection,
-            int effectiveLevel,
+            CastContext cast,
             long delayTicks,
             BukkitClassAbilityPresentation.Session presentation) {
         long casterLifecycleToken = states.lifecycleToken(caster);
@@ -1085,7 +1090,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                         || primaryTarget.getLocation().distanceSquared(destination) > 10D) return;
                 if (!validMinimumRangeImpact(spec, start, destination, primaryTarget)) return;
                 if (spec.executionTraits().mechanics().contains(AbilityMechanic.DELAYED_PAYLOAD)) {
-                    armPayload(caster, spec, primaryTarget, effectiveLevel, presentation);
+                    armPayload(caster, spec, primaryTarget, cast, presentation);
                     return;
                 }
                 List<LivingEntity> currentTargets = impactSelection.enemies().stream()
@@ -1100,7 +1105,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                         spec,
                         new AbilityTargeting.TargetSelection(
                                 currentTargets, impactSelection.allies(), destination),
-                        effectiveLevel);
+                        cast);
                 if (contribution.isMeaningful())
                     semantics.recordContribution(caster, spec.id(), contribution);
                 destination.getWorld().spawnParticle(impactParticle(spec), destination,
@@ -1114,7 +1119,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
             Player caster,
             FixedAbilitySpec spec,
             List<LivingEntity> candidates,
-            int effectiveLevel,
+            CastContext cast,
             BukkitClassAbilityPresentation.Session presentation) {
         long casterLifecycleToken = states.lifecycleToken(caster);
         List<LivingEntity> chain = candidates.stream()
@@ -1142,7 +1147,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                         caster,
                         spec,
                         new AbilityTargeting.TargetSelection(List.of(target), List.of(), destination),
-                        effectiveLevel);
+                        cast);
                 if (contribution.isMeaningful())
                     semantics.recordContribution(caster, spec.id(), contribution);
                 previous = destination;
@@ -1155,7 +1160,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
             Player caster,
             FixedAbilitySpec spec,
             LivingEntity attached,
-            int effectiveLevel,
+            CastContext cast,
             BukkitClassAbilityPresentation.Session presentation) {
         long casterLifecycleToken = states.lifecycleToken(caster);
         BukkitTask fuse = new TrackedAbilityTask(caster.getUniqueId(), spec.id()) {
@@ -1186,7 +1191,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                         caster,
                         spec,
                         new AbilityTargeting.TargetSelection(enemies, List.of(), anchor),
-                        effectiveLevel);
+                        cast);
                 if (contribution.isMeaningful())
                     semantics.recordContribution(caster, spec.id(), contribution);
                 anchor.getWorld().spawnParticle(Particle.EXPLOSION, anchor, 3, 1D, .4D, 1D, .03D);
@@ -1201,7 +1206,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
             Player caster,
             FixedAbilitySpec spec,
             Location origin,
-            int effectiveLevel,
+            CastContext cast,
             BukkitClassAbilityPresentation.Session presentation) {
         long casterLifecycleToken = states.lifecycleToken(caster);
         states.beginWindUp(caster, spec, 30);
@@ -1215,7 +1220,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                     if (current && age >= 30) {
                         AbilityTargeting.TargetSelection selection = targeting.select(caster, spec, origin);
                         AbilityContribution contribution = applyAndPresent(
-                                presentation, caster, spec, selection, effectiveLevel);
+                                presentation, caster, spec, selection, cast);
                         if (contribution.isMeaningful())
                             semantics.recordContribution(caster, spec.id(), contribution);
                         origin.getWorld().spawnParticle(Particle.EXPLOSION, origin, 6,
@@ -1283,13 +1288,13 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
     private AbilityResult executeSummon(
             Player player,
             FixedAbilitySpec spec,
-            int effectiveLevel,
+            CastContext cast,
             BukkitClassAbilityPresentation.Session presentation) {
         Location anchor = spec.target() == AbilityTarget.AIMED_LOCATION
                 ? targeting.aimedLocation(player, spec.tuning().range())
                 : player.getLocation();
         ClassMinionManager.SummonResult summon = classMinions.summon(
-                player, spec, effectiveLevel, anchor);
+                player, spec, cast.effectiveLevel(), cast.gear(), anchor);
         if (summon.status() != ClassMinionManager.Status.SUCCESS) {
             AbilityFailureReason failure = switch (summon.status()) {
                 case NO_CORPSE -> AbilityFailureReason.NO_CORPSE;
@@ -1341,7 +1346,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                     AbilityTargeting.TargetSelection selection = targeting.select(
                             player, spec, pulseOrigin);
                     AbilityContribution pulse = applyAndPresent(
-                            presentation, player, spec, selection, effectiveLevel);
+                            presentation, player, spec, selection, cast);
                     if (pulse.isMeaningful()) {
                         semantics.recordContribution(player, spec.id(), pulse);
                     }
@@ -1356,14 +1361,14 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
     private AbilityResult executeMountedCharge(
             Player player,
             FixedAbilitySpec spec,
-            int effectiveLevel,
+            CastContext cast,
             BukkitClassAbilityPresentation.Session presentation) {
         Set<UUID> struck = new HashSet<>();
         Optional<Horse> summoned = divineSteeds.summon(
                 player,
                 spec.tuning().durationTicks(),
                 horse -> applyMountedChargeContacts(
-                        player, horse, spec, effectiveLevel, struck, presentation));
+                        player, horse, spec, cast, struck, presentation));
         if (summoned.isEmpty())
             return AbilityResult.failure(spec.id(), AbilityFailureReason.PATH_BLOCKED);
 
@@ -1379,7 +1384,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
             Player player,
             Horse horse,
             FixedAbilitySpec spec,
-            int effectiveLevel,
+            CastContext cast,
             Set<UUID> struck,
             BukkitClassAbilityPresentation.Session presentation) {
         double contactRadius = Math.max(.75D, spec.tuning().radius());
@@ -1395,7 +1400,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                     player,
                     spec,
                     new AbilityTargeting.TargetSelection(List.of(enemy), List.of(), impactLocation),
-                    effectiveLevel);
+                    cast);
             if (impact.isMeaningful()) semantics.recordContribution(player, spec.id(), impact);
             impactLocation.getWorld().spawnParticle(
                     Particle.CRIT, impactLocation, 10, .35D, .35D, .35D, .08D);
@@ -1407,7 +1412,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
     private AbilityResult executeDash(
             Player player,
             FixedAbilitySpec spec,
-            int effectiveLevel,
+            CastContext cast,
             BukkitClassAbilityPresentation.Session presentation) {
         double clearDistance = SafeMovement.physicsDashClearDistance(player, spec.tuning().range());
         if (clearDistance < .5D)
@@ -1429,7 +1434,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
     private AbilityResult executeBlink(
             Player player,
             FixedAbilitySpec spec,
-            int effectiveLevel,
+            CastContext cast,
             BukkitClassAbilityPresentation.Session presentation) {
         Optional<BlinkPlanner.Plan> planned = BlinkPlanner.plan(player, spec.tuning().range());
         if (planned.isEmpty())
@@ -1466,7 +1471,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
     private AbilityResult executeAllyFlight(
             Player player,
             FixedAbilitySpec spec,
-            int effectiveLevel,
+            CastContext cast,
             BukkitClassAbilityPresentation.Session presentation) {
         Location start = player.getLocation().clone();
         Optional<Player> aimedAlly = targeting.aimedAlly(player, spec);
@@ -1482,7 +1487,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                     (caster, candidate) -> isCurrentChainAlly(
                             caster, candidate, allyLifecycleToken),
                     result -> completeAllyFlight(
-                            player, spec, effectiveLevel, presentation,
+                            player, spec, cast, presentation,
                             result, allyLifecycleToken));
         } else {
             SanctuaryAnchor anchor = sanctuaryAnchors.get(player.getUniqueId());
@@ -1499,7 +1504,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                     spec.tuning().range(),
                     spec.tuning().durationTicks(),
                     result -> completeAllyFlight(
-                            player, spec, effectiveLevel, presentation,
+                            player, spec, cast, presentation,
                             result, null));
         }
 
@@ -1512,7 +1517,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
     private void completeAllyFlight(
             Player player,
             FixedAbilitySpec spec,
-            int effectiveLevel,
+            CastContext cast,
             BukkitClassAbilityPresentation.Session presentation,
             GuardianFlightManager.FlightResult result,
             Long allyLifecycleToken) {
@@ -1537,7 +1542,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                         spec,
                         new AbilityTargeting.TargetSelection(
                                 List.of(), recipients, result.end()),
-                        effectiveLevel);
+                        cast);
                 contribution = contribution.plus(support);
             }
         }
@@ -1548,7 +1553,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
     private AbilityResult executeLeap(
             Player player,
             FixedAbilitySpec spec,
-            int effectiveLevel,
+            CastContext cast,
             BukkitClassAbilityPresentation.Session presentation) {
         Location start = player.getLocation().clone();
         Vector horizontal = player.getEyeLocation().getDirection().setY(0D);
@@ -1586,7 +1591,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
                 if ((airborne && player.isOnGround())
                         || (!airborne && age >= 4)
                         || age >= LEAP_LANDING_TIMEOUT_TICKS) {
-                    completeLeap(player, spec, effectiveLevel, start, presentation);
+                    completeLeap(player, spec, cast, start, presentation);
                     BukkitClassAbilityEngine.this.cancelTracked(player.getUniqueId(), this);
                 }
             }
@@ -1598,14 +1603,14 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
     private void completeLeap(
             Player player,
             FixedAbilitySpec spec,
-            int effectiveLevel,
+            CastContext cast,
             Location start,
             BukkitClassAbilityPresentation.Session presentation) {
         Location landing = player.getLocation().clone();
         player.setFallDistance(0F);
         AbilityTargeting.TargetSelection selection = targeting.select(player, spec, landing);
         AbilityContribution impact = applyAndPresent(
-                presentation, player, spec, selection, effectiveLevel)
+                presentation, player, spec, selection, cast)
                 .plus(movement(horizontalDistance(start, landing)));
         if (impact.isMeaningful()) semantics.recordContribution(player, spec.id(), impact);
         presentation.mobility(start, landing);
@@ -1652,8 +1657,8 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
             Player caster,
             FixedAbilitySpec spec,
             AbilityTargeting.TargetSelection selection,
-            int effectiveLevel) {
-        AbilityContribution contribution = effects.apply(caster, spec, selection, effectiveLevel);
+            CastContext cast) {
+        AbilityContribution contribution = effects.apply(caster, spec, selection, cast);
         presentation.effects(selection.origin(), selection.enemies(), selection.allies());
         return contribution;
     }
@@ -1663,9 +1668,9 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
             Player caster,
             FixedAbilitySpec spec,
             AbilityTargeting.TargetSelection selection,
-            int effectiveLevel) {
+            CastContext cast) {
         AbilityContribution contribution = effects.applyPeriodic(
-                caster, spec, selection, effectiveLevel);
+                caster, spec, selection, cast);
         semantics.observe(new AbilityRuntimeObservation(
                 AbilityRuntimeObservation.Kind.FIELD_PULSE,
                 caster.getUniqueId(), null, spec.id(),
@@ -1682,9 +1687,9 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
             Player caster,
             FixedAbilitySpec spec,
             AbilityTargeting.TargetSelection selection,
-            int effectiveLevel) {
+            CastContext cast) {
         AbilityContribution contribution = effects.applyProjectileEffect(
-                caster, spec, selection, effectiveLevel);
+                caster, spec, selection, cast);
         presentation.effects(selection.origin(), selection.enemies(), selection.allies());
         return contribution;
     }
@@ -1919,7 +1924,7 @@ public final class BukkitClassAbilityEngine implements ClassAbilityEngine {
         AbilityResult execute(
                 Player player,
                 FixedAbilitySpec spec,
-                int effectiveLevel,
+                CastContext cast,
                 BukkitClassAbilityPresentation.Session presentation);
     }
 

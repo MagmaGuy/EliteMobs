@@ -39,6 +39,15 @@ public interface ClassAbilityCast {
     int classLevel();
 
     /**
+     * The factor the caster's cast-time gear gives this cast's damage against {@code target}: the
+     * main-hand weapon's level against the elite (0.5 with no weapon, 1.0 matched, up to 1.25),
+     * times {@code 1 + 0.06 x sqrt(Sharpness and Power levels worn)}, times the class weapon
+     * affinity (1.1 class weapon, 0.8 off-class). Already included in {@link #damage}; read it to
+     * scale your own effects or to show it. 0 when the target is not an elite.
+     */
+    double gearMultiplier(LivingEntity target);
+
+    /**
      * Whether the caster may act on this entity with a class ability right now. Class abilities
      * only ever affect EliteMobs elites the caster is allowed to fight.
      */
@@ -55,11 +64,14 @@ public interface ClassAbilityCast {
 
     /**
      * Deals single-target class ability damage. {@code multiplier} is the ability's strength: 1.0
-     * is one matched hit for the caster's class level against this elite, the same unit built-in
-     * abilities are tuned in. The hit is attributed to the caster and passes through target
-     * authorization, the cancellable {@code ClassAbilityAffectEliteEvent}, class passives, elite
-     * defenses and the normal EliteMobs damage events, so resource gain, threat and kill credit
-     * follow as for built-in abilities.
+     * is one basic hit with the caster's main-hand weapon and gear at their class level against this
+     * elite, the same unit built-in abilities are tuned in. The weapon's level against the elite, the
+     * Sharpness and Power worn in all six slots and the class weapon affinity are read once, when the
+     * cast starts, and kept for every hit of the cast, including work scheduled with
+     * {@link #runLater}; {@link #gearMultiplier} gives that factor. The hit is attributed to the
+     * caster and passes through target authorization, the cancellable
+     * {@code ClassAbilityAffectEliteEvent}, class passives, elite defenses and the normal EliteMobs
+     * damage events, so resource gain, threat and kill credit follow as for built-in abilities.
      *
      * @return the health actually removed; 0 when the target is not allowed or the hit was cancelled
      */

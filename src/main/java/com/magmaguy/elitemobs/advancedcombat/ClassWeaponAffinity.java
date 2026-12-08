@@ -42,6 +42,9 @@ public final class ClassWeaponAffinity implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onEliteDamagedByPlayer(EliteMobDamagedByPlayerEvent event) {
         if (com.magmaguy.elitemobs.combatsystem.CombatDamageContext.isDamageTransferActive()) return;
+        // Class ability damage took the affinity when the cast started (ClassAbilityGear), and
+        // bleeds and detonations derive from a hit that already carries it.
+        if (com.magmaguy.elitemobs.combatsystem.CombatDamageContext.isClassAbilityDamageActive()) return;
         Player player = event.getPlayer();
         if (!AdvancedCombatModule.isInitialized()) return;
         AdvancedCombatModule module = AdvancedCombatModule.get();
@@ -50,9 +53,29 @@ public final class ClassWeaponAffinity implements Listener {
                 player.getInventory().getItemInMainHand());
         if (weaponSkill == null) return; // bare hands and non-weapons stay neutral
         boolean classWeapon = module.activeClassWeaponAffinities(player).contains(weaponSkill);
-        event.setDamage(event.getDamage()
-                * (classWeapon ? CLASS_WEAPON_MULTIPLIER : OFF_CLASS_WEAPON_MULTIPLIER));
+        event.setDamage(event.getDamage() * multiplier(classWeapon));
         if (!classWeapon) warnOffClassWeapon(player, module);
+    }
+
+    /**
+     * The affinity factor for the weapon in the player's main hand right now: 1.1 for a class weapon,
+     * 0.8 for an off-class weapon, 1.0 for bare hands, a non-weapon or no active class.
+     */
+    public static double currentMultiplier(Player player) {
+        if (!AdvancedCombatModule.isInitialized()) return 1D;
+        AdvancedCombatModule module = AdvancedCombatModule.get();
+        if (!module.mechanicsActive(player) || !module.hasActiveClass(player)) return 1D;
+        return multiplier(module.activeClassWeaponAffinities(player),
+                WeaponIdentityResolver.progressionSkill(player.getInventory().getItemInMainHand()));
+    }
+
+    static double multiplier(Set<SkillType> classWeapons, SkillType weaponSkill) {
+        if (weaponSkill == null) return 1D;
+        return multiplier(classWeapons.contains(weaponSkill));
+    }
+
+    private static double multiplier(boolean classWeapon) {
+        return classWeapon ? CLASS_WEAPON_MULTIPLIER : OFF_CLASS_WEAPON_MULTIPLIER;
     }
 
     private void warnOffClassWeapon(Player player, AdvancedCombatModule module) {

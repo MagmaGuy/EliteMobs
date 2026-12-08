@@ -180,9 +180,16 @@ public class EliteItemManager {
 
         // Note: this means Sharpness works on bows and Power works on weapons.
         // By default, this state is not reachable, so it doesn't really matter.
-        int enchantmentLevel = ItemTagger.getEnchantment(itemMeta, Enchantment.SHARPNESS.getKey()) +
+        return calculateDamageEnchantmentBonus(getDamageEnchantmentLevels(itemStack));
+    }
+
+    /** Sharpness plus Power levels on one item, stored elite level first, vanilla as fallback. */
+    public static int getDamageEnchantmentLevels(@Nullable ItemStack itemStack) {
+        if (itemStack == null) return 0;
+        ItemMeta itemMeta = itemStack.getItemMeta();
+        if (itemMeta == null) return 0;
+        return ItemTagger.getEnchantment(itemMeta, Enchantment.SHARPNESS.getKey()) +
                 ItemTagger.getEnchantment(itemMeta, Enchantment.POWER.getKey());
-        return calculateDamageEnchantmentBonus(enchantmentLevel);
     }
 
     public static double getEliteDamageEnchantmentMultiplier(@Nullable ItemStack itemStack) {

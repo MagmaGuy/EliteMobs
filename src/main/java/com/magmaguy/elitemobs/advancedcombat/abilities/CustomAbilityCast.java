@@ -6,8 +6,10 @@ import com.magmaguy.elitemobs.api.classability.ClassAbilityCast;
 import com.magmaguy.elitemobs.api.classability.ClassAbilityCastResult;
 import com.magmaguy.elitemobs.api.classability.ClassAbilityHostileEffect;
 import com.magmaguy.elitemobs.api.classability.ClassAbilitySlot;
+import com.magmaguy.elitemobs.combatsystem.ClassAbilityGearDebug;
 import com.magmaguy.elitemobs.combatsystem.CombatDamageContext;
 import com.magmaguy.elitemobs.entitytracker.EntityTracker;
+import com.magmaguy.elitemobs.mobconstructor.EliteEntity;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.LivingEntity;
@@ -35,7 +37,7 @@ final class CustomAbilityCast implements ClassAbilityCast, CustomClassAbilities.
     private final CustomClassAbilities registry;
     private final CustomClassAbilities.Bound bound;
     private final Player caster;
-    private final int effectiveLevel;
+    private final CastContext cast;
     private final AbilitySemantics semantics;
     private final AbilityTargeting targeting;
     private final ClassAbilityDamage damage;
@@ -52,7 +54,7 @@ final class CustomAbilityCast implements ClassAbilityCast, CustomClassAbilities.
             CustomClassAbilities registry,
             CustomClassAbilities.Bound bound,
             Player caster,
-            int effectiveLevel,
+            CastContext cast,
             AbilitySemantics semantics,
             AbilityTargeting targeting,
             ClassAbilityDamage damage,
@@ -61,7 +63,7 @@ final class CustomAbilityCast implements ClassAbilityCast, CustomClassAbilities.
         this.registry = registry;
         this.bound = bound;
         this.caster = caster;
-        this.effectiveLevel = effectiveLevel;
+        this.cast = cast;
         this.semantics = semantics;
         this.targeting = targeting;
         this.damage = damage;
@@ -128,7 +130,14 @@ final class CustomAbilityCast implements ClassAbilityCast, CustomClassAbilities.
 
     @Override
     public int classLevel() {
-        return effectiveLevel;
+        return cast.effectiveLevel();
+    }
+
+    @Override
+    public double gearMultiplier(LivingEntity target) {
+        if (!valid(target)) return 0D;
+        return AdvancedDamageScaling.classAbilityGearMultiplier(
+                EntityTracker.getEliteMobEntity(target), cast.effectiveLevel(), cast.gear());
     }
 
     @Override
@@ -177,8 +186,9 @@ final class CustomAbilityCast implements ClassAbilityCast, CustomClassAbilities.
             throw new IllegalArgumentException("multiplier must be finite and non-negative");
         if (!active() || multiplier == 0D || !valid(target)
                 || !semantics.canApplyEnemyEffect(caster, target, bound.spec(), AbilityEffect.DAMAGE)) return 0D;
-        double amount = AdvancedDamageScaling.classAbility(
-                EntityTracker.getEliteMobEntity(target), effectiveLevel, multiplier);
+        EliteEntity elite = EntityTracker.getEliteMobEntity(target);
+        double amount = AdvancedDamageScaling.classAbility(elite, cast.effectiveLevel(), multiplier, cast.gear());
+        ClassAbilityGearDebug.report(caster, bound.spec().id(), elite, cast.effectiveLevel(), cast.gear());
         double dealt = damage.apply(caster, null, target, amount, domain);
         if (dealt <= 0D) return 0D;
         semantics.observe(AbilityRuntimeObservation.effect(

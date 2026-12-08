@@ -90,6 +90,16 @@ public class ElitePlayerInventory {
         return eliteEnchantmentDamage;
     }
 
+    /** Sharpness plus Power levels summed across all six slots, as weapon hits count them. */
+    public int getDamageEnchantmentLevels(boolean update) {
+        return helmet.getDamageEnchantmentLevels(player.getInventory().getHelmet(), update) +
+                chestplate.getDamageEnchantmentLevels(player.getInventory().getChestplate(), update) +
+                leggings.getDamageEnchantmentLevels(player.getInventory().getLeggings(), update) +
+                boots.getDamageEnchantmentLevels(player.getInventory().getBoots(), update) +
+                mainhand.getDamageEnchantmentLevels(player.getInventory().getItemInMainHand(), update) +
+                offhand.getDamageEnchantmentLevels(player.getInventory().getItemInOffHand(), update);
+    }
+
     /** Smite levels summed across all six slots, matching how Sharpness and Power count. */
     public int getSmiteLevel(boolean update) {
         return helmet.getDamageUndeadLevel(player.getInventory().getHelmet(), update) +

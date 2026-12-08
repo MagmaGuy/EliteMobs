@@ -13,6 +13,7 @@ import com.magmaguy.elitemobs.advancedcombat.abilities.AbilityEffect;
 import com.magmaguy.elitemobs.advancedcombat.abilities.AbilityMechanic;
 import com.magmaguy.elitemobs.advancedcombat.abilities.FixedAbilitySpec;
 import com.magmaguy.elitemobs.advancedcombat.damage.AdvancedDamageScaling;
+import com.magmaguy.elitemobs.advancedcombat.damage.ClassAbilityGear;
 import com.magmaguy.elitemobs.mobconstructor.EliteEntity;
 import com.magmaguy.elitemobs.mobconstructor.EliteMindServiceModule;
 import com.magmaguy.elitemobs.mobconstructor.InternalMindActorSpawnRequest;
@@ -128,9 +129,11 @@ public final class ClassMinionManager implements Listener, AutoCloseable {
             Player owner,
             FixedAbilitySpec spec,
             int effectiveLevel,
+            ClassAbilityGear gear,
             Location aimedLocation) {
         Objects.requireNonNull(owner, "owner");
         Objects.requireNonNull(spec, "spec");
+        Objects.requireNonNull(gear, "gear");
         Objects.requireNonNull(aimedLocation, "aimedLocation");
         if (closed || !Bukkit.isPrimaryThread() || !owner.isOnline() || owner.isDead()) {
             return SummonResult.failure(Status.RUNTIME_UNAVAILABLE);
@@ -200,6 +203,7 @@ public final class ClassMinionManager implements Listener, AutoCloseable {
                         ownerId,
                         spec,
                         effectiveLevel,
+                        gear,
                         theme,
                         balance,
                         control,
@@ -310,7 +314,7 @@ public final class ClassMinionManager implements Listener, AutoCloseable {
         double damage = target == null
                 ? 4D * minion.balance().scaledDamageMultiplierPerHit()
                 : AdvancedDamageScaling.classAbility(
-                        target, minion.effectiveLevel(), minion.balance().damageMultiplierPerHit());
+                        target, minion.effectiveLevel(), minion.balance().damageMultiplierPerHit(), minion.gear());
         Player owner = Bukkit.getPlayer(minion.ownerId());
         if (target != null && owner != null && owner.isOnline() && !owner.isDead()) {
             damage = damageEvaluator.evaluate(
@@ -931,6 +935,9 @@ public final class ClassMinionManager implements Listener, AutoCloseable {
             UUID ownerId,
             FixedAbilitySpec spec,
             int effectiveLevel,
+            // The summoner's gear and affinity when the minion was summoned; minion hits never
+            // reach the affinity listener, so this is the only place affinity applies to them.
+            ClassAbilityGear gear,
             ClassMinionTheme theme,
             ClassMinionBalanceContract balance,
             ClassMinionControlState control,

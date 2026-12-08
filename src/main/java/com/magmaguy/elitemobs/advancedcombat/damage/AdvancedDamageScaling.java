@@ -18,12 +18,33 @@ public final class AdvancedDamageScaling {
     private AdvancedDamageScaling() {
     }
 
+    /**
+     * One class ability hit: the authored multiplier of one matched basic hit at the class level,
+     * times the caster's cast-time gear (weapon curve against this target's formula level,
+     * six-slot Sharpness and Power curve, class weapon affinity).
+     */
     public static double classAbility(
             EliteEntity target,
             int effectiveClassLevel,
-            double abilityMultiplier) {
+            double abilityMultiplier,
+            ClassAbilityGear gear) {
         double baseline = classAbilityUnrankedBaseline(target, effectiveClassLevel);
-        return scaleClassAbilityBaseline(baseline, effectiveClassLevel, abilityMultiplier);
+        double gearMultiplier = classAbilityGearMultiplier(target, effectiveClassLevel, gear);
+        return scaleClassAbilityBaseline(baseline, effectiveClassLevel, abilityMultiplier) * gearMultiplier;
+    }
+
+    /**
+     * The gear factor a class ability hit on this target gets, 1.0 for matched unenchanted gear
+     * without affinity. Zero for an invalid target, as the hit itself would be.
+     */
+    public static double classAbilityGearMultiplier(
+            EliteEntity target,
+            int effectiveClassLevel,
+            ClassAbilityGear gear) {
+        if (target == null || !target.isValid()) return 0D;
+        if (gear == null) return 1D;
+        double multiplier = gear.multiplier(formulaLevel(target, Math.max(1, effectiveClassLevel)));
+        return Double.isFinite(multiplier) && multiplier > 0D ? multiplier : 0D;
     }
 
     /**

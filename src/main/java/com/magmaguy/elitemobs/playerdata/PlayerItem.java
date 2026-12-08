@@ -31,6 +31,8 @@ public class PlayerItem {
     public int damageArthropodsLevel = 0;
     public int damageUndeadLevel = 0;
     public int thornsLevel = 0;
+    // Sharpness plus Power levels on this item, the integer input of class ability gear scaling.
+    public int damageEnchantmentLevels = 0;
     private double critChance = 0;
     private double hunterChance = 0;
     private double eliteDamageReduction = 0;
@@ -152,6 +154,7 @@ public class PlayerItem {
         this.thornsLevel = ItemTagger.getEnchantment(itemStack.getItemMeta(), Enchantment.THORNS.getKey());
         this.loudStrikesBonus = readLoudStrikesBonus(itemStack, sharedSlot(), player.getUniqueId());
         eliteEnchantmentDamage = EliteItemManager.getEliteDamageFromEnchantments(itemStack);
+        this.damageEnchantmentLevels = EliteItemManager.getDamageEnchantmentLevels(itemStack);
 
         this.itemStack = itemStack.clone();
         this.itemRuntimeContext = currentRuntimeContext;
@@ -179,6 +182,7 @@ public class PlayerItem {
         damageArthropodsLevel = 0;
         damageUndeadLevel = 0;
         thornsLevel = 0;
+        damageEnchantmentLevels = 0;
         critChance = 0;
         hunterChance = 0;
         eliteDamageReduction = 0;
@@ -239,6 +243,11 @@ public class PlayerItem {
     public int getDamageUndeadLevel(ItemStack itemStack, boolean update) {
         if (update) fullUpdate(itemStack);
         return this.damageUndeadLevel;
+    }
+
+    public int getDamageEnchantmentLevels(ItemStack itemStack, boolean update) {
+        if (update) fullUpdate(itemStack);
+        return this.damageEnchantmentLevels;
     }
 
     public int getThornsLevel(ItemStack itemStack, boolean update) {

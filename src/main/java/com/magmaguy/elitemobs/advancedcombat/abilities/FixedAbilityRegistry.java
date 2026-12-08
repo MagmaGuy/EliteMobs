@@ -325,7 +325,7 @@ public final class FixedAbilityRegistry {
         projectile(specs, "ranger.signature", AbilityTarget.FORWARD_ENEMIES, tune(.72, 0, 0, 0, 1, 18, 8, 20, 1, 5), AbilityEffect.DAMAGE);
         projectile(specs, "sniper.signature", AbilityTarget.AIMED_ENEMY, tune(2.0, 0, 0, 0, 1, 32, 0, 25, 1, 1), AbilityEffect.DAMAGE);
         projectile(specs, "bowmaster.signature", AbilityTarget.FORWARD_ENEMIES, tune(1.8, 0, 0, 0, 1, 36, 3, 30, 1, 1), AbilityEffect.DAMAGE);
-        projectile(specs, "deadeye.signature", AbilityTarget.AIMED_ENEMY, tune(3.4, 0, 0, 0, 1, 48, 0, 30, 1, 1), AbilityEffect.DAMAGE);
+        projectile(specs, "deadeye.signature", AbilityTarget.AIMED_ENEMY, tune(2.74, 0, 0, 0, 1, 48, 0, 30, 1, 1), AbilityEffect.DAMAGE);
         zone(specs, "raincaller.signature", AbilitySlot.SIGNATURE, AbilityTarget.AIMED_LOCATION, tune(.55, 0, 0, 0, 1, 28, 7, 80, 6, 4), AbilityEffect.DAMAGE);
         projectile(specs, "arbalist.signature", AbilityTarget.AIMED_ENEMY, tune(2.2, 0, 0, 1, 1, 30, 0, 60, 1, 1), AbilityEffect.DAMAGE, AbilityEffect.WEAKEN, AbilityEffect.KNOCKBACK);
         weaken(specs, "arbalist.signature", .85D);

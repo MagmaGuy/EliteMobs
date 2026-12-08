@@ -1,6 +1,7 @@
 package com.magmaguy.elitemobs.advancedcombat.abilities;
 
 import com.magmaguy.elitemobs.MetadataHandler;
+import com.magmaguy.elitemobs.combatsystem.ClassAbilityGearDebug;
 import com.magmaguy.elitemobs.combatsystem.CombatDamageContext;
 import com.magmaguy.elitemobs.entitytracker.EntityTracker;
 import com.magmaguy.elitemobs.advancedcombat.ClassAbilityEligibility;
@@ -92,11 +93,11 @@ final class AbilityEffects {
     }
 
     AbilityContribution apply(Player caster, FixedAbilitySpec spec,
-                              AbilityTargeting.TargetSelection selection, int effectiveLevel) {
+                              AbilityTargeting.TargetSelection selection, CastContext cast) {
         CombatDamageContext.ClassAbilityDelivery delivery = spec.family() == AbilityFamily.PROJECTILE
                 ? CombatDamageContext.ClassAbilityDelivery.PROJECTILE
                 : CombatDamageContext.ClassAbilityDelivery.DIRECT;
-        return apply(caster, null, spec, selection, effectiveLevel,
+        return apply(caster, null, spec, selection, cast,
                 AbilityHealingType.BURST, delivery);
     }
 
@@ -149,8 +150,8 @@ final class AbilityEffects {
     }
 
     AbilityContribution applyPeriodic(Player caster, FixedAbilitySpec spec,
-                                      AbilityTargeting.TargetSelection selection, int effectiveLevel) {
-        return apply(caster, null, spec, selection, effectiveLevel,
+                                      AbilityTargeting.TargetSelection selection, CastContext cast) {
+        return apply(caster, null, spec, selection, cast,
                 AbilityHealingType.PERIODIC, CombatDamageContext.ClassAbilityDelivery.PERIODIC);
     }
 
@@ -158,8 +159,8 @@ final class AbilityEffects {
             Player caster,
             FixedAbilitySpec spec,
             AbilityTargeting.TargetSelection selection,
-            int effectiveLevel) {
-        return apply(caster, null, spec, selection, effectiveLevel,
+            CastContext cast) {
+        return apply(caster, null, spec, selection, cast,
                 AbilityHealingType.BURST, CombatDamageContext.ClassAbilityDelivery.PROJECTILE);
     }
 
@@ -168,9 +169,9 @@ final class AbilityEffects {
             Projectile projectile,
             FixedAbilitySpec spec,
             AbilityTargeting.TargetSelection selection,
-            int effectiveLevel) {
+            CastContext cast) {
         return apply(caster, Objects.requireNonNull(projectile, "projectile"),
-                spec, selection, effectiveLevel, AbilityHealingType.BURST,
+                spec, selection, cast, AbilityHealingType.BURST,
                 CombatDamageContext.ClassAbilityDelivery.PROJECTILE);
     }
 
@@ -179,9 +180,10 @@ final class AbilityEffects {
             Projectile projectile,
             FixedAbilitySpec spec,
             AbilityTargeting.TargetSelection selection,
-            int effectiveLevel,
+            CastContext cast,
             AbilityHealingType healingType,
             CombatDamageContext.ClassAbilityDelivery delivery) {
+        int effectiveLevel = cast.effectiveLevel();
         selection = new AbilityTargeting.TargetSelection(
                 selection.enemies(),
                 uniqueValidAllies(caster, selection.allies()),
@@ -252,7 +254,9 @@ final class AbilityEffects {
                 double amount = AdvancedDamageScaling.classAbility(
                         elite,
                         effectiveLevel,
-                        enemyTuning.damageMultiplier() * states.damageMultiplier(spec, enemy));
+                        enemyTuning.damageMultiplier() * states.damageMultiplier(spec, enemy),
+                        cast.gear());
+                ClassAbilityGearDebug.report(caster, spec.id(), elite, effectiveLevel, cast.gear());
                 double retaliationBonus = retaliationAvailable ? availableRetaliation : 0D;
                 amount += retaliationBonus;
                 double dealt = damage.apply(caster, projectile, enemy, amount,
