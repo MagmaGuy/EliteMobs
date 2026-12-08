@@ -1,6 +1,7 @@
 package com.magmaguy.elitemobs.api.classability;
 
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 
 import java.util.List;
@@ -97,4 +98,31 @@ public interface EliteClassAbilityService {
 
     /** Ids of every class form a binding can name, such as {@code spellcaster}. */
     List<String> formIds();
+
+    /**
+     * Casts the ability in {@code slot} of the player's active class form, as if the player had used that slot's
+     * control: for example a menu or form button for players whose client cannot use the built-in controls.
+     *
+     * <p>The cast takes the same path as the built-in inputs, so everything a player's own cast goes through
+     * applies: class eligibility, the rules of the world and content the player is in, flight transit, the resource
+     * check and spend, a {@linkplain #bind bound} addon ability in place of the built-in one, the ability's events
+     * and targeting, the skill tutorial and the player's chat and action-bar feedback, including the reason a cast
+     * failed. Nothing is cast for a player who is offline or dead. Any plugin may call it; there is no permission
+     * check, so check your own permission before calling on a player's behalf.</p>
+     *
+     * <p>Call it on the server thread. The ability runs before this method returns; an ability with effects that
+     * continue afterwards (a projectile, a channel) has already been paid for when this returns {@link
+     * ClassAbilityUseResult#CAST}.</p>
+     *
+     * <pre>{@code
+     * ClassAbilityUseResult result = abilities.castAbility(player, ClassAbilitySlot.SIGNATURE);
+     * if (result == ClassAbilityUseResult.NO_CLASS) openClassPicker(player);
+     * }</pre>
+     *
+     * @return {@link ClassAbilityUseResult#CAST} when the ability fired and its cost was spent, otherwise why not;
+     * a refused cast costs nothing
+     * @throws IllegalStateException off the server thread, or once EliteMobs has shut the service down
+     * @throws NullPointerException  for a null player or slot
+     */
+    ClassAbilityUseResult castAbility(Player player, ClassAbilitySlot slot);
 }

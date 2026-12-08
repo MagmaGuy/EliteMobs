@@ -1,28 +1,36 @@
 package com.magmaguy.elitemobs.advancedcombat.addon;
 
 import com.magmaguy.elitemobs.MetadataHandler;
+import com.magmaguy.elitemobs.advancedcombat.AdvancedCombatModule;
 import com.magmaguy.elitemobs.advancedcombat.classes.AbilitySlot;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassFormDefinition;
 import com.magmaguy.elitemobs.advancedcombat.content.BuiltInClassContent;
 import com.magmaguy.elitemobs.api.classability.ClassAbilityBindResult;
 import com.magmaguy.elitemobs.api.classability.ClassAbilityHandler;
 import com.magmaguy.elitemobs.api.classability.ClassAbilitySlot;
+import com.magmaguy.elitemobs.api.classability.ClassAbilityUseResult;
 import com.magmaguy.elitemobs.api.classability.EliteClassAbilityService;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.plugin.Plugin;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 /** EliteMobs implementation behind the addon class ability interface. */
 final class EliteClassAbilityServiceImpl implements EliteClassAbilityService, Listener {
     private final CustomClassAbilities abilities = CustomClassAbilities.get();
+    // Players whose API cast is running, so a handler that calls castAbility again cannot nest a second cast.
+    private final Set<UUID> casting = new HashSet<>();
     private boolean closed;
 
     @Override
@@ -75,6 +83,21 @@ final class EliteClassAbilityServiceImpl implements EliteClassAbilityService, Li
     @Override
     public List<String> formIds() {
         return BuiltInClassContent.catalog().forms().stream().map(ClassFormDefinition::id).toList();
+    }
+
+    @Override
+    public ClassAbilityUseResult castAbility(Player player, ClassAbilitySlot slot) {
+        requireUsable();
+        Objects.requireNonNull(player, "player");
+        AbilitySlot abilitySlot = internal(slot);
+        if (!AdvancedCombatModule.isInitialized()) return ClassAbilityUseResult.ADVANCED_COMBAT_DISABLED;
+        if (!player.isOnline() || player.isDead()) return ClassAbilityUseResult.PLAYER_UNAVAILABLE;
+        if (!casting.add(player.getUniqueId())) return ClassAbilityUseResult.UNAVAILABLE;
+        try {
+            return AdvancedCombatModule.get().castAbility(player, abilitySlot);
+        } finally {
+            casting.remove(player.getUniqueId());
+        }
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

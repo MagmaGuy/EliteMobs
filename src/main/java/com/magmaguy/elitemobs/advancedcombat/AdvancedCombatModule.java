@@ -5,6 +5,7 @@ import com.magmaguy.elitemobs.api.EliteMobDamagedByPlayerEvent;
 import com.magmaguy.elitemobs.api.EliteMobDeathEvent;
 import com.magmaguy.elitemobs.api.PlayerDamagedByEliteMobEvent;
 import com.magmaguy.elitemobs.api.PlayerDataLoadedEvent;
+import com.magmaguy.elitemobs.api.classability.ClassAbilityUseResult;
 import com.magmaguy.elitemobs.api.instanced.MatchStartEvent;
 import com.magmaguy.elitemobs.api.instanced.MatchLeaveEvent;
 import com.magmaguy.elitemobs.combatsystem.combattag.PlayerCombatState;
@@ -462,23 +463,43 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
 
     @Override
     public AbilityResult useAbility(Player player, AbilitySlot slot) {
+        return attemptAbility(player, slot).result();
+    }
+
+    /**
+     * Casts like {@link #useAbility}, the path every built-in input takes, and says why a cast did not happen.
+     * Backs {@code EliteClassAbilityService#castAbility}.
+     */
+    public ClassAbilityUseResult castAbility(Player player, AbilitySlot slot) {
+        return attemptAbility(player, slot).outcome();
+    }
+
+    private record AbilityAttempt(AbilityResult result, ClassAbilityUseResult outcome) {
+        static AbilityAttempt refused(AbilityResult result, ClassAbilityUseResult outcome) {
+            return new AbilityAttempt(result, outcome);
+        }
+    }
+
+    private AbilityAttempt attemptAbility(Player player, AbilitySlot slot) {
         if (com.magmaguy.elitemobs.transport.TransportModule.isInTransit(player)) {
             sendFeedback(player, ClassText.ui(ClassUiText.SKILLS_IN_TRANSPORT));
-            return AbilityResult.failure("transport." + slot.name().toLowerCase(Locale.ROOT), AbilityFailureReason.INVALID_PLAYER);
+            return AbilityAttempt.refused(AbilityResult.failure("transport." + slot.name().toLowerCase(Locale.ROOT),
+                    AbilityFailureReason.INVALID_PLAYER), ClassAbilityUseResult.IN_TRANSIT);
         }
         Optional<ActiveProfileSnapshot> optionalProfile = progression.activeSnapshot(player.getUniqueId());
-        if (optionalProfile.isEmpty()
-                || !inputRouter.controlsEnabled(player, optionalProfile.get().activeLineage() != null)) {
+        boolean hasActiveClass = optionalProfile.isPresent() && optionalProfile.get().activeLineage() != null;
+        if (optionalProfile.isEmpty() || !inputRouter.controlsEnabled(player, hasActiveClass)) {
             sendFeedback(player, ClassText.ui(ClassUiText.CONTROLS_INACTIVE));
-            return AbilityResult.failure("unavailable." + slot.name().toLowerCase(Locale.ROOT),
-                    AbilityFailureReason.INVALID_PLAYER);
+            return AbilityAttempt.refused(AbilityResult.failure("unavailable." + slot.name().toLowerCase(Locale.ROOT),
+                    AbilityFailureReason.INVALID_PLAYER),
+                    hasActiveClass ? ClassAbilityUseResult.NOT_ALLOWED_HERE : ClassAbilityUseResult.NO_CLASS);
         }
         ActiveProfileSnapshot profile = optionalProfile.get();
         ActiveLineageSnapshot active = profile.activeLineage();
         if (active == null) {
             sendFeedback(player, ClassText.ui(ClassUiText.SELECT_CLASS_FIRST));
-            return AbilityResult.failure("unselected." + slot.name().toLowerCase(Locale.ROOT),
-                    AbilityFailureReason.INVALID_PLAYER);
+            return AbilityAttempt.refused(AbilityResult.failure("unselected." + slot.name().toLowerCase(Locale.ROOT),
+                    AbilityFailureReason.INVALID_PLAYER), ClassAbilityUseResult.NO_CLASS);
         }
 
         ClassLineage lineage = catalog.lineageOf(active.activeFormId());
@@ -497,15 +518,16 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
             ClassResourceController.Snapshot resource = resources.snapshot(player.getUniqueId()).orElse(null);
             String amount = resource == null ? "0" : String.valueOf((int) Math.floor(resource.amount()));
             sendFeedback(player, notEnoughResource(resourceName(lineage.resourceType()), amount, (int) abilityCost));
-            return AbilityResult.failure(
-                    custom != null ? abilitySpec.id() : abilityId(lineage, slot), AbilityFailureReason.INVALID_PLAYER);
+            return AbilityAttempt.refused(AbilityResult.failure(
+                    custom != null ? abilitySpec.id() : abilityId(lineage, slot), AbilityFailureReason.INVALID_PLAYER),
+                    ClassAbilityUseResult.NOT_ENOUGH_RESOURCE);
         }
 
         AbilityResult result = abilityEngine.execute(player, lineage, slot, active.activeEffectiveLevel());
         if (!result.successful()) {
             observeFailedCast(player, abilitySpec);
             sendFeedback(player, failureMessage(abilityName, result.failureReason(), abilitySpec));
-            return result;
+            return AbilityAttempt.refused(result, useResult(result.failureReason()));
         }
         if (!resources.trySpend(player, abilityCost))
             throw new IllegalStateException("Class resource changed during a main-thread ability execution");
@@ -537,7 +559,22 @@ public final class AdvancedCombatModule implements Listener, ClassAbilityInput, 
                 : ClassAbilityActivationFeedback.message(
                 lineage, slot, abilitySpec, active.activeEffectiveLevel(), practicing ? 0D : abilityCost));
         skillTutorial.successfulCast(player, progression, slot, fLayerSupported(player));
-        return result;
+        return new AbilityAttempt(result, ClassAbilityUseResult.CAST);
+    }
+
+    /**
+     * The API's reason for an ability that ran its checks and then could not act. INVALID_PLAYER is UNAVAILABLE:
+     * an addon handler's own UNAVAILABLE arrives as INVALID_PLAYER, and the service refuses offline or dead players
+     * before casting.
+     */
+    static ClassAbilityUseResult useResult(AbilityFailureReason reason) {
+        return switch (reason) {
+            case NO_VALID_TARGET, NO_CORPSE, NO_LOW_HEALTH_ALLY, NO_WOUNDED_TARGET, NO_ELITE_TARGET,
+                 NO_LARGE_TARGET, NO_BOSS_TARGET -> ClassAbilityUseResult.NO_VALID_TARGET;
+            case PATH_BLOCKED, UNSAFE_DESTINATION -> ClassAbilityUseResult.PATH_BLOCKED;
+            case NONE -> ClassAbilityUseResult.CAST;
+            default -> ClassAbilityUseResult.UNAVAILABLE;
+        };
     }
 
     /** The spec a form slot casts right now: an addon binding first, the built-in ability otherwise. */
