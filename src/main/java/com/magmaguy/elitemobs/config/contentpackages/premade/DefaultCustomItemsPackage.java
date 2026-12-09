@@ -118,7 +118,6 @@ public class DefaultCustomItemsPackage extends ContentPackagesConfigFields {
                 "veterans_sword.yml",
                 "werewolf_bone.yml",
                 "wolfsbane.yml",
-                "xmas_lost_present.yml",
                 "zombie_kings_axe.yml"
         ));
         setName("&2Default EliteMobs Custom Items");

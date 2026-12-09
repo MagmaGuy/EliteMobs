@@ -3,6 +3,12 @@
 # Regenerate Casus when his quest list exactly matches either older default.
 # The current four-quest default and other quest lists do not match.
 npcs:
+  # The old built-in Saint Nick and his lost-presents quest are retired (2026-12-09);
+  # Christmas Events Premium brings its own Saint Nick to the Guild. Archive
+  # EliteMobs' own copies, edited or not; nothing regenerates them.
+  - files: [santa.yml]
+    key: questFileName
+    value: [xmas_quest_0.yml]
   - files: [guide_1.yml]
     key: questFileName
     value: [ag_welcome_quest_1.yml]
@@ -37,6 +43,10 @@ npcs:
 # Scotty does not spawn with scrolls disabled. Regenerate the old welcome quest
 # without his objective; its replacement no longer matches this rule.
 customquests:
+  # The old built-in Christmas quest went with the old Saint Nick (see npcs).
+  - files: [xmas_quest_0.yml]
+    key: customObjectives.Objective1.filename
+    value: xmas_lost_present.yml
   - files: [ag_welcome_quest_1.yml]
     key: customObjectives.Objective13.filename
     value: scroll_applier_config.yml
