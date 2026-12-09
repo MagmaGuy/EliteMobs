@@ -123,6 +123,17 @@ public class LevelScaling {
         return DEFAULT_MINECRAFT_MAX_HEALTH;
     }
 
+    /** The setting that holds the server's max health cap, as an admin looks for it: the key and its file. */
+    public static String maxHealthSetting() {
+        boolean spigotYml;
+        try {
+            spigotYml = spigotConfig() != null;
+        } catch (RuntimeException noServer) {
+            spigotYml = true;
+        }
+        return spigotYml ? SPIGOT_MAX_HEALTH_KEY + " in spigot.yml" : PAPER_MAX_HEALTH_KEY + " in config/paper-global.yml";
+    }
+
     /** spigot.yml as the server holds it, or null on a server that has none (Paper 26.4 and newer). */
     private static YamlConfiguration spigotConfig() {
         try {

@@ -874,7 +874,7 @@ public class EliteEntity {
                 Logger.warn("EliteMobs calculated max health " + multipliedHealth + " for " + source + " (" + entityType
                         + " level " + level + ", health multiplier " + safeHealthMultiplier + "). Capping it to "
                         + minecraftMaxHealth + ", the server's max health cap. Raise "
-                        + LevelScaling.SPIGOT_MAX_HEALTH_KEY + " in spigot.yml and restart the server to give it"
+                        + LevelScaling.maxHealthSetting() + " and restart the server to give it"
                         + " its full health. This warning shows once for each boss file or mob type.");
             return minecraftMaxHealth;
         }
