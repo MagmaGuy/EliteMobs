@@ -70,6 +70,9 @@ public class LevelScaling {
 
     private static final String SPIGOT_CONFIG_CLASS = "org.spigotmc.SpigotConfig";
 
+    /** Where a server without spigot.yml (Paper 26.4 and newer) keeps the same cap, in config/paper-global.yml. */
+    public static final String PAPER_MAX_HEALTH_KEY = "attributes.overrides.minecraft:max_health.max";
+
     /**
      * Resolves SpigotConfig.maxHealth once; the value itself is still read on every call so a re-applied cap shows
      * up immediately. Null when there is no Spigot server (pure unit tests).
@@ -164,20 +167,58 @@ public class LevelScaling {
 
     /**
      * The startup step on a server without spigot.yml (Paper 26.4 and newer), where the cap lives on the attribute
-     * and in config/paper-global.yml. Raises a lower cap on the running server; it lasts until the server stops.
+     * and in config/paper-global.yml. Raises a lower cap in that file, as the spigot.yml step does, and on the
+     * running server, because the file is only read at startup.
      */
     private static void raiseAttributeMaxHealthCap() {
+        String setting = PAPER_MAX_HEALTH_KEY + " in config/paper-global.yml";
+        PaperCap file = PaperCap.NO_FILE;
+        try {
+            File paperConfig = new File(MetadataHandler.PLUGIN.getDataFolder().getParentFile().getCanonicalFile()
+                    .getParentFile(), "config" + File.separator + "paper-global.yml");
+            file = raisePaperMaxHealthCap(paperConfig);
+            if (file == PaperCap.RAISED) Logger.info("New default max health set correctly!");
+        } catch (IOException | RuntimeException e) {
+            Logger.warn("Failed to save max health value! For the plugin to work correctly, you should increase "
+                    + setting + " to " + DEFAULT_MINECRAFT_MAX_HEALTH);
+        }
         NMSAdapter adapter = NMSManager.getAdapter();
         double before = adapter == null ? -1D : adapter.getMaxHealthCap();
         if (before >= DEFAULT_MINECRAFT_MAX_HEALTH) return;
-        String setting = "attributes.overrides.minecraft:max_health.max in config/paper-global.yml";
-        if (adapter != null && adapter.raiseMaxHealthCap(DEFAULT_MINECRAFT_MAX_HEALTH))
-            Logger.info("Raised the server's max health cap from " + before + " to " + DEFAULT_MINECRAFT_MAX_HEALTH
-                    + " until it stops. To make it permanent, set " + setting + ".");
-        else
-            Logger.warn("Could not raise the server's max health cap. For the plugin to work correctly, set " + setting
-                    + " to " + DEFAULT_MINECRAFT_MAX_HEALTH + " and restart the server. Until then, elite health is"
-                    + " capped at " + getMinecraftMaxHealth() + ".");
+        if (adapter != null && adapter.raiseMaxHealthCap(DEFAULT_MINECRAFT_MAX_HEALTH)) {
+            // Said only when the file could not take it: otherwise the next start has the cap from the beginning.
+            if (file == PaperCap.NO_FILE)
+                Logger.info("Raised the server's max health cap from " + before + " to " + DEFAULT_MINECRAFT_MAX_HEALTH
+                        + " until it stops. To make it permanent, set " + setting + ".");
+        } else {
+            Logger.warn("Could not raise the server's max health cap. Restart the server to apply " + setting
+                    + ". Until then, elite health is capped at " + getMinecraftMaxHealth() + ".");
+        }
+    }
+
+    /** What {@link #raisePaperMaxHealthCap(File)} found: no file, a cap it raised, or one that was high enough. */
+    enum PaperCap { NO_FILE, RAISED, SUFFICIENT }
+
+    /**
+     * Raises the max health cap in a paper-global.yml below {@link #DEFAULT_MINECRAFT_MAX_HEALTH} to that value and
+     * saves the file. A higher value is left alone, and so is everything else in the file. A server that is not
+     * Paper 26.4 or newer has no such file.
+     */
+    static PaperCap raisePaperMaxHealthCap(File paperConfig) throws IOException {
+        if (!paperConfig.isFile()) return PaperCap.NO_FILE;
+        YamlConfiguration config = new YamlConfiguration();
+        // Paper writes long lines; Bukkit's default width would fold them.
+        config.options().width(Integer.MAX_VALUE);
+        try {
+            config.load(paperConfig);
+        } catch (org.bukkit.configuration.InvalidConfigurationException invalid) {
+            throw new IOException(invalid);
+        }
+        double configured = config.getDouble(PAPER_MAX_HEALTH_KEY, -1D);
+        if (Double.isFinite(configured) && configured >= DEFAULT_MINECRAFT_MAX_HEALTH) return PaperCap.SUFFICIENT;
+        config.set(PAPER_MAX_HEALTH_KEY, DEFAULT_MINECRAFT_MAX_HEALTH);
+        config.save(paperConfig);
+        return PaperCap.RAISED;
     }
 
     /**
