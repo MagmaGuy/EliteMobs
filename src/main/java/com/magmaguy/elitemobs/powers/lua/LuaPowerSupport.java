@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.powers.lua;
 
+import com.magmaguy.magmacore.util.ParticleNames;
 import com.magmaguy.elitemobs.combatsystem.ScaledCombatRewardResolver;
 import com.magmaguy.elitemobs.entitytracker.EntityTracker;
 import com.magmaguy.elitemobs.instanced.InstanceEffectPolicy;
@@ -213,24 +214,23 @@ final class LuaPowerSupport {
 
     void spawnParticle(Location location, String particleKey, int count) {
         if (location == null || location.getWorld() == null) return;
-        Particle particle = parseParticle(particleKey);
-        if (particle == null) return;
+        ParticleNames.Resolved resolved = parseParticle(particleKey);
+        if (resolved == null) return;
+        Particle particle = resolved.particle();
         try {
             if (particle.getDataType() == Color.class)
                 location.getWorld().spawnParticle(particle, location, count, Color.WHITE);
-            else location.getWorld().spawnParticle(particle, location, count);
+            else location.getWorld().spawnParticle(particle, location, count, resolved.data());
         } catch (Exception exception) {
             warnUnspawnable(particleKey, exception);
         }
     }
 
-    private Particle parseParticle(String particleKey) {
-        try {
-            return Particle.valueOf(particleKey.toUpperCase(Locale.ROOT));
-        } catch (Exception exception) {
+    private ParticleNames.Resolved parseParticle(String particleKey) {
+        ParticleNames.Resolved resolved = ParticleNames.resolve(particleKey);
+        if (resolved == null)
             Logger.warn("Unknown particle " + particleKey + " in Lua power " + definition.getFileName() + ".");
-            return null;
-        }
+        return resolved;
     }
 
     private void warnUnspawnable(String particleKey, Exception exception) {
@@ -251,8 +251,9 @@ final class LuaPowerSupport {
         if (particleKey.isEmpty()) {
             return;
         }
-        Particle particle = parseParticle(particleKey);
-        if (particle == null) return;
+        ParticleNames.Resolved resolved = parseParticle(particleKey);
+        if (resolved == null) return;
+        Particle particle = resolved.particle();
         try {
             int amount = table.get("amount").optint(fallbackCount);
             double x = table.get("x").optdouble(0);
@@ -287,7 +288,7 @@ final class LuaPowerSupport {
                                 table.get("green").optint(255),
                                 table.get("blue").optint(255)));
             } else {
-                location.getWorld().spawnParticle(particle, location, amount, x, y, z, speed);
+                location.getWorld().spawnParticle(particle, location, amount, x, y, z, speed, resolved.data());
             }
         } catch (Exception exception) {
             warnUnspawnable(particleKey, exception);

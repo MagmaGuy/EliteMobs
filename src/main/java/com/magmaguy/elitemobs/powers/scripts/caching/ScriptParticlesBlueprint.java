@@ -1,5 +1,7 @@
 package com.magmaguy.elitemobs.powers.scripts.caching;
 
+import com.magmaguy.elitemobs.config.LegacyValueConverter;
+import com.magmaguy.magmacore.util.ParticleNames;
 import com.magmaguy.elitemobs.powers.scripts.primitives.ScriptFloat;
 import com.magmaguy.elitemobs.powers.scripts.primitives.ScriptInteger;
 import com.magmaguy.magmacore.util.Logger;
@@ -118,13 +120,26 @@ public class ScriptParticlesBlueprint {
             }
         }
 
+        /** A name the server removed still resolves when it stands for an item particle (ITEM_SNOWBALL on 26.4). */
+        private void parseParticle(String key, Object value) {
+            ParticleNames.Resolved resolved = value instanceof String name
+                    ? ParticleNames.resolve(LegacyValueConverter.parseParticle(name)) : null;
+            if (resolved == null) {
+                // Reports the invalid value.
+                particle = parseEnum(key, value, Particle.class, scriptName);
+                return;
+            }
+            particle = resolved.particle();
+            if (resolved.data() instanceof ItemStack item) material = item.getType();
+        }
+
         private void processKeyAndValue(String key, Object value) {
             switch (key.toLowerCase(Locale.ROOT)) {
                 case "x" -> x = parseScriptFloat(key, value, scriptName);
                 case "y" -> y = parseScriptFloat(key, value, scriptName);
                 case "z" -> z = parseScriptFloat(key, value, scriptName);
                 case "amount" -> amount = parseScriptInteger(key, value, scriptName);
-                case "particle" -> particle = parseEnum(key, value, Particle.class, scriptName);
+                case "particle" -> parseParticle(key, value);
                 case "material" -> material = parseEnum(key, value, Material.class, scriptName);
                 case "speed" -> speed = parseScriptFloat(key, value, scriptName);
                 case "red" -> red = parseScriptInteger(key, value, scriptName);

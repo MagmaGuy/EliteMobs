@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.advancedcombat.presentation;
 
+import com.magmaguy.magmacore.util.ParticleNames;
 import com.magmaguy.elitemobs.advancedcombat.abilities.AbilityFamily;
 import com.magmaguy.elitemobs.advancedcombat.abilities.FixedAbilitySpec;
 import com.magmaguy.elitemobs.advancedcombat.classes.ClassLineage;
@@ -19,6 +20,8 @@ import java.util.UUID;
 
 /** Bukkit renderer for one semantic, hard-budgeted class ability presentation plan. */
 public final class BukkitClassAbilityPresentation {
+    // Minecraft 26.4 has no snowball particle of its own; the resolved one draws the same fragments everywhere.
+    private static final ParticleNames.Resolved SNOWBALL = ParticleNames.snowball();
 
     public Session begin(Player caster, ClassLineage lineage, FixedAbilitySpec spec) {
         return new Session(
@@ -147,9 +150,9 @@ public final class BukkitClassAbilityPresentation {
             if (coreRadius > 0D) {
                 for (int point = 0; point < 10; point++) {
                     double angle = Math.PI * 2D * point / 10D + frame * .2D;
-                    world.spawnParticle(Particle.ITEM_SNOWBALL,
+                    world.spawnParticle(SNOWBALL.particle(),
                             origin.getX() + Math.cos(angle) * coreRadius, origin.getY() + .3D,
-                            origin.getZ() + Math.sin(angle) * coreRadius, 1, 0D, 0D, 0D, 0D);
+                            origin.getZ() + Math.sin(angle) * coreRadius, 1, 0D, 0D, 0D, 0D, SNOWBALL.data());
                 }
                 world.spawnParticle(Particle.SNOWFLAKE, origin.clone().add(0D, .6D, 0D), 8,
                         coreRadius * .5D, .4D, coreRadius * .5D, .01D);
@@ -179,8 +182,8 @@ public final class BukkitClassAbilityPresentation {
                 return;
             }
             if (coreRadius > 0D)
-                world.spawnParticle(Particle.ITEM_SNOWBALL, origin.clone().add(0D, .5D, 0D), 16,
-                        coreRadius * .5D, .3D, coreRadius * .5D, .05D);
+                world.spawnParticle(SNOWBALL.particle(), origin.clone().add(0D, .5D, 0D), 16,
+                        coreRadius * .5D, .3D, coreRadius * .5D, .05D, SNOWBALL.data());
             world.playSound(origin, Sound.BLOCK_GLASS_BREAK, .45F, 1.6F);
         }
 

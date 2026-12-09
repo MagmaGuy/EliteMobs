@@ -1,5 +1,7 @@
 package com.magmaguy.elitemobs.combatsystem;
 
+import com.magmaguy.easyminecraftgoals.NMSAdapter;
+import com.magmaguy.easyminecraftgoals.NMSManager;
 import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.magmacore.util.Logger;
 import org.bukkit.Bukkit;
@@ -97,14 +99,34 @@ public class LevelScaling {
             // Pure unit tests have no Spigot server; fall back to the configuration.
         }
         try {
-            double configuredMaxHealth = Bukkit.getServer().spigot().getConfig().getDouble(
-                    SPIGOT_MAX_HEALTH_KEY,
-                    DEFAULT_MINECRAFT_MAX_HEALTH);
-            if (Double.isFinite(configuredMaxHealth) && configuredMaxHealth > 0D) return configuredMaxHealth;
+            // A server without SpigotConfig (Paper 26.4 and newer) keeps the cap on the attribute alone.
+            NMSAdapter adapter = NMSManager.getAdapter();
+            if (adapter != null) {
+                double activeMaxHealth = adapter.getMaxHealthCap();
+                if (Double.isFinite(activeMaxHealth) && activeMaxHealth > 0D) return activeMaxHealth;
+            }
+        } catch (RuntimeException | LinkageError ignored) {
+            // Fall back to the configuration.
+        }
+        try {
+            YamlConfiguration spigotConfig = spigotConfig();
+            if (spigotConfig != null) {
+                double configuredMaxHealth = spigotConfig.getDouble(SPIGOT_MAX_HEALTH_KEY, DEFAULT_MINECRAFT_MAX_HEALTH);
+                if (Double.isFinite(configuredMaxHealth) && configuredMaxHealth > 0D) return configuredMaxHealth;
+            }
         } catch (Exception ignored) {
             // Bukkit is not initialized in pure unit tests.
         }
         return DEFAULT_MINECRAFT_MAX_HEALTH;
+    }
+
+    /** spigot.yml as the server holds it, or null on a server that has none (Paper 26.4 and newer). */
+    private static YamlConfiguration spigotConfig() {
+        try {
+            return Bukkit.getServer().spigot().getConfig();
+        } catch (LinkageError absent) {
+            return null;
+        }
     }
 
     /**
@@ -113,7 +135,11 @@ public class LevelScaling {
      * or at the server's default of 1024, are raised on their next start. A higher value is left alone.
      */
     public static void raiseServerMaxHealthCap() {
-        YamlConfiguration spigotConfig = Bukkit.getServer().spigot().getConfig();
+        YamlConfiguration spigotConfig = spigotConfig();
+        if (spigotConfig == null) {
+            raiseAttributeMaxHealthCap();
+            return;
+        }
         double configuredMaxHealth = spigotConfig.getDouble(SPIGOT_MAX_HEALTH_KEY);
         if (!Double.isFinite(configuredMaxHealth) || configuredMaxHealth < DEFAULT_MINECRAFT_MAX_HEALTH) {
             spigotConfig.set(SPIGOT_MAX_HEALTH_KEY, DEFAULT_MINECRAFT_MAX_HEALTH);
@@ -134,6 +160,24 @@ public class LevelScaling {
                 Logger.warn("Restart the server to apply the max health of " + DEFAULT_MINECRAFT_MAX_HEALTH
                         + " set in spigot.yml. Until then, elite health is capped at " + getMinecraftMaxHealth() + ".");
         }
+    }
+
+    /**
+     * The startup step on a server without spigot.yml (Paper 26.4 and newer), where the cap lives on the attribute
+     * and in config/paper-global.yml. Raises a lower cap on the running server; it lasts until the server stops.
+     */
+    private static void raiseAttributeMaxHealthCap() {
+        NMSAdapter adapter = NMSManager.getAdapter();
+        double before = adapter == null ? -1D : adapter.getMaxHealthCap();
+        if (before >= DEFAULT_MINECRAFT_MAX_HEALTH) return;
+        String setting = "attributes.overrides.minecraft:max_health.max in config/paper-global.yml";
+        if (adapter != null && adapter.raiseMaxHealthCap(DEFAULT_MINECRAFT_MAX_HEALTH))
+            Logger.info("Raised the server's max health cap from " + before + " to " + DEFAULT_MINECRAFT_MAX_HEALTH
+                    + " until it stops. To make it permanent, set " + setting + ".");
+        else
+            Logger.warn("Could not raise the server's max health cap. For the plugin to work correctly, set " + setting
+                    + " to " + DEFAULT_MINECRAFT_MAX_HEALTH + " and restart the server. Until then, elite health is"
+                    + " capped at " + getMinecraftMaxHealth() + ".");
     }
 
     /**

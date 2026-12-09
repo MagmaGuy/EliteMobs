@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.advancedcombat.abilities;
 
+import com.magmaguy.magmacore.util.ParticleNames;
 import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.elitemobs.combatsystem.ClassAbilityGearDebug;
 import com.magmaguy.elitemobs.combatsystem.CombatDamageContext;
@@ -730,7 +731,10 @@ final class AbilityEffects {
         if (center.getWorld() == null) return;
         double spread = Math.max(.3D, enemy.getWidth() * .5D);
         center.getWorld().spawnParticle(Particle.SNOWFLAKE, center, 14, spread, enemy.getHeight() * .3D, spread, .01D);
-        center.getWorld().spawnParticle(Particle.ITEM_SNOWBALL, center, 6, spread, enemy.getHeight() * .3D, spread, .02D);
+        // Minecraft 26.4 has no snowball particle of its own; the resolved one draws the same fragments everywhere.
+        ParticleNames.Resolved snowball = ParticleNames.snowball();
+        center.getWorld().spawnParticle(snowball.particle(), center, 6, spread, enemy.getHeight() * .3D, spread, .02D,
+                snowball.data());
     }
 
     /** Shows the three healing rings: strongest at the centre, weakest at the edge. */
