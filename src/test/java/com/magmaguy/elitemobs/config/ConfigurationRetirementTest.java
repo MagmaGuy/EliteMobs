@@ -193,6 +193,57 @@ class ConfigurationRetirementTest {
         assertFalse(yaml.contains("maxLevelV2"));
     }
 
+    @Test void oldSaintNickAndHisQuestAreArchivedAndOtherFilesStay() throws Exception {
+        // santa.yml and xmas_quest_0.yml as a 10.9.22 server wrote them (Spigot 26.4 testbed, copied unchanged).
+        Path npcs = plugin.getDataFolder().toPath().resolve("npcs");
+        Path quests = plugin.getDataFolder().toPath().resolve("customquests");
+        Files.createDirectories(npcs);
+        Files.createDirectories(quests);
+        byte[] santa = fixture("retired/saint-nick-10.9.22/santa.yml");
+        byte[] quest = fixture("retired/saint-nick-10.9.22/xmas_quest_0.yml");
+        Files.write(npcs.resolve("santa.yml"), santa);
+        Files.write(quests.resolve("xmas_quest_0.yml"), quest);
+        // An NPC and a quest that only share a file name pattern or nothing at all stay as they are.
+        String otherNpc = "isEnabled: true\nname: Barkeep\nquestFileName:\n- my_quest.yml\n";
+        String renamedSanta = "isEnabled: true\nname: My Santa\nquestFileName:\n- my_xmas_quest.yml\n";
+        String otherQuest = "isEnabled: true\ncustomObjectives:\n  Objective1:\n    objectiveType: FETCH_ITEM\n    filename: my_present.yml\n";
+        Files.writeString(npcs.resolve("barkeep.yml"), otherNpc);
+        Files.writeString(npcs.resolve("my_santa.yml"), renamedSanta);
+        Files.writeString(quests.resolve("my_xmas_quest.yml"), otherQuest);
+
+        OutdatedConfigurationArchive.archiveFor(plugin);
+
+        assertFalse(Files.exists(npcs.resolve("santa.yml")));
+        assertFalse(Files.exists(quests.resolve("xmas_quest_0.yml")));
+        assertEquals(otherNpc, Files.readString(npcs.resolve("barkeep.yml")));
+        assertEquals(renamedSanta, Files.readString(npcs.resolve("my_santa.yml")));
+        assertEquals(otherQuest, Files.readString(quests.resolve("my_xmas_quest.yml")));
+        Path archive = plugin.getDataFolder().toPath().getParent().resolve("MagmaCore/outdated files");
+        try (var files = Files.walk(archive)) {
+            var originals = files.filter(Files::isRegularFile).toList();
+            assertEquals(2, originals.size());
+            var archived = originals.stream().map(path -> {
+                try { return java.util.HexFormat.of().formatHex(Files.readAllBytes(path)); }
+                catch (java.io.IOException exception) { throw new java.io.UncheckedIOException(exception); }
+            }).collect(java.util.stream.Collectors.toSet());
+            assertEquals(java.util.Set.of(java.util.HexFormat.of().formatHex(santa), java.util.HexFormat.of().formatHex(quest)), archived);
+        }
+
+        // An admin who kept the old Saint Nick under the old names but pointed him elsewhere keeps him.
+        String keptSanta = new String(santa, java.nio.charset.StandardCharsets.UTF_8).replace("- xmas_quest_0.yml", "- my_xmas_quest.yml");
+        assertNotEquals(new String(santa, java.nio.charset.StandardCharsets.UTF_8), keptSanta);
+        Files.writeString(npcs.resolve("santa.yml"), keptSanta);
+        OutdatedConfigurationArchive.archiveFor(plugin);
+        assertEquals(keptSanta, Files.readString(npcs.resolve("santa.yml")));
+    }
+
+    private byte[] fixture(String name) throws Exception {
+        try (InputStream input = getClass().getClassLoader().getResourceAsStream(name)) {
+            assertNotNull(input, name);
+            return input.readAllBytes();
+        }
+    }
+
     @Test void archivedScrapDefaultsStayRetired() throws Exception {
         Path directory = plugin.getDataFolder().toPath().resolve("customitems");
         Files.createDirectories(directory);
