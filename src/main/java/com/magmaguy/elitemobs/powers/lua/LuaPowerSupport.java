@@ -166,6 +166,23 @@ final class LuaPowerSupport {
                 (float) table.get("pitch").optdouble(0));
     }
 
+    /**
+     * The destination of a teleport call: the location table at {@code index}, with its yaw and
+     * pitch replaced by the numbers that follow it when they are given, as in
+     * {@code teleport_to_location(location, yaw, pitch)}. Pitch is clamped to [-90, 90].
+     */
+    Location toTeleportDestination(Varargs args, int index) {
+        Location destination = toLocation(args.arg(index));
+        if (destination == null) return null;
+        LuaValue yaw = args.arg(index + 1);
+        LuaValue pitch = args.arg(index + 2);
+        if (yaw.type() == LuaValue.TNUMBER && Double.isFinite(yaw.todouble()))
+            destination.setYaw((float) yaw.todouble());
+        if (pitch.type() == LuaValue.TNUMBER && Double.isFinite(pitch.todouble()))
+            destination.setPitch((float) Math.max(-90, Math.min(90, pitch.todouble())));
+        return destination;
+    }
+
     LuaTable toVectorTable(Vector vector) {
         LuaTable table = new LuaTable();
         if (vector == null) {

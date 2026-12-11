@@ -16,6 +16,7 @@ import com.magmaguy.elitemobs.combatsystem.antiexploit.PreventMountExploit;
 import com.magmaguy.elitemobs.combatsystem.CombatDamageContext;
 import com.magmaguy.elitemobs.entitytracker.EntityTracker;
 import com.magmaguy.elitemobs.instanced.InstanceEffectPolicy;
+import com.magmaguy.elitemobs.instanced.InstancePlayerMovement;
 import com.magmaguy.elitemobs.events.BossCustomAttackDamage;
 import com.magmaguy.elitemobs.mobconstructor.EliteEntity;
 import com.magmaguy.magmacore.scripting.ScriptDefinition;
@@ -234,13 +235,8 @@ final class LuaPowerEntityTables {
         table.set("get_location", method(table, args -> support.toLocationTable(entity.getLocation())));
         table.set("get_velocity", method(table, args -> support.toVectorTable(entity.getVelocity())));
         table.set("is_on_ground", method(table, args -> LuaValue.valueOf(entity.isOnGround())));
-        table.set("teleport_to_location", method(table, args -> {
-            Location destination = support.toLocation(args.arg1());
-            if (destination != null) {
-                entity.teleport(destination);
-            }
-            return LuaValue.NIL;
-        }));
+        table.set("teleport_to_location", method(table, args -> LuaValue.valueOf(
+                InstancePlayerMovement.teleportFromScript(eliteEntity, entity, support.toTeleportDestination(args, 1)))));
         table.set("set_velocity_vector", method(table, args -> {
             Vector velocity = support.toVector(args.arg1());
             if (velocity != null) {
@@ -412,13 +408,9 @@ final class LuaPowerEntityTables {
             support.spawnParticle(support.toLocation(args.arg1()), support.toParticleSpec(args), args.optint(3, 1));
             return LuaValue.NIL;
         }));
-        entity.set("teleport_to_location", method(entity, args -> {
-            Location destination = support.toLocation(args.arg1());
-            if (destination != null) {
-                livingEntity.teleport(destination);
-            }
-            return LuaValue.NIL;
-        }));
+        // Players in a match move through the match-safe path; see InstancePlayerMovement.teleportFromScript.
+        entity.set("teleport_to_location", method(entity, args -> LuaValue.valueOf(
+                InstancePlayerMovement.teleportFromScript(eliteEntity, livingEntity, support.toTeleportDestination(args, 1)))));
         entity.set("set_velocity_vector", method(entity, args -> {
             Vector velocity = support.toVector(args.arg1());
             if (velocity != null) {
@@ -489,9 +481,9 @@ final class LuaPowerEntityTables {
             } else direction = support.toVector(target);
             if (direction != null && direction.lengthSquared() > 0) {
                 location.setDirection(direction);
-                livingEntity.teleport(location);
+                return LuaValue.valueOf(InstancePlayerMovement.teleportFromScript(eliteEntity, livingEntity, location));
             }
-            return LuaValue.NIL;
+            return LuaValue.FALSE;
         }));
         entity.set("play_model_animation", method(entity, args -> {
             EliteEntity entityRef = EntityTracker.getEliteMobEntity(livingEntity);

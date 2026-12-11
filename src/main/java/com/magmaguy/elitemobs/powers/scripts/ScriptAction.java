@@ -1022,10 +1022,12 @@ public class ScriptAction {
             return;
         }
 
+        // Players in a match turn through the match-safe path, as TELEPORT moves them through the match.
         getTargets(scriptActionData).forEach(target -> {
             Location location = target.getLocation();
             location.setDirection(direction);
-            target.teleport(location);
+            com.magmaguy.elitemobs.instanced.InstancePlayerMovement.teleportFromScript(
+                    scriptActionData.getEliteEntity(), target, location);
         });
     }
 
