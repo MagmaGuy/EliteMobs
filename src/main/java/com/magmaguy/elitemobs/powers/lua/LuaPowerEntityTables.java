@@ -285,6 +285,17 @@ final class LuaPowerEntityTables {
 
     // ── Player table ───────────────────────────────────────────────────
 
+    /**
+     * Heals a player or other non-elite up to its current maximum health, which counts gear,
+     * effects and other modifiers; the base value alone would cut boosted players down.
+     */
+    static void restoreNonEliteHealth(LivingEntity livingEntity, double amount) {
+        AttributeInstance maxHealthAttribute = livingEntity.getAttribute(Attribute.MAX_HEALTH);
+        double maxHealth = maxHealthAttribute != null ? maxHealthAttribute.getValue()
+                : AttributeManager.getAttributeBaseValue(livingEntity, "generic_max_health");
+        livingEntity.setHealth(Math.min(maxHealth, livingEntity.getHealth() + amount));
+    }
+
     LuaTable createPlayerTable(Player player) {
         LuaTable table = createLivingEntityTable(player);
         table.set("send_message", method(table, args -> {
@@ -390,8 +401,7 @@ final class LuaPowerEntityTables {
             if (healTargetElite != null) {
                 healTargetElite.heal(amount);
             } else {
-                double maxHealth = AttributeManager.getAttributeBaseValue(livingEntity, "generic_max_health");
-                livingEntity.setHealth(Math.min(maxHealth, livingEntity.getHealth() + amount));
+                restoreNonEliteHealth(livingEntity, amount);
             }
             return LuaValue.NIL;
         }));
