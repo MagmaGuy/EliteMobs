@@ -1227,6 +1227,23 @@ public class EliteEntity {
         livingEntity.setCustomNameVisible(DefaultConfig.isAlwaysShowNametags());
     }
 
+    /**
+     * Renames this elite mid-fight, for scripts. Colour codes and level placeholders such as
+     * {@code $bossLevel} are applied as in boss files. The nametag, a custom model's nametag, the
+     * EliteMobs health boss bar (which reads the name every tick) and a dragon's own boss bar all
+     * show the new name. A later phase or respawn uses its configured name again.
+     *
+     * @return the name as shown
+     */
+    public String rename(String nameTemplate) {
+        String formatted = ChatColorConverter.convert(
+                MobLevelPlaceholderFormatter.replaceLevelPlaceholders(nameTemplate, this, level));
+        setName(formatted, livingEntity != null);
+        if (livingEntity instanceof EnderDragon dragon && dragon.getBossBar() != null)
+            dragon.getBossBar().setTitle(formatted);
+        return formatted;
+    }
+
     public void setName(String name, boolean applyToLivingEntity) {
         this.name = name;
         //This is necessary for the custom boss mega consumer

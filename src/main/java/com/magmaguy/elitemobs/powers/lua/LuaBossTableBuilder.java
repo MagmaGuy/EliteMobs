@@ -126,6 +126,8 @@ final class LuaBossTableBuilder {
         boss.set("has_tag", method(boss, args -> LuaValue.valueOf(bossHasTag(args.checkjstring(1)))));
         boss.set("get_nearby_elites", method(boss,
                 args -> nearbyEliteTables(args.checkdouble(1))));
+        // Renames the elite itself, so its health boss bar follows; set_custom_name only changes the nametag.
+        boss.set("set_name", method(boss, args -> LuaValue.valueOf(eliteEntity.rename(args.checkjstring(1)))));
         boss.set("reset_custom_name", method(boss, args -> {
             if (support.bossBody() != null) {
                 support.bossBody().setCustomName(eliteEntity.getName());

@@ -442,6 +442,13 @@ final class LuaPowerEntityTables {
             livingEntity.setCustomName(ChatColorConverter.convert(args.checkjstring(1)));
             return LuaValue.NIL;
         }));
+        entity.set("set_name", method(entity, args -> {
+            EliteEntity namedElite = EntityTracker.getEliteMobEntity(livingEntity);
+            if (namedElite != null) return LuaValue.valueOf(namedElite.rename(args.checkjstring(1)));
+            String name = ChatColorConverter.convert(args.checkjstring(1));
+            livingEntity.setCustomName(name);
+            return LuaValue.valueOf(name);
+        }));
         entity.set("reset_custom_name", method(entity, args -> {
             EliteEntity namedElite = EntityTracker.getEliteMobEntity(livingEntity);
             livingEntity.setCustomName(namedElite != null ? namedElite.getName() : livingEntity.getName());
