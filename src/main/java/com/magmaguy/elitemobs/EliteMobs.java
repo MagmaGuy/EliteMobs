@@ -310,6 +310,9 @@ public class EliteMobs extends JavaPlugin {
         //files are on disk when the config classes scan for them.
         initializationContext.step("Content Importer");
         waitForModelRegistryRebuild(MagmaCore.initializeImporter(this));
+        // After the importer, so Christmas Events Free/Premium imported on this boot or reload count, and
+        // before events, items and bosses load, so the legacy Christmas Events never start alongside them.
+        com.magmaguy.elitemobs.config.LegacyChristmasEventsArchive.archive(this);
         // Enchantments and events come after the importer so a pack imported on this boot or reload
         // registers its own enchantments and events now, not only on the next reload.
         initializationContext.step("Enchantments");
