@@ -55,13 +55,15 @@ public class ScriptableBoss extends ScriptableEntity {
     public static final ScriptHook ON_DEATH = new ScriptHook("on_death");
     public static final ScriptHook ON_PHASE_SWITCH = new ScriptHook("on_phase_switch");
     public static final ScriptHook ON_MIND_ACTION = new ScriptHook("on_mind_action");
+    /** The boss is removed for any reason other than its death; see LuaElitePower#closeRuntime(RemovalReason). */
+    public static final ScriptHook ON_REMOVE = new ScriptHook("on_remove");
 
     private static final Set<ScriptHook> SUPPORTED_HOOKS = Set.of(
             ScriptHook.ON_SPAWN, ScriptHook.ON_TICK,
             ScriptHook.ON_ZONE_ENTER, ScriptHook.ON_ZONE_LEAVE,
             ON_DAMAGED, ON_DAMAGED_BY_PLAYER, ON_REINFORCEMENT_DAMAGED_BY_PLAYER, ON_DAMAGED_BY_ELITE,
             ON_PLAYER_DAMAGED, ON_ENTER_COMBAT, ON_EXIT_COMBAT,
-            ON_HEAL, ON_TARGET, ON_DEATH, ON_PHASE_SWITCH, ON_MIND_ACTION
+            ON_HEAL, ON_TARGET, ON_DEATH, ON_PHASE_SWITCH, ON_MIND_ACTION, ON_REMOVE
     );
 
     private final EliteEntity eliteEntity;

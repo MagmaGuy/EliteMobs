@@ -203,6 +203,9 @@ final class LuaPowerEntityTables {
         if (event instanceof com.magmaguy.elitemobs.api.EliteMobDeathEvent deathEvent) {
             eventTable.set("entity", createEntityReferenceTable(deathEvent.getEntity()));
         }
+        if (event instanceof com.magmaguy.elitemobs.api.EliteMobRemoveEvent removeEvent) {
+            eventTable.set("reason", LuaValue.valueOf(removeEvent.getRemovalReason().name()));
+        }
         if (event instanceof ScriptZoneEnterEvent zoneEnterEvent) {
             eventTable.set("entity", createEntityTable(zoneEnterEvent.getEntity()));
         } else if (event instanceof ScriptZoneLeaveEvent zoneLeaveEvent) {

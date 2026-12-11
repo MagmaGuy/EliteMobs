@@ -46,6 +46,7 @@ public class EliteMobsScriptProvider implements ScriptProvider {
             case "on_death" -> ScriptableBoss.ON_DEATH;
             case "on_phase_switch" -> ScriptableBoss.ON_PHASE_SWITCH;
             case "on_mind_action" -> ScriptableBoss.ON_MIND_ACTION;
+            case "on_remove" -> ScriptableBoss.ON_REMOVE;
             default -> null;
         };
     }

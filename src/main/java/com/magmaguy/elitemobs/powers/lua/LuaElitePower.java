@@ -146,18 +146,27 @@ public class LuaElitePower extends ElitePower {
                 instance != null && !instance.isClosed());
     }
 
+    /**
+     * Shuts this power's runtime down without its owner being removed: the power is detached,
+     * the body is suspended or rolled back, or the runtime restarts. {@code on_remove} does not run.
+     */
     @Override
     public void closeRuntime() {
-        closeRuntime(RemovalReason.OTHER);
+        close(null);
     }
 
     /**
      * Closes this power's runtime for its owner's removal. A death moves the runtime into its
      * death phase, where only tasks that outlive the boss keep running, for at most
-     * {@link ScriptAction#MAX_POST_DEATH_TICKS}. Every other removal shuts it down now.
-     * Either way this power lets go of the runtime, so later close calls do not reach it.
+     * {@link ScriptAction#MAX_POST_DEATH_TICKS}. Every other removal first runs the script's
+     * {@code on_remove} hook, then shuts the runtime down. Either way this power lets go of the
+     * runtime, so later close calls do not reach it and the hook runs at most once.
      */
     public void closeRuntime(RemovalReason removalReason) {
+        close(java.util.Objects.requireNonNull(removalReason, "removalReason"));
+    }
+
+    private void close(RemovalReason removalReason) {
         ScriptInstance closing = instance;
         ScriptableBoss closingBoss = scriptableBoss;
         if (closing == null) return;
@@ -167,7 +176,32 @@ public class LuaElitePower extends ElitePower {
             closingBoss.retire(closing, ScriptAction.MAX_POST_DEATH_TICKS);
             return;
         }
-        closing.shutdown();
+        try {
+            if (removalReason != null && removalReason != RemovalReason.DEATH) runRemoveHook(closing, removalReason);
+        } finally {
+            closing.shutdown();
+        }
+    }
+
+    /**
+     * Runs {@code on_remove} while the body is still in the world, so a script can undo what it
+     * built. It runs even when the power is paused or suppressed; tasks it schedules are cancelled
+     * when it returns, so cleanup must happen inside the hook. A script error is logged and only
+     * ends this runtime.
+     */
+    private void runRemoveHook(ScriptInstance closing, RemovalReason removalReason) {
+        ScriptHook hook = ScriptableBoss.ON_REMOVE;
+        EliteEntity owner = getOwnerEntity();
+        if (owner == null || closing.isClosed()
+                || !luaPowerConfigFields.getLuaPowerDefinition().supportsHook(hook)) return;
+        try {
+            closing.setPaused(false);
+            closing.handleEvent(hook, new EliteMobRemoveEvent(owner, removalReason), null, null);
+            recordEventHook(hook, !closing.isClosed());
+        } catch (RuntimeException exception) {
+            recordEventHook(hook, false);
+            Logger.warn("Lua power " + getFileName() + " failed in on_remove: " + exception.getMessage());
+        }
     }
 
     /**

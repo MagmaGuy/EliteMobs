@@ -1575,18 +1575,22 @@ public class EliteEntity {
         }
     }
 
+    /** Stops every power runtime without removing the elite (rollback, suspension, failed resume). */
     private void closeAllPowerRuntimes() {
-        closeAllPowerRuntimes(RemovalReason.OTHER);
+        closeAllPowerRuntimes(null);
     }
 
+    /** @param removalReason why the elite is removed, or null when it is not being removed */
     private void closeAllPowerRuntimes(RemovalReason removalReason) {
         for (ElitePower elitePower : elitePowers) {
             try {
                 if (elitePower instanceof EliteScript eliteScript)
-                    eliteScript.closeRuntime(removalReason);
-                else if (elitePower instanceof LuaElitePower luaElitePower)
-                    luaElitePower.closeRuntime(removalReason);
-                else
+                    eliteScript.closeRuntime(removalReason == null ? RemovalReason.OTHER : removalReason);
+                else if (elitePower instanceof LuaElitePower luaElitePower) {
+                    // Only a real removal runs the script's on_remove hook.
+                    if (removalReason == null) luaElitePower.closeRuntime();
+                    else luaElitePower.closeRuntime(removalReason);
+                } else
                     elitePower.closeRuntime();
             } catch (RuntimeException exception) {
                 Logger.warn("Failed to close an EliteMobs power runtime: "
