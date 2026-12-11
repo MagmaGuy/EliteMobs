@@ -100,12 +100,18 @@ public class EventsPackage extends EMPackage {
     }
 
     /**
-     * Events packages ship inside the plugin jar — there is nothing to
-     * download. See {@link ItemsPackage#doDownload} for why partial-state
-     * clicks land here and why completing the install is the right repair.
+     * Events packages are Nightbreak downloads (the Goblins and Christmas Events
+     * packs ship none of their files in the jar). When any event file is missing,
+     * download the package. When every file is present, a click that lands here
+     * comes from a partially installed package, so finish enabling its members
+     * (see {@link ItemsPackage#doDownload} for that repair).
      */
     @Override
     public void doDownload(Player player) {
+        if (!allFilesDownloaded) {
+            super.doDownload(player);
+            return;
+        }
         handleInstallation(player, true);
     }
 
