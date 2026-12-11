@@ -141,11 +141,23 @@ public class BossHealthDisplay implements Listener {
         if (!eliteEntity.isValid() || !anyHealthDisplayEnabled()) return;
 
         getOrCreateDisplay(eliteEntity).resetCombatTimer();
-        if (!MobCombatSettingsConfig.isDisplayBossBarForHighMultiplier() ||
-                !(eliteEntity instanceof CustomBossEntity customBoss) ||
-                customBoss.getHealthMultiplier() <= MobCombatSettingsConfig.getBossBarHealthMultiplierThreshold())
+        if (!(eliteEntity instanceof CustomBossEntity customBoss)) return;
+        if (!showsBossBar(MobCombatSettingsConfig.isDisplayBossBarForHighMultiplier(),
+                customBoss.getCustomBossesConfigFields().getShowBossBar(),
+                customBoss.getHealthMultiplier(), MobCombatSettingsConfig.getBossBarHealthMultiplierThreshold()))
             return;
         BossHealthBarManager.registerBoss(eliteEntity);
+    }
+
+    /**
+     * Whether a custom boss gets a health boss bar. Server-wide bars must be on; then the boss's
+     * own {@code showBossBar} decides when set, and otherwise its health multiplier must exceed
+     * the threshold.
+     */
+    static boolean showsBossBar(boolean barsEnabled, Boolean bossSetting, double healthMultiplier, double threshold) {
+        if (!barsEnabled) return false;
+        if (bossSetting != null) return bossSetting;
+        return healthMultiplier > threshold;
     }
 
     @EventHandler(priority = EventPriority.MONITOR)

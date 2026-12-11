@@ -316,6 +316,10 @@ public class CustomBossesConfigFields extends CustomConfigFields {
     @Getter
     @Setter
     private boolean alwaysShowName = false;
+    /** True or false forces this boss's health boss bar on or off; null keeps the health multiplier rule. */
+    @Getter
+    @Setter
+    private Boolean showBossBar = null;
     @Getter
     @Setter
     private List<String> spawnLocations = new ArrayList<>();
@@ -555,6 +559,10 @@ public class CustomBossesConfigFields extends CustomConfigFields {
         this.silent = processBoolean("silent", silent, false, false);
         this.ai = processBoolean("ai", ai, true, false);
         this.alwaysShowName = processBoolean("alwaysShowName", alwaysShowName, false, false);
+        // Unset keeps MobCombatSettings' health multiplier rule, so the field is only read, never written.
+        if (fileConfiguration.isBoolean("showBossBar")) this.showBossBar = fileConfiguration.getBoolean("showBossBar");
+        else if (fileConfiguration.contains("showBossBar"))
+            Logger.warn("showBossBar in " + filename + " must be true or false; using the health multiplier rule.");
         try {
             this.patrolRoute = PatrolRoute.parse(fileConfiguration);
         } catch (IllegalArgumentException exception) {
