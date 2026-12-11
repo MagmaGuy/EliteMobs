@@ -4,7 +4,6 @@ import com.magmaguy.elitemobs.config.customarenas.CustomArenasConfigFields;
 import com.magmaguy.elitemobs.instanced.MatchInstance;
 import com.magmaguy.elitemobs.utils.ConfigurationLocation;
 import com.magmaguy.magmacore.scripting.zones.Cylinder;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.util.Vector;
 
@@ -12,7 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
-/** One physical arena. Run definitions share its geometry and exclusive occupancy. */
+/** One physical arena. Run definitions share its geometry and its {@link ArenaLock}, which other arenas may join. */
 public final class ArenaContainer {
     private final Location corner1;
     private final Location corner2;
@@ -21,10 +20,16 @@ public final class ArenaContainer {
     private final Location lobby;
     private final Cylinder cylinder;
     private final Map<String, Location> spawnPoints;
-    private MatchInstance occupant;
+    private final ArenaLock lock;
 
     ArenaContainer(CustomArenasConfigFields fields, Location corner1, Location corner2,
                    Location start, Location exit) {
+        this(fields, corner1, corner2, start, exit, new ArenaLock());
+    }
+
+    ArenaContainer(CustomArenasConfigFields fields, Location corner1, Location corner2,
+                   Location start, Location exit, ArenaLock lock) {
+        this.lock = Objects.requireNonNull(lock);
         this.corner1 = corner1.clone();
         this.corner2 = corner2.clone();
         this.start = start.clone();
@@ -72,26 +77,12 @@ public final class ArenaContainer {
                 && between(location.getZ(), corner1.getZ(), corner2.getZ());
     }
 
-    public boolean availableTo(MatchInstance run) { return occupant == null || occupant == run; }
-    public boolean occupied() { return occupant != null; }
-
-    public boolean acquire(MatchInstance run) {
-        requireMainThread();
-        if (!availableTo(run)) return false;
-        occupant = Objects.requireNonNull(run);
-        return true;
-    }
-
-    public void release(MatchInstance run) {
-        requireMainThread();
-        if (occupant == run) occupant = null;
-    }
+    public boolean availableTo(MatchInstance run) { return lock.availableTo(run); }
+    public boolean occupied() { return lock.occupied(); }
+    public boolean acquire(MatchInstance run) { return lock.acquire(run); }
+    public void release(MatchInstance run) { lock.release(run); }
 
     private static boolean between(double value, double a, double b) {
         return value >= Math.min(a, b) && value <= Math.max(a, b);
-    }
-
-    private static void requireMainThread() {
-        if (!Bukkit.isPrimaryThread()) throw new IllegalStateException("Arena admission requires the server thread");
     }
 }

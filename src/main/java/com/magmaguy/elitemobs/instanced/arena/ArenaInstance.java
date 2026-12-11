@@ -42,6 +42,8 @@ public class ArenaInstance extends MatchInstance {
     @Getter
     private static final HashMap<String, ArenaInstance> arenaInstances = new HashMap<>();
     private static final Map<String, ArenaContainer> containers = new HashMap<>();
+    // Keyed by the filename of the arena whose lock is shared: see lockDefinition.
+    private static final Map<String, ArenaLock> locks = new HashMap<>();
 
     // Arenas whose configured worlds aren't loaded yet. On every WorldLoadEvent we
     // try to drain matches whose corner1 world name equals the freshly-loaded
@@ -54,6 +56,7 @@ public class ArenaInstance extends MatchInstance {
         arenaInstances.clear();
         pendingArenas.clear();
         containers.clear();
+        locks.clear();
     }
 
     @Getter
@@ -158,8 +161,10 @@ public class ArenaInstance extends MatchInstance {
         }
         if (arenaInstances.containsKey(customArenasConfigFields.getFilename())) return;
         CustomArenasConfigFields geometry;
+        CustomArenasConfigFields lockOwner;
         try {
             geometry = geometryDefinition(customArenasConfigFields);
+            lockOwner = lockDefinition(customArenasConfigFields);
         } catch (IllegalArgumentException failure) {
             Logger.warn(failure.getMessage());
             return;
@@ -186,15 +191,16 @@ public class ArenaInstance extends MatchInstance {
             return;
         }
         try {
+            ArenaLock lock = locks.computeIfAbsent(lockOwner.getFilename(), ignored -> new ArenaLock());
             ArenaContainer container = containers.computeIfAbsent(geometry.getFilename(), ignored ->
-                    new ArenaContainer(geometry, corner1, corner2, startLocation, exitLocation));
+                    new ArenaContainer(geometry, corner1, corner2, startLocation, exitLocation, lock));
             new ArenaInstance(customArenasConfigFields, container);
         } catch (IllegalArgumentException failure) {
             Logger.warn("Cannot initialize arena " + customArenasConfigFields.getFilename() + ": " + failure.getMessage());
         }
     }
 
-    private static CustomArenasConfigFields geometryDefinition(CustomArenasConfigFields definition) {
+    static CustomArenasConfigFields geometryDefinition(CustomArenasConfigFields definition) {
         java.util.Set<String> visited = new HashSet<>();
         while (true) {
             if (!visited.add(definition.getFilename()))
@@ -204,6 +210,33 @@ public class ArenaInstance extends MatchInstance {
             var parent = com.magmaguy.elitemobs.config.customarenas.CustomArenasConfig.getCustomArena(reference);
             if (parent == null)
                 throw new IllegalArgumentException("Unknown arenaContainer '" + reference + "' in " + definition.getFilename());
+            definition = parent;
+        }
+    }
+
+    /**
+     * The arena whose lock this arena's runs share. An arena with its own bounds may join another
+     * arena's lock with {@code lockContainer}, keeping its own region: neither can start while the
+     * other runs. Runs that share a container through {@code arenaContainer} always share that
+     * container's lock, so {@code lockContainer} is read from the geometry owner only. References
+     * may chain; unknown references and cycles are rejected, as for {@code arenaContainer}.
+     */
+    static CustomArenasConfigFields lockDefinition(CustomArenasConfigFields definition) {
+        String ignored = definition.getArenaContainer() == null || definition.getArenaContainer().isBlank()
+                ? null : definition.getLockContainer();
+        if (ignored != null && !ignored.isBlank())
+            Logger.warn("Arena " + definition.getFilename() + " sets both arenaContainer and lockContainer;"
+                    + " lockContainer is ignored because it already shares its container's lock.");
+        java.util.Set<String> visited = new LinkedHashSet<>();
+        while (true) {
+            CustomArenasConfigFields geometry = geometryDefinition(definition);
+            if (!visited.add(geometry.getFilename()))
+                throw new IllegalArgumentException("Cyclic lockContainer reference: " + visited);
+            String reference = geometry.getLockContainer();
+            if (reference == null || reference.isBlank()) return geometry;
+            var parent = com.magmaguy.elitemobs.config.customarenas.CustomArenasConfig.getCustomArena(reference);
+            if (parent == null)
+                throw new IllegalArgumentException("Unknown lockContainer '" + reference + "' in " + geometry.getFilename());
             definition = parent;
         }
     }

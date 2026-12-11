@@ -15,6 +15,10 @@ public class CustomArenasConfigFields extends CustomConfigFields {
     @Getter
     @Setter
     private String arenaContainer;
+    /** Another arena whose lock this arena joins while keeping its own bounds; see ArenaInstance.lockDefinition. */
+    @Getter
+    @Setter
+    private String lockContainer;
 
     @Getter
     @Setter
@@ -77,6 +81,7 @@ public class CustomArenasConfigFields extends CustomConfigFields {
     @Override
     public void processConfigFields() {
         arenaContainer = processString("arenaContainer", arenaContainer, null, false);
+        lockContainer = processString("lockContainer", lockContainer, null, false);
         this.isEnabled = processBoolean("isEnabled", isEnabled, true, true);
         this.arenaName = translatableText(filename, "arenaName", processString("arenaName", arenaName, "Default name", false));
         this.corner1 = processString("corner1", corner1, null, false);
