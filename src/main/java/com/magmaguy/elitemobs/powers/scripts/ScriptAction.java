@@ -286,7 +286,7 @@ public class ScriptAction {
             case SUMMON_ENTITY -> runSummonEntity(scriptActionData);
             case NAVIGATE -> runNavigate(scriptActionData);
             case SCALE -> runScale(scriptActionData);
-            case SET_FACING -> setFacing(scriptActionData);
+            case SET_FACING, SET_MATCH_FACING -> setFacing(scriptActionData);
             case HEAL -> runHeal(scriptActionData);
             case REMOVE_ELITE -> runRemoveElite(scriptActionData);
             default -> Logger.warn("Unknown action type '"
@@ -1022,12 +1022,19 @@ public class ScriptAction {
             return;
         }
 
-        // Players in a match turn through the match-safe path, as TELEPORT moves them through the match.
+        boolean matchOnly = blueprint.getActionType() == ActionType.SET_MATCH_FACING;
         getTargets(scriptActionData).forEach(target -> {
             Location location = target.getLocation();
-            location.setDirection(direction);
-            com.magmaguy.elitemobs.instanced.InstancePlayerMovement.teleportFromScript(
-                    scriptActionData.getEliteEntity(), target, location);
+            if (matchOnly) {
+                if (target instanceof Player player && runtimeOwner instanceof EliteScript script
+                        && script.getOwnerEntity() == scriptActionData.getEliteEntity()
+                        && direction.lengthSquared() > 0 && Double.isFinite(direction.lengthSquared()))
+                    com.magmaguy.elitemobs.instanced.InstancePlayerMovement.teleportFromScript(
+                            script, player, location.setDirection(direction));
+            } else {
+                location.setDirection(direction);
+                target.teleport(location);
+            }
         });
     }
 

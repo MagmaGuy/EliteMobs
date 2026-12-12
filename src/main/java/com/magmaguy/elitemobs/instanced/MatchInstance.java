@@ -18,6 +18,8 @@ import com.magmaguy.elitemobs.config.DefaultConfig;
 import com.magmaguy.elitemobs.config.DungeonsConfig;
 import com.magmaguy.elitemobs.instanced.arena.ArenaInstance;
 import com.magmaguy.elitemobs.instanced.dungeons.DungeonInstance;
+import com.magmaguy.elitemobs.mobconstructor.EliteEntity;
+import com.magmaguy.elitemobs.mobconstructor.custombosses.InstancedBossEntity;
 import com.magmaguy.elitemobs.playerdata.database.PlayerData;
 import com.magmaguy.elitemobs.utils.EventCaller;
 import com.magmaguy.magmacore.match.DeathPolicy;
@@ -293,6 +295,11 @@ public abstract class MatchInstance extends Match {
 
     protected void announce(String message) {
         participants.forEach(player -> player.sendMessage(ChatColorConverter.convert(message)));
+    }
+
+    /** Location alone never establishes ownership in a world shared by several encounters. */
+    protected boolean ownsScriptBoss(EliteEntity source) {
+        return source instanceof InstancedBossEntity boss && boss.getDungeonInstance() == this;
     }
 
     protected abstract boolean isInRegion(Location location);

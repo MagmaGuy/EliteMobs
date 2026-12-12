@@ -11,6 +11,7 @@ import com.magmaguy.elitemobs.config.ArenasConfig;
 import com.magmaguy.elitemobs.config.ItemSettingsConfig;
 import com.magmaguy.elitemobs.config.customarenas.CustomArenasConfigFields;
 import com.magmaguy.elitemobs.instanced.MatchInstance;
+import com.magmaguy.elitemobs.mobconstructor.EliteEntity;
 import com.magmaguy.elitemobs.mobconstructor.custombosses.CustomBossEntity;
 import com.magmaguy.elitemobs.playerdata.ElitePlayerInventory;
 import com.magmaguy.elitemobs.playerdata.database.PlayerData;
@@ -365,6 +366,15 @@ public class ArenaInstance extends MatchInstance {
         if (arenaState == ArenaState.ACTIVE && customBosses.isEmpty() && nonEliteMobsEntities.isEmpty()) nextWave();
     }
 
+    // on_spawn runs synchronously, before the successful spawn is added to customBosses.
+    private CustomBossEntity spawningBoss;
+
+    @Override
+    protected boolean ownsScriptBoss(EliteEntity source) {
+        return !resetting && arenaState != ArenaState.IDLE
+                && (source == spawningBoss || customBosses.contains(source));
+    }
+
     private boolean spawnBosses() {
         if (arenaWaves.getWaveEntities(currentWave) == null) return false;
         long generation = runGeneration;
@@ -380,7 +390,12 @@ public class ArenaInstance extends MatchInstance {
                 customBossEntity.setEliteLoot(false);
                 customBossEntity.setVanillaLoot(false);
                 customBossEntity.setRandomLoot(false);
-                customBossEntity.spawn(container.spawnPoint(arenaEntity.getSpawnPointName()), true);
+                spawningBoss = customBossEntity;
+                try {
+                    customBossEntity.spawn(container.spawnPoint(arenaEntity.getSpawnPointName()), true);
+                } finally {
+                    spawningBoss = null;
+                }
                 if (generation != runGeneration || arenaState == ArenaState.IDLE) {
                     customBossEntity.remove(RemovalReason.OTHER);
                     return false;
@@ -473,19 +488,61 @@ public class ArenaInstance extends MatchInstance {
     protected void destroyMatch() {
         if (resetting) return;
         resetting = true;
-        runGeneration++;
         try {
-        arenaState = ArenaState.IDLE;
-        currentWave = 0;
-        new HashSet<>(customBosses).forEach(customBoss -> customBoss.remove(RemovalReason.ARENA_RESET));
-        customBosses.clear();
-        nonEliteMobsEntities.forEach(Entity::remove);
-        nonEliteMobsEntities.clear();
-        super.destroyMatch();
-        container.release(this);
+            // Normal teardown still removes the wave before evacuating the players.
+            try {
+                clearWave();
+            } finally {
+                super.destroyMatch();
+            }
         } finally {
+            container.release(this);
             resetting = false;
         }
+    }
+
+    @Override
+    protected void onReset() {
+        super.onReset();
+        // MagmaCore resets directly after a failed start, bypassing destroyMatch().
+        if (!resetting) clearAbortedRun();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (!resetting) clearAbortedRun();
+    }
+
+    private void clearAbortedRun() {
+        resetting = true;
+        try {
+            clearWave();
+        } finally {
+            container.release(this);
+            resetting = false;
+        }
+    }
+
+    private void clearWave() {
+        runGeneration++;
+        arenaState = ArenaState.IDLE;
+        currentWave = 0;
+        for (CustomBossEntity boss : new HashSet<>(customBosses)) {
+            try {
+                boss.remove(RemovalReason.ARENA_RESET);
+            } catch (RuntimeException failure) {
+                Logger.warn("Could not remove arena boss during reset: " + failure.getMessage());
+            }
+        }
+        customBosses.clear();
+        for (Entity entity : new HashSet<>(nonEliteMobsEntities)) {
+            try {
+                entity.remove();
+            } catch (RuntimeException failure) {
+                Logger.warn("Could not remove arena entity during reset: " + failure.getMessage());
+            }
+        }
+        nonEliteMobsEntities.clear();
     }
 
     private enum ArenaState {

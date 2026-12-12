@@ -169,14 +169,13 @@ final class LuaBossTableBuilder {
         boss.set("is_in_combat", LuaValue.valueOf(!support.isDeathPhase() && eliteEntity.isInCombat()));
         boss.set("exists", LuaValue.valueOf(!support.isDeathPhase() && eliteEntity.exists()));
         boss.set("get_damager_count", method(boss, args -> LuaValue.valueOf(bossDamagerCount())));
-        boss.set("despawn", method(boss, args -> {
-            eliteEntity.remove(RemovalReason.OTHER);
+        VarArgFunction remove = method(boss, args -> {
+            if (!eliteEntity.isDying() && !eliteEntity.isBeingRemoved())
+                eliteEntity.remove(RemovalReason.OTHER);
             return LuaValue.NIL;
-        }));
-        boss.set("remove", method(boss, args -> {
-            eliteEntity.remove(RemovalReason.OTHER);
-            return LuaValue.NIL;
-        }));
+        });
+        boss.set("despawn", remove);
+        boss.set("remove", remove);
         boss.set("patrol_pause", method(boss,
                 args -> LuaValue.valueOf(PatrolService.pause(eliteEntity))));
         boss.set("patrol_resume", method(boss,
@@ -373,6 +372,8 @@ final class LuaBossTableBuilder {
             entityTables.addEntityEffectMethods(boss, null);
         }
         guardBodyCalls(boss);
+        support.guardShutdownCalls(boss, "summon_reinforcement", "summon_projectile", "start_tracking_fireball_system",
+                "start_zombie_necronomicon", "initialize_shield_wall", "handle_spirit_walk_damage", "add_tag");
         return boss;
     }
 

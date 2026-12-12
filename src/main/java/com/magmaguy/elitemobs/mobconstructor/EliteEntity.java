@@ -59,6 +59,12 @@ public class EliteEntity {
     protected final UUID eliteUUID = UUID.randomUUID();
     private boolean removalEventCalled = false;
     private int removalCallDepth = 0;
+
+    /** Includes the whole custom-boss teardown, while the outgoing body is still attached. */
+    public final boolean isBeingRemoved() {
+        return removalCallDepth > 0;
+    }
+
     private RemovalReason pendingRemovalEventReason;
     //Used for custom arbitrary tags from elite scripts
     private final HashSet<String> customMetadata = new HashSet<>();
@@ -92,6 +98,7 @@ public class EliteEntity {
     protected double maxHealth;
     @Getter
     protected String name;
+    private String scriptedNameTemplate;
     @Getter
     protected int minorPowerCount = 0;
     @Getter
@@ -714,6 +721,7 @@ public class EliteEntity {
     private void normalizeLivingEntity(LivingEntity livingEntity, CreatureSpawnEvent.SpawnReason spawnReason) {
         if (livingEntity == null) return;
         if (this.livingEntity != livingEntity) {
+            scriptedNameTemplate = null;
             setInCombat(false);
             if (this.livingEntity != null) KeepNeutralsAngry.release(this.livingEntity.getUniqueId());
         }
@@ -1236,12 +1244,20 @@ public class EliteEntity {
      * @return the name as shown
      */
     public String rename(String nameTemplate) {
+        scriptedNameTemplate = nameTemplate;
         String formatted = ChatColorConverter.convert(
                 MobLevelPlaceholderFormatter.replaceLevelPlaceholders(nameTemplate, this, level));
         setName(formatted, livingEntity != null);
         if (livingEntity instanceof EnderDragon dragon && dragon.getBossBar() != null)
             dragon.getBossBar().setTitle(formatted);
         return formatted;
+    }
+
+    /** Re-evaluate the scripted template for this body when a dynamic boss changes level. */
+    protected final boolean refreshScriptedName() {
+        if (scriptedNameTemplate == null) return false;
+        rename(scriptedNameTemplate);
+        return true;
     }
 
     public void setName(String name, boolean applyToLivingEntity) {
@@ -1553,6 +1569,7 @@ public class EliteEntity {
                     enderDragon.getDragonBattle().generateEndPortal(false);
             }
             this.livingEntity = null;
+            scriptedNameTemplate = null;
             releaseWorldReferences(removalReason);
             //Custom bosses finish additional persistent/model/tracking cleanup in
             //their override before publishing the terminal removal event.

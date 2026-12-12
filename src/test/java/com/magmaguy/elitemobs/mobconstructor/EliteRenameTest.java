@@ -26,6 +26,17 @@ class EliteRenameTest {
     }
 
     @Test
+    void dynamicLevelChangesReformatTheScriptedName() {
+        AtomicReference<String> nametag = new AtomicReference<>();
+        TestElite elite = new TestElite(body(nametag), 10);
+        elite.rename("$bossLevel Frost Tyrant");
+        elite.level = 12;
+        elite.refreshScriptedName();
+        assertEquals(ChatColorConverter.convert("&4『&c12&4』&f Frost Tyrant"), nametag.get());
+        assertEquals(nametag.get(), elite.getName());
+    }
+
+    @Test
     void renameWithoutABodyStillChangesTheName() {
         TestElite elite = new TestElite(null, 5);
         elite.rename("Krampus");

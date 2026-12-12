@@ -1,107 +1,265 @@
 package com.magmaguy.elitemobs.instanced;
 
-import com.magmaguy.elitemobs.mobconstructor.EliteEntity;
+import com.magmaguy.elitemobs.MetadataHandler;
+import com.magmaguy.elitemobs.api.EliteMobHealEvent;
+import com.magmaguy.elitemobs.api.internal.RemovalReason;
+import com.magmaguy.elitemobs.config.custombosses.CustomBossesConfigFields;
+import com.magmaguy.elitemobs.config.customarenas.CustomArenasConfigFields;
+import com.magmaguy.elitemobs.config.powers.LuaPowerConfigFields;
+import com.magmaguy.elitemobs.config.powers.PowersConfig;
+import com.magmaguy.elitemobs.config.powers.PowersConfigFields;
+import com.magmaguy.elitemobs.instanced.arena.ArenaInstance;
+import com.magmaguy.elitemobs.items.customloottable.CustomLootTable;
+import com.magmaguy.elitemobs.mobconstructor.ElitePowerSuppression;
+import com.magmaguy.elitemobs.mobconstructor.custombosses.CustomBossEntity;
+import com.magmaguy.elitemobs.powers.lua.EliteMobsScriptProvider;
+import com.magmaguy.elitemobs.powers.lua.LuaElitePower;
+import com.magmaguy.elitemobs.powers.scripts.EliteScript;
+import com.magmaguy.elitemobs.powers.scripts.caching.EliteScriptBlueprint;
+import com.magmaguy.magmacore.scripting.ScriptDefinition;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.World;
+import org.bukkit.entity.Zombie;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerTeleportEvent;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+
+import static com.magmaguy.elitemobs.instanced.InstancePlayerMovement.teleportFromScript;
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
-/**
- * Pins the movement Lua powers and EliteScript use to move or turn players
- * ({@link InstancePlayerMovement#teleportFromScript}): an active participant moves and turns
- * inside their own match region without any permission, and nothing else about the teleport
- * guard changes.
- */
+/** Exercise the real arena, movement listener and Lua runtime, including revoked permissions. */
 class ScriptPlayerMovementTest extends InstanceFixture {
-    private EliteEntity bossIn(World world) {
-        EliteEntity boss = mock(EliteEntity.class);
-        when(boss.getLocation()).thenReturn(at(world, 2.5, 64, 2.5));
-        return boss;
+    private static final String FILE = "arena_movement_test.lua";
+    private ArenaInstance arena;
+    private CustomBossEntity boss;
+    private Zombie body;
+    private LuaElitePower power;
+    private PowersConfigFields previous;
+    private Location destination;
+
+    @BeforeEach
+    void prepareArena() {
+        previous = PowersConfig.getPowers().get(FILE);
+        CustomArenasConfigFields fields = new CustomArenasConfigFields("movement.yml", true);
+        fields.setArenaName("Ring");
+        fields.setMaximumPlayerCount(4);
+        fields.setWaveCount(1);
+        fields.setDelayBetweenWaves(600);
+        fields.setArenaRewards(mock(CustomLootTable.class));
+        fields.setSpawnPoints(List.of("name=ring:location=em_instance,0.5,64,0.5"));
+        fields.setBossList(List.of("wave=1:spawnPoint=ring:boss=test.yml"));
+        arena = new ArenaInstance(fields, at(instanceWorld, -20, 0, -20), at(instanceWorld, 20, 100, 20), start(), exit());
+        body = instanceWorld.spawn(start(), Zombie.class);
+        boss = mock(CustomBossEntity.class);
+        when(boss.getEliteUUID()).thenReturn(body.getUniqueId());
+        when(boss.getLivingEntity()).thenReturn(body);
+        when(boss.getLocation()).thenAnswer(invocation -> body.getLocation());
+        when(boss.isValid()).thenAnswer(invocation -> body.isValid());
+        when(boss.getElitePowers()).thenReturn(new HashSet<>());
+        when(boss.getPowerSuppression()).thenReturn(mock(ElitePowerSuppression.class));
+        arena.getCustomBosses().add(boss);
+        destination = new Location(instanceWorld, 6.5, 40, 6.5, 90f, 15f);
+        install("return { api_version = 1, on_heal = function(context) end }");
     }
 
-    private MatchInstance ongoing(MatchInstance instance) {
-        instance.addNewPlayer(alex);
+    private void install(String source) {
+        if (power != null) {
+            power.closeRuntime();
+            boss.getElitePowers().remove(power);
+        }
+        ScriptDefinition definition = ScriptDefinition.validate(FILE, null, source, new EliteMobsScriptProvider(null));
+        LuaPowerConfigFields fields = new LuaPowerConfigFields(FILE, null, definition);
+        PowersConfig.getPowers().put(FILE, fields);
+        power = new LuaElitePower(fields);
+        power.setOwnerEntity(boss);
+        boss.getElitePowers().add(power);
+        power.startRuntimeOrThrow();
+    }
+
+    @AfterEach
+    void releaseArena() {
+        if (power != null) power.closeRuntime();
+        if (previous == null) PowersConfig.getPowers().remove(FILE);
+        else PowersConfig.getPowers().put(FILE, previous);
+        ArenaInstance.shutdown();
+    }
+
+    private void startArena() {
+        assertTrue(arena.addNewPlayer(alex));
         ticks(1);
-        instance.countdownMatch();
+        arena.countdownMatch();
         ticks(41);
-        assertEquals(MatchInstance.InstancedRegionState.ONGOING, instance.getState());
-        return instance;
+        assertEquals(MatchInstance.InstancedRegionState.ONGOING, arena.getState());
     }
 
     @Test
-    void anActiveParticipantMovesInsideTheirMatchWithTheGivenFacing() {
-        ongoing(instance(1, 4));
-        Location destination = new Location(instanceWorld, 6.5, 40, 6.5, 90f, 15f);
-        assertTrue(InstancePlayerMovement.teleportFromScript(bossIn(instanceWorld), alex, destination));
+    void installedLuaCanMoveAndTurnTheActivePlayer() {
+        startArena();
+        install("""
+                return {api_version = 1, on_heal = function(context)
+                  local player = context.player
+                  assert(player:teleport_in_match({x=6.5,y=40,z=6.5},90,15))
+                  assert(not player:teleport_in_match({x=8,y=40}))
+                  assert(not player:set_match_facing({x=0,y=0,z=0}))
+                  local targets = context.script:target({targetType="DIRECT_TARGET"})
+                  assert(context.script:set_match_facing(targets,{x=1,y=0,z=0}))
+                  assert(player:set_match_facing({world="em_instance",x=6.5,y=40,z=8}))
+                end}
+                """);
+        power.check(new EliteMobHealEvent(boss, 1), boss, alex);
+        assertTrue(power.isRuntimeActive());
+        assertEquals(destination.toVector(), alex.getLocation().toVector());
+        assertEquals(0, alex.getLocation().getYaw(), 0.001);
+        assertTrue(teleportFromScript(power, alex, destination));
         assertEquals(destination, alex.getLocation());
-        assertEquals(90f, alex.getLocation().getYaw());
-        assertEquals(15f, alex.getLocation().getPitch());
     }
 
     @Test
-    void anActiveParticipantIsTurnedInPlace() {
-        ongoing(instance(1, 4));
-        Location turned = alex.getLocation();
-        turned.setYaw(-45f);
-        turned.setPitch(-20f);
-        assertTrue(InstancePlayerMovement.teleportFromScript(bossIn(instanceWorld), alex, turned));
-        assertEquals(-45f, alex.getLocation().getYaw());
-        assertEquals(-20f, alex.getLocation().getPitch());
-    }
-
-    @Test
-    void aScriptCannotTakeAParticipantOutOfTheirMatchWorld() {
-        ongoing(instance(1, 4));
-        assertFalse(InstancePlayerMovement.teleportFromScript(bossIn(instanceWorld), alex, overworld.getSpawnLocation()));
-        assertEquals(instanceWorld, alex.getWorld());
-    }
-
-    @Test
-    void aScriptCannotMoveAParticipantPastTheirMatchRegionInTheSameWorld() {
-        ongoing(new BoxInstance(instanceWorld, start(), exit()));
+    void legacyLuaKeepsNilReturnsAndTheOrdinaryTeleportGuard() {
+        startArena();
+        install("""
+                return {api_version = 1, on_heal = function(context)
+                  local p = context.player
+                  assert(p:teleport_to_location({world="world",x=7,y=64,z=2}) == nil)
+                  assert(p:face_direction_or_location({x=1,y=0,z=0}) == nil)
+                  assert(context.script:set_facing(nil,{x=1,y=0,z=0}) == nil)
+                end}
+                """);
         Location before = alex.getLocation();
-        assertFalse(InstancePlayerMovement.teleportFromScript(bossIn(instanceWorld), alex, at(instanceWorld, 40.5, 64, 0.5)));
+        power.check(new EliteMobHealEvent(boss, 1), boss, alex);
+        assertTrue(power.isRuntimeActive());
         assertEquals(before, alex.getLocation());
-        assertTrue(InstancePlayerMovement.teleportFromScript(bossIn(instanceWorld), alex, at(instanceWorld, 8.5, 20, -8.5)));
+        power.check(new EliteMobHealEvent(boss, 1), boss, stranger);
+        assertTrue(power.isRuntimeActive());
+        assertEquals(at(overworld, 7, 64, 2).toVector(), stranger.getLocation().toVector());
     }
 
     @Test
-    void aBossInAnotherWorldCannotMoveAParticipant() {
-        ongoing(instance(1, 4));
+    void onlyExplicitFacingFromTheCurrentBossBlueprintCanTurnThePlayer() {
+        startArena();
+        var config = new CustomBossesConfigFields("test.yml", true);
+        when(boss.getCustomBossesConfigFields()).thenReturn(config);
+        float originalYaw = alex.getLocation().getYaw();
+        for (String action : List.of("SET_FACING", "SET_MATCH_FACING")) {
+            var blueprint = new EliteScriptBlueprint(config, Map.of(
+                    "Events", List.of("EliteMobHealEvent"),
+                    "Actions", List.of(Map.of("action", action, "vValue", "1,0,0",
+                            "Target", Map.of("targetType", "DIRECT_TARGET")))), "turn");
+            var script = new EliteScript(blueprint, new HashMap<>(), boss);
+            script.setOwnerEntity(boss);
+            boss.getElitePowers().add(script);
+            try {
+                script.check(new EliteMobHealEvent(boss, 1), boss, alex);
+                assertEquals(originalYaw, alex.getLocation().getYaw());
+                config.getEliteScript().add(blueprint);
+                script.check(new EliteMobHealEvent(boss, 1), boss, alex);
+                if (action.equals("SET_FACING")) assertEquals(originalYaw, alex.getLocation().getYaw());
+                else assertEquals(1, alex.getLocation().getDirection().getX(), 0.001);
+            } finally {
+                script.closeRuntime();
+                boss.getElitePowers().remove(script);
+            }
+        }
+    }
+
+    @Test
+    void directResetReleasesTheArenaEvenIfBossCleanupFails() {
+        startArena();
+        assertTrue(arena.getContainer().occupied());
+        doThrow(new IllegalStateException("test teardown")).when(boss).remove(RemovalReason.ARENA_RESET);
+        arena.destroy();
+        assertFalse(arena.getContainer().occupied());
+        assertTrue(arena.getCustomBosses().isEmpty());
+        assertEquals(0, arena.getCurrentWave());
+        assertEquals(MatchInstance.InstancedRegionState.WAITING, arena.getState());
+        assertTrue(arena.addNewPlayer(bea));
+    }
+
+    @Test
+    void sourceMustStillBelongToThisArenaAndBeInsideIt() {
+        startArena();
         Location before = alex.getLocation();
-        assertFalse(InstancePlayerMovement.teleportFromScript(bossIn(overworld), alex, at(instanceWorld, 6.5, 64, 6.5)));
+        arena.getCustomBosses().remove(boss);
+        assertFalse(teleportFromScript(power, alex, destination));
+        arena.getCustomBosses().add(boss);
+        body.teleport(at(instanceWorld, 40, 64, 0));
+        assertFalse(teleportFromScript(power, alex, destination));
+        body.teleport(overworld.getSpawnLocation());
+        assertFalse(teleportFromScript(power, alex, destination));
         assertEquals(before, alex.getLocation());
     }
 
     @Test
-    void aWaitingParticipantOutsideTheMatchIsNotPulledIn() {
-        MatchInstance instance = instance(2, 4);
-        instance.addNewPlayer(alex);
-        alex.setLocation(at(overworld, 10.5, 64, 10.5));
-        assertFalse(InstancePlayerMovement.teleportFromScript(bossIn(instanceWorld), alex, at(instanceWorld, 6.5, 64, 6.5)));
-        assertEquals(overworld, alex.getWorld());
+    void rejectsOtherWorldOutOfBoundsAndNonFiniteDestinations() {
+        startArena();
+        Location before = alex.getLocation();
+        assertFalse(teleportFromScript(power, alex, overworld.getSpawnLocation()));
+        assertFalse(teleportFromScript(power, alex, at(instanceWorld, 40.5, 64, 0.5)));
+        assertFalse(teleportFromScript(power, alex, at(instanceWorld, Double.NaN, 64, 0.5)));
+        assertEquals(before, alex.getLocation());
     }
 
     @Test
-    void playersOutsideAnyMatchStillGetThePlainTeleportAcrossWorlds() {
-        assertTrue(InstancePlayerMovement.teleportFromScript(bossIn(overworld), stranger, at(instanceWorld, 3.5, 64, 3.5)));
-        assertEquals(instanceWorld, stranger.getWorld());
+    void nonMembersWaitingPlayersAndStaffSpectatorsHaveNoFallback() {
+        assertTrue(arena.addNewPlayer(alex));
+        ticks(1);
+        assertFalse(teleportFromScript(power, alex, destination));
+        arena.countdownMatch();
+        ticks(41);
+        assertEquals(MatchInstance.InstancedRegionState.ONGOING, arena.getState());
+        stranger.setLocation(start());
+        assertFalse(teleportFromScript(power, stranger, destination));
+        alex.setOp(true);
+        alex.setGameMode(GameMode.SPECTATOR);
+        assertFalse(teleportFromScript(power, alex, destination));
+        alex.setGameMode(GameMode.SURVIVAL);
+        alex.setHealth(0);
+        assertFalse(teleportFromScript(power, alex, destination));
     }
 
-    /** A match whose region is a 40-block box around the origin of its world. */
-    static final class BoxInstance extends MatchInstance {
-        BoxInstance(World world, Location start, Location exit) {
-            super(start, exit, 1, 4);
-            this.world = world;
-        }
+    @Test
+    void cancellingTheFirstAttemptIsFinalEvenForStaff() {
+        startArena();
+        alex.setOp(true);
+        AtomicInteger attempts = new AtomicInteger();
+        server.getPluginManager().registerEvents(new Listener() {
+            @EventHandler public void cancel(PlayerTeleportEvent event) {
+                if (event.getPlayer() == alex && attempts.incrementAndGet() == 1) event.setCancelled(true);
+            }
+        }, MetadataHandler.PLUGIN);
+        Location before = alex.getLocation();
+        assertFalse(teleportFromScript(power, alex, destination));
+        assertEquals(1, attempts.get());
+        assertEquals(before, alex.getLocation());
+    }
 
-        @Override
-        protected boolean isInRegion(Location location) {
-            return location != null && world.equals(location.getWorld())
-                    && Math.abs(location.getX()) <= 20 && Math.abs(location.getZ()) <= 20;
-        }
+    @Test
+    void pluginRuntimeWithTheSameFilenameAndDetachedOrClosedPowersAreDenied() {
+        startArena();
+        LuaPowerConfigFields installed = power.getLuaPowerConfigFields();
+        PowersConfig.getPowers().put(FILE, new LuaPowerConfigFields(FILE, null, installed.getLuaPowerDefinition()));
+        assertFalse(teleportFromScript(power, alex, destination));
+        PowersConfig.getPowers().put(FILE, installed);
+        boss.getElitePowers().remove(power);
+        assertFalse(teleportFromScript(power, alex, destination));
+        boss.getElitePowers().add(power);
+        power.setRuntimePaused(true);
+        assertFalse(teleportFromScript(power, alex, destination));
+        power.setRuntimePaused(false);
+        assertTrue(teleportFromScript(power, alex, destination));
+        power.closeRuntime();
+        assertFalse(teleportFromScript(power, alex, start()));
     }
 }

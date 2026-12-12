@@ -53,6 +53,26 @@ class LuaRestoreHealthTest {
     }
 
     @Test
+    void invalidAmountsCannotDamageOrFullyHealThePlayer() {
+        player.setHealth(12);
+        for (double amount : new double[]{-5, 0, Double.NaN, Double.POSITIVE_INFINITY}) {
+            LuaPowerEntityTables.restoreNonEliteHealth(player, amount);
+            assertEquals(12, player.getHealth());
+        }
+    }
+
+    @Test
+    void healingNeverLowersHealthAfterAMaximumModifierIsLost() {
+        boostMaxHealthBy(10);
+        player.setHealth(28);
+        var attribute = player.getAttribute(Attribute.MAX_HEALTH);
+        attribute.getModifiers().forEach(attribute::removeModifier);
+        assertEquals(20, attribute.getValue());
+        LuaPowerEntityTables.restoreNonEliteHealth(player, 1);
+        assertEquals(28, player.getHealth());
+    }
+
+    @Test
     void anUnboostedPlayerIsStillCappedAtTwenty() {
         player.setHealth(15);
         LuaPowerEntityTables.restoreNonEliteHealth(player, 50);

@@ -411,6 +411,13 @@ final class LuaWorldTableBuilder {
             support.dropBonusCoins(args.optdouble(1, 2D));
             return LuaValue.NIL;
         }));
+        support.guardShutdownCalls(world,
+                "strike_lightning_at_location", "place_temporary_block_at_location", "run_fake_gold_nugget_damage",
+                "run_console_command", "run_empowered_lightning_task_at_location", "spawn_boss_at_location",
+                "spawn_custom_boss_at_location", "spawn_entity_at_location", "spawn_display_at_location",
+                "spawn_falling_block_at_location", "spawn_reinforcement_at_location", "spawn_fireworks_at_location",
+                "spawn_splash_potion_at_location", "generate_fake_explosion", "spawn_fake_gold_nugget_at_location",
+                "generate_player_loot", "drop_bonus_coins");
         return world;
     }
 

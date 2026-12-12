@@ -43,14 +43,17 @@ import com.magmaguy.magmacore.shaded.luaj.vm2.Varargs;
 import com.magmaguy.magmacore.shaded.luaj.vm2.lib.VarArgFunction;
 
 import java.util.*;
+import java.util.function.BiPredicate;
 
 final class LuaPowerSupport {
     private static final double MAX_LOCAL_QUERY_HALF_EXTENT = 128;
 
     private final ScriptDefinition definition;
     private final EliteEntity eliteEntity;
+    private final BiPredicate<Player, Location> matchMovement;
     // Death phase: the boss died and only its surviving scheduled tasks still run.
     private boolean deathPhase = false;
+    private boolean shutdownCleanup;
     private Location deathLocation = null;
     private LivingEntity deathBody = null;
     private DeathState deathState = null;
@@ -68,9 +71,33 @@ final class LuaPowerSupport {
         }
     }
 
-    LuaPowerSupport(ScriptDefinition definition, EliteEntity eliteEntity) {
+    LuaPowerSupport(ScriptDefinition definition, EliteEntity eliteEntity,
+                    BiPredicate<Player, Location> matchMovement) {
+        this.matchMovement = matchMovement;
         this.definition = definition;
         this.eliteEntity = eliteEntity;
+    }
+
+    void beginShutdownCleanup() {
+        shutdownCleanup = true;
+    }
+
+    /**
+     * A shutdown hook may undo its terrain and remove existing visuals, but no clock remains to
+     * clean up new spawns or temporary blocks. Guard saved function references as well as fresh ones.
+     */
+    void guardShutdownCalls(LuaTable table, String... names) {
+        if (!definition.supportsHook(ScriptableBoss.ON_REMOVE)) return;
+        for (String name : names) {
+            LuaValue operation = table.get(name);
+            if (!operation.isfunction()) continue;
+            table.set(name, new VarArgFunction() {
+                @Override
+                public Varargs invoke(Varargs args) {
+                    return shutdownCleanup ? LuaValue.NIL : operation.invoke(args);
+                }
+            });
+        }
     }
 
     /** From now on the boss has no body, stays where it died and reads as it was then. */
@@ -166,21 +193,26 @@ final class LuaPowerSupport {
                 (float) table.get("pitch").optdouble(0));
     }
 
-    /**
-     * The destination of a teleport call: the location table at {@code index}, with its yaw and
-     * pitch replaced by the numbers that follow it when they are given, as in
-     * {@code teleport_to_location(location, yaw, pitch)}. Pitch is clamped to [-90, 90].
-     */
-    Location toTeleportDestination(Varargs args, int index) {
-        Location destination = toLocation(args.arg(index));
-        if (destination == null) return null;
-        LuaValue yaw = args.arg(index + 1);
-        LuaValue pitch = args.arg(index + 2);
-        if (yaw.type() == LuaValue.TNUMBER && Double.isFinite(yaw.todouble()))
-            destination.setYaw((float) yaw.todouble());
-        if (pitch.type() == LuaValue.TNUMBER && Double.isFinite(pitch.todouble()))
-            destination.setPitch((float) Math.max(-90, Math.min(90, pitch.todouble())));
-        return destination;
+    /** Unlike legacy location arguments, a malformed match destination must never default to the boss. */
+    boolean teleportInMatch(Player player, Varargs args) {
+        if (!args.arg1().istable()) return false;
+        LuaTable position = args.arg1().checktable();
+        if (position.get("current_location").istable()) position = position.get("current_location").checktable();
+        if (!position.get("x").isnumber() || !position.get("y").isnumber() || !position.get("z").isnumber())
+            return false;
+        Location destination = toLocation(position);
+        if (destination == null) return false;
+        destination.setYaw((float) args.optdouble(2, destination.getYaw()));
+        double pitch = args.optdouble(3, destination.getPitch());
+        if (!Double.isFinite(pitch)) return false;
+        destination.setPitch((float) Math.max(-90, Math.min(90, pitch)));
+        return matchMovement.test(player, destination);
+    }
+
+    boolean faceInMatch(Player player, Vector direction) {
+        if (direction == null || !Double.isFinite(direction.lengthSquared()) || direction.lengthSquared() == 0)
+            return false;
+        return matchMovement.test(player, player.getLocation().setDirection(direction));
     }
 
     LuaTable toVectorTable(Vector vector) {

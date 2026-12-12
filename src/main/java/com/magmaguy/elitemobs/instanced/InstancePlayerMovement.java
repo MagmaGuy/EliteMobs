@@ -1,10 +1,14 @@
 package com.magmaguy.elitemobs.instanced;
 
+import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.elitemobs.mobconstructor.EliteEntity;
+import com.magmaguy.elitemobs.powers.lua.LuaElitePower;
+import com.magmaguy.elitemobs.powers.meta.ElitePower;
+import com.magmaguy.elitemobs.powers.scripts.EliteScript;
 import com.magmaguy.magmacore.match.MatchCore;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
 import org.bukkit.Location;
-import org.bukkit.entity.Entity;
-import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerTeleportEvent;
 
@@ -30,22 +34,28 @@ public final class InstancePlayerMovement {
     }
 
     /**
-     * A content script (a Lua power or EliteScript) moves or turns an entity. A player in a match
-     * goes through {@link #teleportWithinWorld}, so the move is accepted only while they are an
-     * active participant and both ends lie inside their own match's region, and only when the
-     * script's elite may affect them. When that path refuses, the plain teleport runs exactly as
-     * it did before this path existed, and the teleport guard decides it as it always has (its
-     * staff exception included). Everyone and everything else gets the plain teleport.
-     *
-     * @return whether the entity was moved
+     * Explicit match-only script actions. Check the current body, power and participant at execution
+     * time: a delayed action may outlive its wave, the player's membership or the script itself.
+     * A refusal or a cancelled event is final, even for staff.
      */
-    public static boolean teleportFromScript(EliteEntity source, Entity target, Location destination) {
-        if (target == null || destination == null || destination.getWorld() == null) return false;
-        if (target instanceof Player player && MatchCore.matchOf(player) != null
-                && InstanceEffectPolicy.canAffect(source, (LivingEntity) player)
-                && teleportWithinWorld(player, destination, PlayerTeleportEvent.TeleportCause.PLUGIN))
-            return true;
-        return target.teleport(destination);
+    public static boolean teleportFromScript(ElitePower script, Player player, Location destination) {
+        if (!Bukkit.isPrimaryThread() || MetadataHandler.shutdownRequested || player == null
+                || !player.isOnline() || !player.isValid() || player.isDead() || player.getGameMode() == GameMode.SPECTATOR
+                || destination == null || destination.getWorld() == null
+                || !Double.isFinite(destination.getX()) || !Double.isFinite(destination.getY())
+                || !Double.isFinite(destination.getZ()) || !Float.isFinite(destination.getYaw())
+                || !Float.isFinite(destination.getPitch())) return false;
+        if (!(script instanceof LuaElitePower lua && lua.isActiveContentPower())
+                && !(script instanceof EliteScript yaml && yaml.isActiveContentPower())) return false;
+        EliteEntity source = script.getOwnerEntity();
+        if (source == null || source.isBeingRemoved() || source.isDying() || !source.isValid()
+                || source.getLivingEntity() == null || source.getLivingEntity().isDead()
+                || source.getPowerSuppression().isSuppressed() || !source.getElitePowers().contains(script)) return false;
+        if (!(MatchCore.matchOf(player) instanceof MatchInstance match) || match.isDefunct()
+                || match.isSpectator(player) || !match.ownsScriptBoss(source)
+                || !match.authorizesCombatTarget(player, source.getLocation())
+                || !InstanceEffectPolicy.canAffect(source, player)) return false;
+        return teleportWithinWorld(player, destination, PlayerTeleportEvent.TeleportCause.PLUGIN);
     }
 
     /** An explicit exit counts as quitting only after Bukkit accepts and completes the teleport. */

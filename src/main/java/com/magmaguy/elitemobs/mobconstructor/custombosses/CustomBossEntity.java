@@ -177,7 +177,8 @@ public class CustomBossEntity extends EliteEntity implements PersistentObject, P
                     // In theory, the damage should update automatically; the only thing that needs updating should be the health
                     customBossEntity.setMaxHealth();
                     customBossEntity.setNormalizedHealth();
-                    CustomBossMegaConsumer.setName(customBossEntity.getLivingEntity(), customBossEntity, customBossEntity.level);
+                    if (!customBossEntity.refreshScriptedName())
+                        CustomBossMegaConsumer.setName(customBossEntity.getLivingEntity(), customBossEntity, customBossEntity.level);
                 }
             }
         }.runTaskTimer(MetadataHandler.PLUGIN, 20 * 5L, 20 * 5L);

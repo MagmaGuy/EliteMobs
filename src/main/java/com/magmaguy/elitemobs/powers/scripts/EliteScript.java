@@ -2,6 +2,8 @@ package com.magmaguy.elitemobs.powers.scripts;
 
 import com.magmaguy.elitemobs.api.EliteMobSpawnEvent;
 import com.magmaguy.elitemobs.api.internal.RemovalReason;
+import com.magmaguy.elitemobs.config.powers.PowersConfig;
+import com.magmaguy.elitemobs.config.powers.PowersConfigFields;
 import com.magmaguy.elitemobs.mobconstructor.EliteEntity;
 import com.magmaguy.elitemobs.mobconstructor.custombosses.CustomBossEntity;
 import com.magmaguy.elitemobs.powers.meta.ElitePower;
@@ -50,6 +52,17 @@ public class EliteScript extends ElitePower implements Cloneable, ScriptRuntimeO
         setGlobalCooldownTime(cooldowns.getGlobalCooldown().getValue());
         setPowerCooldownTime(cooldowns.getLocalCooldown().getValue());
         eliteScriptMap.put(scriptBlueprint.getScriptName(), this);
+    }
+
+    /** Only an action from the current boss file or an installed power may authorize movement. */
+    public final boolean isActiveContentPower() {
+        if (closed || !(getOwnerEntity() instanceof CustomBossEntity boss)) return false;
+        var fields = scriptBlueprint.getCustomConfigFields();
+        if (fields instanceof PowersConfigFields power)
+            return PowersConfig.getPowers().get(power.getFilename()) == power
+                    && power.getEliteScriptBlueprints().contains(scriptBlueprint);
+        return fields != null && boss.getCustomBossesConfigFields() == fields
+                && boss.getCustomBossesConfigFields().getEliteScript().contains(scriptBlueprint);
     }
 
     //Parse from boss config

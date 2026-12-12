@@ -1,7 +1,6 @@
 package com.magmaguy.elitemobs.powers.lua;
 
 import com.magmaguy.elitemobs.combatsystem.CombatDamageContext;
-import com.magmaguy.elitemobs.instanced.InstancePlayerMovement;
 import com.magmaguy.elitemobs.mobconstructor.EliteEntity;
 import com.magmaguy.magmacore.scripting.ScriptDefinition;
 import com.magmaguy.elitemobs.powers.scripts.ScriptActionData;
@@ -95,8 +94,18 @@ final class LuaPowerScriptApi {
             pushTargets(resolveTargets(args.arg1()), resolveVector(args.arg(2)), additive);
             return LuaValue.NIL;
         }));
-        scripts.set("set_facing", method(scripts, args ->
-                LuaValue.valueOf(setFacing(resolveTargets(args.arg1()), resolveVector(args.arg(2))))));
+        scripts.set("set_facing", method(scripts, args -> {
+            setFacing(resolveTargets(args.arg1()), resolveVector(args.arg(2)));
+            return LuaValue.NIL;
+        }));
+        scripts.set("set_match_facing", method(scripts, args -> {
+            Collection<LivingEntity> targets = resolveTargets(args.arg1());
+            Vector direction = resolveVector(args.arg(2));
+            boolean all = !targets.isEmpty();
+            for (LivingEntity target : targets)
+                if (!(target instanceof Player player) || !support.faceInMatch(player, direction)) all = false;
+            return LuaValue.valueOf(all);
+        }));
         scripts.set("spawn_particles", method(scripts, args -> {
             spawnParticles(args.arg1(), args.arg(2));
             return LuaValue.NIL;
@@ -319,18 +328,13 @@ final class LuaPowerScriptApi {
         });
     }
 
-    /** Turns every target; players in a match turn through the match-safe path. True when all turned. */
-    private boolean setFacing(Collection<LivingEntity> targets, Vector direction) {
-        if (direction == null) {
-            return false;
-        }
-        boolean all = !targets.isEmpty();
+    private void setFacing(Collection<LivingEntity> targets, Vector direction) {
+        if (direction == null) return;
         for (LivingEntity target : targets) {
             Location location = target.getLocation();
             location.setDirection(direction);
-            if (!InstancePlayerMovement.teleportFromScript(eliteEntity, target, location)) all = false;
+            target.teleport(location);
         }
-        return all;
     }
 
     private boolean isFiniteVector(Vector vector) {

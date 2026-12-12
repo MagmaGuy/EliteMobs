@@ -1,8 +1,10 @@
 package com.magmaguy.elitemobs.powers.lua;
 
+import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.elitemobs.api.*;
 import com.magmaguy.elitemobs.api.internal.RemovalReason;
 import com.magmaguy.elitemobs.config.powers.LuaPowerConfigFields;
+import com.magmaguy.elitemobs.config.powers.PowersConfig;
 import com.magmaguy.elitemobs.api.power.ElitePowerActionRequest;
 import com.magmaguy.elitemobs.api.power.ElitePowerActionResult;
 import com.magmaguy.elitemobs.api.power.EliteLuaPowerActivity;
@@ -35,6 +37,7 @@ public class LuaElitePower extends ElitePower {
     @Getter
     private final LuaPowerConfigFields luaPowerConfigFields;
     private ScriptInstance instance = null;
+    private boolean closingRuntime;
     private ScriptableBoss scriptableBoss = null;
     private final Map<String, Long> successfulEventHooks = new LinkedHashMap<>();
     private final Map<String, Long> failedEventHooks = new LinkedHashMap<>();
@@ -65,19 +68,21 @@ public class LuaElitePower extends ElitePower {
     /** Shares the original, mutable damage event with the summoner's ordinary Lua powers. */
     public void checkReinforcementDamage(EliteMobDamagedByPlayerEvent event) {
         EliteEntity owner = getOwnerEntity();
-        if (owner == null || event.isCancelled() || powerPauseState.isPaused()
+        if (owner == null || owner.isBeingRemoved() || closingRuntime || event.isCancelled() || powerPauseState.isPaused()
                 || owner.getPowerSuppression().isSuppressed()) return;
         ScriptHook hook = ScriptableBoss.ON_REINFORCEMENT_DAMAGED_BY_PLAYER;
         if (!luaPowerConfigFields.getLuaPowerDefinition().supportsHook(hook)) return;
         initializeInstance(false);
-        if (instance != null) {
-            instance.handleEvent(hook, event, event.getEliteMobEntity().getLivingEntity(), event.getPlayer());
-            recordEventHook(hook, !instance.isClosed());
+        ScriptInstance active = instance;
+        if (active != null) {
+            active.handleEvent(hook, event, event.getEliteMobEntity().getLivingEntity(), event.getPlayer());
+            recordEventHook(hook, !active.isClosed());
         } else recordEventHook(hook, false);
     }
 
     public void check(Event event, EliteEntity eliteEntity, LivingEntity directTarget) {
-        if (powerPauseState.isPaused() || eliteEntity.getPowerSuppression().isSuppressed()) return;
+        if (closingRuntime || eliteEntity.isBeingRemoved() || powerPauseState.isPaused()
+                || eliteEntity.getPowerSuppression().isSuppressed()) return;
         ScriptHook hook = mapHook(event);
         // The spawn consumer applies powers before the owner has its live body.
         // Start the tick runtime at the subsequent spawn event even if the script
@@ -87,17 +92,19 @@ public class LuaElitePower extends ElitePower {
             return;
         }
         initializeInstance(false);
-        if (instance != null) {
+        ScriptInstance active = instance;
+        if (active != null) {
             // Tasks on_death schedules outlive the boss: scheduling there has no other purpose.
-            instance.handleEvent(hook, event, directTarget, directTarget, hook == ScriptableBoss.ON_DEATH);
-            recordEventHook(hook, !instance.isClosed());
+            active.handleEvent(hook, event, directTarget, directTarget, hook == ScriptableBoss.ON_DEATH);
+            recordEventHook(hook, !active.isClosed());
         } else recordEventHook(hook, false);
     }
 
     /** Dispatches one native Mind action into this power's existing Lua runtime. */
     public ElitePowerActionResult handleMindAction(ElitePowerActionRequest request) {
-        if (powerPauseState.isPaused()
-                || (getOwnerEntity() != null && getOwnerEntity().getPowerSuppression().isSuppressed())) {
+        if (closingRuntime || powerPauseState.isPaused()
+                || (getOwnerEntity() != null && (getOwnerEntity().isBeingRemoved()
+                || getOwnerEntity().getPowerSuppression().isSuppressed()))) {
             return ElitePowerActionResult.REJECTED;
         }
         if (!luaPowerConfigFields.getLuaPowerDefinition().supportsHook(ScriptableBoss.ON_MIND_ACTION)) {
@@ -108,7 +115,8 @@ public class LuaElitePower extends ElitePower {
             return recordMindAction(ElitePowerActionResult.REJECTED);
         }
 
-        ScriptQueryResult query = scriptableBoss.handleMindAction(instance, request);
+        ScriptInstance active = instance;
+        ScriptQueryResult query = scriptableBoss.handleMindAction(active, request);
         if (query.kind() == ScriptQueryResult.Kind.UNHANDLED
                 || query.kind() == ScriptQueryResult.Kind.NIL
                 || query.kind() == ScriptQueryResult.Kind.FAILED) {
@@ -117,7 +125,7 @@ public class LuaElitePower extends ElitePower {
         if (query.kind() != ScriptQueryResult.Kind.STRING) {
             Logger.warn("Lua power " + getFileName()
                     + " returned a non-string on_mind_action result; expected accepted, deferred, or rejected.");
-            instance.shutdown();
+            active.shutdown();
             return recordMindAction(ElitePowerActionResult.REJECTED);
         }
         try {
@@ -127,7 +135,7 @@ public class LuaElitePower extends ElitePower {
             Logger.warn("Lua power " + getFileName()
                     + " returned invalid on_mind_action result '"
                     + query.stringValue().orElse("") + "'.");
-            instance.shutdown();
+            active.shutdown();
             return recordMindAction(ElitePowerActionResult.REJECTED);
         }
     }
@@ -172,14 +180,20 @@ public class LuaElitePower extends ElitePower {
         if (closing == null) return;
         instance = null;
         scriptableBoss = null;
-        if (removalReason == RemovalReason.DEATH && closingBoss != null) {
-            closingBoss.retire(closing, ScriptAction.MAX_POST_DEATH_TICKS);
-            return;
-        }
+        closingRuntime = true;
         try {
-            if (removalReason != null && removalReason != RemovalReason.DEATH) runRemoveHook(closing, removalReason);
+            if (removalReason == RemovalReason.DEATH && closingBoss != null) {
+                closingBoss.retire(closing, ScriptAction.MAX_POST_DEATH_TICKS);
+                return;
+            }
+            try {
+                if (removalReason != null && removalReason != RemovalReason.DEATH)
+                    runRemoveHook(closing, closingBoss, removalReason);
+            } finally {
+                closing.shutdown();
+            }
         } finally {
-            closing.shutdown();
+            closingRuntime = false;
         }
     }
 
@@ -189,12 +203,14 @@ public class LuaElitePower extends ElitePower {
      * when it returns, so cleanup must happen inside the hook. A script error is logged and only
      * ends this runtime.
      */
-    private void runRemoveHook(ScriptInstance closing, RemovalReason removalReason) {
+    private void runRemoveHook(ScriptInstance closing, ScriptableBoss closingBoss, RemovalReason removalReason) {
         ScriptHook hook = ScriptableBoss.ON_REMOVE;
         EliteEntity owner = getOwnerEntity();
-        if (owner == null || closing.isClosed()
+        if (owner == null || owner.isDying() || closing.isClosed()
                 || !luaPowerConfigFields.getLuaPowerDefinition().supportsHook(hook)) return;
         try {
+            if (removalReason == RemovalReason.SHUTDOWN || MetadataHandler.shutdownRequested)
+                closingBoss.beginShutdownCleanup(closing);
             closing.setPaused(false);
             closing.handleEvent(hook, new EliteMobRemoveEvent(owner, removalReason), null, null);
             recordEventHook(hook, !closing.isClosed());
@@ -214,6 +230,12 @@ public class LuaElitePower extends ElitePower {
 
     public boolean isRuntimeActive() { return instance != null && !instance.isClosed(); }
 
+    /** API registrations have their own config object, even if they name an installed power. */
+    public final boolean isActiveContentPower() {
+        return isRuntimeActive() && !powerPauseState.isPaused()
+                && PowersConfig.getPowers().get(luaPowerConfigFields.getFilename()) == luaPowerConfigFields;
+    }
+
     /** Freezes this runtime without discarding its Lua VM, state table, or owned callbacks. */
     public void setRuntimePaused(boolean paused) {
         setRuntimePauseReason(ElitePowerPauseReason.MIND_SERVICE, paused);
@@ -226,6 +248,10 @@ public class LuaElitePower extends ElitePower {
 
     private void initializeInstance(boolean failFast) {
         EliteEntity ownerEntity = getOwnerEntity();
+        if (closingRuntime || (ownerEntity != null && ownerEntity.isBeingRemoved())) {
+            if (failFast) throw new IllegalStateException("Lua power owner is being removed");
+            return;
+        }
         if (ownerEntity == null || ownerEntity.getLivingEntity() == null) {
             if (failFast) {
                 throw new IllegalStateException("Lua power has no loaded owner entity");
@@ -243,7 +269,7 @@ public class LuaElitePower extends ElitePower {
             return;
         }
         try {
-            scriptableBoss = new ScriptableBoss(ownerEntity);
+            scriptableBoss = new ScriptableBoss(ownerEntity, this);
             instance = new ScriptInstance(luaPowerConfigFields.getLuaPowerDefinition(), scriptableBoss);
             // Bootstrap the Lua VM + tick registration now (on_spawn arrives later as a separate
             // EliteMobSpawnEvent), so a tick-only boss script still starts its on_game_tick loop.

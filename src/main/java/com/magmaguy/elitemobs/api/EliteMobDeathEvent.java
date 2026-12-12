@@ -35,15 +35,22 @@ public class EliteMobDeathEvent extends Event {
     }
 
     public static void callAndRemove(EliteEntity eliteEntity, EntityDeathEvent entityDeathEvent) {
-        new EventCaller(new EliteMobDeathEvent(eliteEntity, entityDeathEvent));
-        eliteEntity.remove(RemovalReason.DEATH);
+        if (eliteEntity.isBeingRemoved()) return;
+        // A death callback may try to remove the same boss. Mark death before dispatch, including
+        // the dragon path that already set dying while waiting for its death animation.
+        boolean wasDying = eliteEntity.isDying();
+        eliteEntity.setDying(true);
+        try {
+            new EventCaller(new EliteMobDeathEvent(eliteEntity, entityDeathEvent));
+            eliteEntity.remove(RemovalReason.DEATH);
+        } finally {
+            eliteEntity.setDying(wasDying);
+        }
     }
 
     public static void callAndRemove(EliteEntity eliteEntity) {
-        new EventCaller(new EliteMobDeathEvent(eliteEntity));
-        eliteEntity.remove(RemovalReason.DEATH);
+        callAndRemove(eliteEntity, null);
     }
-
 
     public static HandlerList getHandlerList() {
         return handlers;

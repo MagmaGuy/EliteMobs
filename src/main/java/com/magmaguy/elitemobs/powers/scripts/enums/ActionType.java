@@ -34,6 +34,7 @@ public enum ActionType {
     NAVIGATE,
     SCALE,
     SET_FACING,
+    SET_MATCH_FACING,
     HEAL,
     REMOVE_ELITE
 }

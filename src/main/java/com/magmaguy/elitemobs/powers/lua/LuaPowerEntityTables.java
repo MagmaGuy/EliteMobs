@@ -16,7 +16,6 @@ import com.magmaguy.elitemobs.combatsystem.antiexploit.PreventMountExploit;
 import com.magmaguy.elitemobs.combatsystem.CombatDamageContext;
 import com.magmaguy.elitemobs.entitytracker.EntityTracker;
 import com.magmaguy.elitemobs.instanced.InstanceEffectPolicy;
-import com.magmaguy.elitemobs.instanced.InstancePlayerMovement;
 import com.magmaguy.elitemobs.events.BossCustomAttackDamage;
 import com.magmaguy.elitemobs.mobconstructor.EliteEntity;
 import com.magmaguy.magmacore.scripting.ScriptDefinition;
@@ -238,8 +237,11 @@ final class LuaPowerEntityTables {
         table.set("get_location", method(table, args -> support.toLocationTable(entity.getLocation())));
         table.set("get_velocity", method(table, args -> support.toVectorTable(entity.getVelocity())));
         table.set("is_on_ground", method(table, args -> LuaValue.valueOf(entity.isOnGround())));
-        table.set("teleport_to_location", method(table, args -> LuaValue.valueOf(
-                InstancePlayerMovement.teleportFromScript(eliteEntity, entity, support.toTeleportDestination(args, 1)))));
+        table.set("teleport_to_location", method(table, args -> {
+            Location destination = support.toLocation(args.arg1());
+            if (destination != null) entity.teleport(destination);
+            return LuaValue.NIL;
+        }));
         table.set("set_velocity_vector", method(table, args -> {
             Vector velocity = support.toVector(args.arg1());
             if (velocity != null) {
@@ -290,14 +292,31 @@ final class LuaPowerEntityTables {
      * effects and other modifiers; the base value alone would cut boosted players down.
      */
     static void restoreNonEliteHealth(LivingEntity livingEntity, double amount) {
+        if (!Double.isFinite(amount) || amount <= 0) return;
         AttributeInstance maxHealthAttribute = livingEntity.getAttribute(Attribute.MAX_HEALTH);
         double maxHealth = maxHealthAttribute != null ? maxHealthAttribute.getValue()
                 : AttributeManager.getAttributeBaseValue(livingEntity, "generic_max_health");
-        livingEntity.setHealth(Math.min(maxHealth, livingEntity.getHealth() + amount));
+        double current = livingEntity.getHealth();
+        if (Double.isFinite(maxHealth) && current < maxHealth)
+            livingEntity.setHealth(Math.min(maxHealth, current + amount));
+    }
+
+    private Vector facingDirection(Location location, LuaValue target) {
+        // A location also contains its own facing vector. Turn towards its position instead.
+        if (target.istable() && (target.get("world").isstring() || target.get("current_location").istable())) {
+            Location destination = support.toLocation(target);
+            if (destination == null || location.getWorld() == null
+                    || !location.getWorld().equals(destination.getWorld())) return null;
+            return destination.toVector().subtract(location.toVector());
+        }
+        return support.toVector(target);
     }
 
     LuaTable createPlayerTable(Player player) {
         LuaTable table = createLivingEntityTable(player);
+        table.set("teleport_in_match", method(table, args -> LuaValue.valueOf(support.teleportInMatch(player, args))));
+        table.set("set_match_facing", method(table, args ->
+                LuaValue.valueOf(support.faceInMatch(player, facingDirection(player.getLocation(), args.arg1())))));
         table.set("send_message", method(table, args -> {
             player.sendMessage(ChatColorConverter.convert(args.checkjstring(1)));
             return LuaValue.NIL;
@@ -337,6 +356,7 @@ final class LuaPowerEntityTables {
         });
         table.set("run_command", runCommand);
         table.set("game_mode", LuaValue.valueOf(player.getGameMode().name()));
+        support.guardShutdownCalls(table, "run_command", "show_boss_bar");
         return table;
     }
 
@@ -421,9 +441,11 @@ final class LuaPowerEntityTables {
             support.spawnParticle(support.toLocation(args.arg1()), support.toParticleSpec(args), args.optint(3, 1));
             return LuaValue.NIL;
         }));
-        // Players in a match move through the match-safe path; see InstancePlayerMovement.teleportFromScript.
-        entity.set("teleport_to_location", method(entity, args -> LuaValue.valueOf(
-                InstancePlayerMovement.teleportFromScript(eliteEntity, livingEntity, support.toTeleportDestination(args, 1)))));
+        entity.set("teleport_to_location", method(entity, args -> {
+            Location destination = support.toLocation(args.arg1());
+            if (destination != null) livingEntity.teleport(destination);
+            return LuaValue.NIL;
+        }));
         entity.set("set_velocity_vector", method(entity, args -> {
             Vector velocity = support.toVector(args.arg1());
             if (velocity != null) {
@@ -457,6 +479,8 @@ final class LuaPowerEntityTables {
         }));
         entity.set("set_name", method(entity, args -> {
             EliteEntity namedElite = EntityTracker.getEliteMobEntity(livingEntity);
+            if (!livingEntity.isValid() || (namedElite != null && namedElite.getLivingEntity() != livingEntity))
+                return LuaValue.NIL;
             if (namedElite != null) return LuaValue.valueOf(namedElite.rename(args.checkjstring(1)));
             String name = ChatColorConverter.convert(args.checkjstring(1));
             livingEntity.setCustomName(name);
@@ -487,23 +511,13 @@ final class LuaPowerEntityTables {
             return LuaValue.NIL;
         }));
         entity.set("face_direction_or_location", method(entity, args -> {
-            LuaValue target = args.arg1();
             Location location = livingEntity.getLocation();
-            Vector direction;
-            // Location tables also contain a direction field. Resolve their destination
-            // first, rather than copying the target's own facing as a direction vector.
-            if (target.istable() && (target.get("world").isstring()
-                    || target.get("current_location").istable())) {
-                Location destination = support.toLocation(target);
-                if (destination == null || location.getWorld() == null
-                        || !location.getWorld().equals(destination.getWorld())) return LuaValue.NIL;
-                direction = destination.toVector().subtract(location.toVector());
-            } else direction = support.toVector(target);
+            Vector direction = facingDirection(location, args.arg1());
             if (direction != null && direction.lengthSquared() > 0) {
                 location.setDirection(direction);
-                return LuaValue.valueOf(InstancePlayerMovement.teleportFromScript(eliteEntity, livingEntity, location));
+                livingEntity.teleport(location);
             }
-            return LuaValue.FALSE;
+            return LuaValue.NIL;
         }));
         entity.set("play_model_animation", method(entity, args -> {
             EliteEntity entityRef = EntityTracker.getEliteMobEntity(livingEntity);
@@ -560,7 +574,7 @@ final class LuaPowerEntityTables {
         }
         entity.set("remove_elite", method(entity, args -> {
             EliteEntity entityRef = EntityTracker.getEliteMobEntity(livingEntity);
-            if (entityRef != null) {
+            if (entityRef != null && !entityRef.isDying() && !entityRef.isBeingRemoved()) {
                 entityRef.remove(RemovalReason.OTHER);
             }
             return LuaValue.NIL;
@@ -632,6 +646,7 @@ final class LuaPowerEntityTables {
         addEntityEffectMethods(entity, livingEntity);
         // Mob behaviors, which FreeMinecraftModels runs: override_ai, restore_ai and ai_overridden.
         com.magmaguy.elitemobs.scripting.FreeMinecraftModelsMobBehaviors.addTo(entity, livingEntity);
+        support.guardShutdownCalls(entity, "apply_push_vector", "add_tag", "place_temporary_block", "override_ai");
         return entity;
     }
 

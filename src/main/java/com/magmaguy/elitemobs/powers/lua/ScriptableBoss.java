@@ -2,6 +2,7 @@ package com.magmaguy.elitemobs.powers.lua;
 
 import com.magmaguy.elitemobs.api.power.ElitePowerActionPosition;
 import com.magmaguy.elitemobs.api.power.ElitePowerActionRequest;
+import com.magmaguy.elitemobs.instanced.InstancePlayerMovement;
 import com.magmaguy.elitemobs.mobconstructor.EliteEntity;
 import com.magmaguy.magmacore.scripting.ScriptHook;
 import com.magmaguy.magmacore.scripting.ScriptInstance;
@@ -67,6 +68,7 @@ public class ScriptableBoss extends ScriptableEntity {
     );
 
     private final EliteEntity eliteEntity;
+    private final LuaElitePower power;
 
     // Lazily-built boss runtime helpers — reuse the existing builders verbatim. Built on the
     // first context access (when the owning ScriptInstance is available for task/callback wiring).
@@ -89,6 +91,11 @@ public class ScriptableBoss extends ScriptableEntity {
     private LuaPowerSupport.DeathState deathState;
 
     public ScriptableBoss(EliteEntity eliteEntity) {
+        this(eliteEntity, null);
+    }
+
+    ScriptableBoss(EliteEntity eliteEntity, LuaElitePower power) {
+        this.power = power;
         this.eliteEntity = eliteEntity;
     }
 
@@ -178,10 +185,17 @@ public class ScriptableBoss extends ScriptableEntity {
         }
     }
 
+    void beginShutdownCleanup(ScriptInstance instance) {
+        ensureHelpers(instance);
+        support.beginShutdownCleanup();
+    }
+
     private void ensureHelpers(ScriptInstance instance) {
         if (helpersReady) return;
         this.fileName = instance.getDefinition().getFileName();
-        this.support = new LuaPowerSupport(instance.getDefinition(), eliteEntity);
+        this.support = new LuaPowerSupport(instance.getDefinition(), eliteEntity, (player, destination) ->
+                !died && !instance.isClosed() && power != null && power.getOwnerEntity() == eliteEntity
+                        && InstancePlayerMovement.teleportFromScript(power, player, destination));
         if (died) support.enterDeathPhase(deathLocation, deathBody, deathState);
         LuaPowerScriptApi.OwnedTaskController taskController = new LuaPowerScriptApi.OwnedTaskController() {
             @Override
@@ -409,6 +423,7 @@ public class ScriptableBoss extends ScriptableEntity {
             instance.cancelOwned(args.checkint(1));
             return LuaValue.NIL;
         }));
+        support.guardShutdownCalls(scheduler, "run_after", "run_every", "run_later", "run_repeating");
         return scheduler;
     }
 
