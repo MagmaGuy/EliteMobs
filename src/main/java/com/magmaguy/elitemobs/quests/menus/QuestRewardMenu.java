@@ -36,7 +36,7 @@ import java.util.*;
 
 import static com.magmaguy.elitemobs.config.menus.premade.QuestRewardMenuConfig.*;
 
-/** Separate read-only reward and choice rows. The check marks and lore are presentation copies. */
+/** Separate read-only reward and choice rows. Selection decorations never touch the actual reward. */
 public final class QuestRewardMenu implements InventoryHolder {
     private static final int PAGE_SIZE = 7, CLAIM = 40, PREVIOUS = 37, NEXT = 43;
     private static final String BOARD = "\uDB83\uDEF1\uDB83\uDE0E\uDB83\uDEF5";
@@ -164,7 +164,8 @@ public final class QuestRewardMenu implements InventoryHolder {
             if (!selectable) continue;
             buttons.put(slot, reward);
             if (offer.selected(reward)) {
-                inventory.setItem(slot + 9, icon(Material.LIME_DYE, "elitemobs:ui/checkmark", selected,
+                // The lower cell's model frames the reward one row above and keeps a small clickable check here.
+                inventory.setItem(slot + 9, icon(Material.LIME_DYE, "elitemobs:ui/quest_selection", selected,
                         available.size() == offer.required() ? List.of() : List.of(swap)));
                 buttons.put(slot + 9, reward);
             }
