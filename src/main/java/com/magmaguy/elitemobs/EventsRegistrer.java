@@ -330,6 +330,7 @@ public class EventsRegistrer {
         register(new QuestInventoryMenu.QuestInventoryMenuEvents());
         register(new com.magmaguy.elitemobs.utils.SimpleScoreboard.Events());
         register(new com.magmaguy.elitemobs.quests.menus.QuestScreenSession());
+        register(new com.magmaguy.elitemobs.quests.menus.QuestRewardMenu.Events());
         register(new ArenaCompleteEvent.ArenaCompleteEventHandler());
 
         //Songs

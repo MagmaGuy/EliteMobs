@@ -147,8 +147,28 @@ public record QuestDto(String type, UUID id, UUID player, String name, String gi
      * The quest reward by reference. {@code source} "config": rebuilt from quest file {@code config}.
      * {@code source} "stored": rebuilt from {@code entries}, the amounts rolled when the quest was offered.
      */
+    public record PendingOffer(String definition, int level, String difficulty, List<String> items) {
+        JsonObject toJson() {
+            JsonObject json = new JsonObject();
+            json.addProperty("definition", definition);
+            json.addProperty("level", level);
+            json.addProperty("difficulty", difficulty);
+            json.add("items", stringArray(items));
+            return json;
+        }
+
+        static PendingOffer fromJson(JsonObject json) {
+            if (json == null) return null;
+            return new PendingOffer(requiredString(json, "definition"), requiredInt(json, "level"),
+                    requiredString(json, "difficulty"), stringList(requiredArray(json, "items")));
+        }
+    }
+
     public record RewardDto(String source, int level, UUID player, boolean procedural, String config,
-                            List<LootEntryDto> entries) {
+                            List<LootEntryDto> entries, PendingOffer pending) {
+        public RewardDto(String source, int level, UUID player, boolean procedural, String config, List<LootEntryDto> entries) {
+            this(source, level, player, procedural, config, entries, null);
+        }
         public static final String FROM_CONFIG = "config";
         public static final String STORED = "stored";
 
@@ -159,6 +179,7 @@ public record QuestDto(String type, UUID id, UUID player, String name, String gi
             putUuid(json, "player", player);
             json.addProperty("procedural", procedural);
             putString(json, "config", config);
+            if (pending != null) json.add("pending", pending.toJson());
             if (entries != null) {
                 JsonArray array = new JsonArray();
                 for (LootEntryDto entry : entries) array.add(entry.toJson());
@@ -180,7 +201,7 @@ public record QuestDto(String type, UUID id, UUID player, String name, String gi
                 if (config == null) throw new IllegalArgumentException("config reward without a quest file");
             } else if (!STORED.equals(source)) throw new IllegalArgumentException("unknown reward source " + source);
             return new RewardDto(source, requiredInt(json, "level"), uuid(json, "player"),
-                    requiredBoolean(json, "procedural"), config, entries);
+                    requiredBoolean(json, "procedural"), config, entries, PendingOffer.fromJson(optionalObject(json, "pending")));
         }
     }
 

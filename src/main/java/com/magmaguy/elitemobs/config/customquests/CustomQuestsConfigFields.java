@@ -1,6 +1,7 @@
 package com.magmaguy.elitemobs.config.customquests;
 
 import com.magmaguy.elitemobs.config.CustomConfigFields;
+import com.magmaguy.elitemobs.config.ClassLootSettingsConfig.Rank;
 import com.magmaguy.elitemobs.config.translations.TranslationsConfig;
 import com.magmaguy.magmacore.util.Logger;
 import lombok.Getter;
@@ -27,7 +28,13 @@ public class CustomQuestsConfigFields extends CustomConfigFields {
     private int questLevel = 0;
     @Getter
     @Setter
-    private List<String> customRewardsList = new ArrayList<>();
+    private List<?> customRewardsList = new ArrayList<>();
+    @Getter
+    private int rewardChoices;
+    @Getter
+    private Rank classLootRank = Rank.TRASH;
+    @Getter
+    private String classLootDifficulty = "AUTO";
     @Getter
     @Setter
     //Required permission to accept quest
@@ -71,7 +78,7 @@ public class CustomQuestsConfigFields extends CustomConfigFields {
     public CustomQuestsConfigFields(String filename,
                                     boolean isEnabled,
                                     Map<String, Map<String, Object>> customQuestObjective,
-                                    List<String> customQuestReward,
+                                    List<?> customQuestReward,
                                     int questLevel,
                                     String questName,
                                     List<String> questLore) {
@@ -104,7 +111,25 @@ public class CustomQuestsConfigFields extends CustomConfigFields {
         if (fileConfiguration.contains("customObjectives") && fileConfiguration.get("customObjectives") instanceof List)
             updateOldStringFormat(fileConfiguration.getStringList("customObjectives"));
         this.customObjectives = processQuestObjectives();
-        this.customRewardsList = processStringList("customRewards", customRewardsList, new ArrayList<>(), true);
+        this.customRewardsList = processList("customRewards",
+                customRewardsList == null ? new ArrayList<>() : new ArrayList<>(customRewardsList), new ArrayList<>(), true);
+        this.rewardChoices = processInt("rewardChoices", 0, 0, false);
+        if (fileConfiguration.contains("rewardChoices") && rewardChoices < 1) {
+            Logger.warn("Invalid rewardChoices in " + filename + ". Expected a positive number of picks.");
+            isEnabled = false;
+        }
+        try {
+            classLootRank = Rank.valueOf(
+                    fileConfiguration.getString("classLootRank", "TRASH").toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException invalid) {
+            Logger.warn("Invalid classLootRank in " + filename + ". Using TRASH.");
+            classLootRank = Rank.TRASH;
+        }
+        classLootDifficulty = fileConfiguration.getString("classLootDifficulty", "AUTO").toUpperCase(Locale.ROOT);
+        if (!Set.of("AUTO", "NORMAL", "HARD", "MYTHIC").contains(classLootDifficulty)) {
+            Logger.warn("Invalid classLootDifficulty in " + filename + ". Using AUTO.");
+            classLootDifficulty = "AUTO";
+        }
         this.questAcceptPermission = processString("questAcceptPermission", questAcceptPermission, null, false);
         this.questAcceptPermissions = processStringList("questAcceptPermissions", questAcceptPermissions, null, false);
         this.questLockoutPermission = processString("questLockoutPermission", questLockoutPermission, null, false);

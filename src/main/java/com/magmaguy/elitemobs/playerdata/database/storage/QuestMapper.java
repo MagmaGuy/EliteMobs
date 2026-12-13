@@ -5,6 +5,7 @@ import com.magmaguy.elitemobs.config.customquests.CustomQuestsConfigFields;
 import com.magmaguy.elitemobs.items.customloottable.CurrencyCustomLootEntry;
 import com.magmaguy.elitemobs.items.customloottable.CustomLootEntry;
 import com.magmaguy.elitemobs.items.customloottable.CustomLootTable;
+import com.magmaguy.elitemobs.items.customloottable.EliteCustomLootEntry;
 import com.magmaguy.elitemobs.items.customloottable.ItemStackCustomLootEntry;
 import com.magmaguy.elitemobs.mobconstructor.mobdata.aggressivemobs.EliteMobProperties;
 import com.magmaguy.elitemobs.playerdata.database.storage.QuestDto.LootEntryDto;
@@ -16,6 +17,8 @@ import com.magmaguy.elitemobs.quests.DynamicQuest;
 import com.magmaguy.elitemobs.quests.Quest;
 import com.magmaguy.elitemobs.quests.objectives.*;
 import com.magmaguy.elitemobs.quests.rewards.QuestReward;
+import com.magmaguy.elitemobs.quests.rewards.QuestRewardOffer;
+import com.magmaguy.elitemobs.config.ClassLootSettingsConfig.Difficulty;
 import org.bukkit.entity.EntityType;
 
 import java.util.ArrayList;
@@ -97,7 +100,7 @@ public final class QuestMapper {
         // A custom quest's reward is its quest file's reward list; the file name is the whole reference.
         if (quest instanceof CustomQuest customQuest)
             return new RewardDto(RewardDto.FROM_CONFIG, reward.getRewardLevel(), reward.getPlayerUUID(),
-                    reward.isProceduralReward(), customQuest.getConfigurationFilename(), null);
+                    reward.isProceduralReward(), customQuest.getConfigurationFilename(), null, pendingOffer(customQuest, reward));
         CustomLootTable table = reward.getCustomLootTable();
         List<LootEntryDto> entries = null;
         if (table != null) {
@@ -106,6 +109,23 @@ public final class QuestMapper {
         }
         return new RewardDto(RewardDto.STORED, reward.getRewardLevel(), reward.getPlayerUUID(),
                 reward.isProceduralReward(), null, entries);
+    }
+
+    private static QuestDto.PendingOffer pendingOffer(CustomQuest quest, QuestReward reward) {
+        if (reward.getOffer() == null) return null;
+        var snapshot = reward.getOffer().snapshot(reward.getCustomLootTable());
+        return new QuestDto.PendingOffer(offerDefinition(quest.getCustomQuestsConfigFields(), reward.getCustomLootTable()),
+                snapshot.level(), snapshot.difficulty().name(), snapshot.items().stream().map(ItemStackText::toText).toList());
+    }
+
+    // A changed definition or a different set of installed models must never bind saved stacks to other entries.
+    private static String offerDefinition(CustomQuestsConfigFields fields, CustomLootTable table) {
+        String identity = fields.getFilename() + "|" + fields.getCustomRewardsList() + "|" + fields.getClassLootRank()
+                + "|" + fields.getClassLootDifficulty() + "|" + table.getRewardChoices();
+        var names = java.util.stream.Stream.concat(table.getEntries().stream(), table.getChoices().stream())
+                .map(e -> e instanceof EliteCustomLootEntry custom
+                        ? custom.getFilename() : e.getClass().getSimpleName()).toList();
+        return java.util.UUID.nameUUIDFromBytes((identity + names).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
     }
 
     private static LootEntryDto lootEntryDto(CustomLootEntry entry) {
@@ -201,6 +221,15 @@ public final class QuestMapper {
                 restored.setItemLevel(entry.itemLevel());
             }
         }
-        return QuestReward.restore(dto.level(), dto.player(), table, dto.procedural());
+        var reward = QuestReward.restore(dto.level(), dto.player(), table, dto.procedural());
+        if (reward.hasChoices() && dto.pending() != null && RewardDto.FROM_CONFIG.equals(dto.source())) {
+            var fields = questFile(dto.config());
+            var pending = dto.pending();
+            if (pending.definition().equals(offerDefinition(fields, table))) {
+                reward.restoreOffer(fields, new QuestRewardOffer.Snapshot(pending.level(), Difficulty.valueOf(pending.difficulty()),
+                        pending.items().stream().map(text -> text == null ? null : ItemStackText.fromText(text)).toList()));
+            }
+        }
+        return reward;
     }
 }

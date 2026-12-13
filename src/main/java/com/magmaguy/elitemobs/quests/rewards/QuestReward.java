@@ -8,6 +8,7 @@ import com.magmaguy.elitemobs.items.customloottable.CustomLootTable;
 import com.magmaguy.elitemobs.items.customloottable.CustomLootEntry;
 import com.magmaguy.elitemobs.playerdata.database.PlayerData;
 import com.magmaguy.elitemobs.quests.DynamicQuestLevel;
+import com.magmaguy.elitemobs.quests.CustomQuest;
 import com.magmaguy.elitemobs.quests.objectives.Objective;
 import com.magmaguy.elitemobs.quests.objectives.QuestObjectives;
 import com.magmaguy.elitemobs.skills.CombatLevelCalculator;
@@ -34,6 +35,24 @@ public class QuestReward implements Serializable {
     @Getter
     private CustomLootTable customLootTable = null;
     private boolean generateProceduralReward = false;
+    @Getter
+    private transient QuestRewardOffer offer;
+
+    public boolean hasChoices() {
+        return customLootTable != null && customLootTable.getRewardChoices() > 0;
+    }
+
+    public QuestRewardOffer prepareOffer(CustomQuest quest, Player player) {
+        if (offer == null) {
+            offer = QuestRewardOffer.roll(quest, player, getEffectiveRewardLevel(player), customLootTable);
+            PlayerData.updateQuestStatus(playerUUID);
+        }
+        return offer;
+    }
+
+    public void restoreOffer(CustomQuestsConfigFields fields, QuestRewardOffer.Snapshot snapshot) {
+        if (hasChoices()) offer = QuestRewardOffer.restore(customLootTable, fields, snapshot);
+    }
 
     public QuestReward(int rewardLevel, QuestObjectives questObjectives, Player player) {
         this.rewardLevel = DynamicQuestLevel.clamp(rewardLevel);
@@ -105,6 +124,7 @@ public class QuestReward implements Serializable {
     }
 
     public void doRewards(Player player) {
+        if (hasChoices()) return; // Choice quests must settle a validated offer through QuestCompleteEvent.
         if (player == null) {
             Logger.warn("Tried to give quest rewards to an offline or missing player with UUID " + playerUUID + ". Rewards were skipped to prevent an error.");
             return;

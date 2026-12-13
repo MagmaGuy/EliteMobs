@@ -23,7 +23,11 @@ public final class QuestScreenSession implements Listener {
     public static void openedBook(Player player) { books.add(player.getUniqueId()); }
 
     public static void shutdown() {
-        for (Player player : org.bukkit.Bukkit.getOnlinePlayers()) forget(player);
+        for (Player player : org.bukkit.Bukkit.getOnlinePlayers()) {
+            if (player.getOpenInventory().getTopInventory().getHolder() instanceof QuestRewardMenu)
+                player.closeInventory();
+            forget(player);
+        }
         books.clear();
     }
 
@@ -36,6 +40,7 @@ public final class QuestScreenSession implements Listener {
     public void onDamage(EntityDamageEvent event) {
         if (!(event.getEntity() instanceof Player player) || event.getFinalDamage() <= 0) return;
         if (QuestInventoryMenu.isQuestInventory(player.getOpenInventory().getTopInventory())
+                || player.getOpenInventory().getTopInventory().getHolder() instanceof QuestRewardMenu
                 || books.remove(player.getUniqueId())) player.closeInventory();
         DialogManager.clearOwnedDialog(player, DIALOG_OWNER);
         QuestDialogueBossBarManager.close(player, false);

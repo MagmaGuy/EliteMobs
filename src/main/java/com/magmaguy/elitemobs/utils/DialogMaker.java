@@ -159,6 +159,10 @@ public class DialogMaker {
         TextComponent header = questText.getFixedRewards();
         if (header != null && componentText(header) != null)
             builder.addBody(DialogManager.PlainMessageBody.of(processText(componentText(header))).width(questDialogWidth));
+        if (quest.getQuestObjectives().getQuestReward().hasChoices()) {
+            addBodySection(builder, questText.getRewards());
+            return;
+        }
         List<com.magmaguy.elitemobs.quests.rewards.QuestReward.PreviewEntry> previews;
         try {
             previews = quest.getQuestObjectives().getQuestReward().previewRewardEntries();

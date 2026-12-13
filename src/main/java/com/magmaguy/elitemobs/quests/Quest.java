@@ -5,6 +5,8 @@ import com.magmaguy.elitemobs.api.QuestLeaveEvent;
 import com.magmaguy.elitemobs.config.QuestsConfig;
 import com.magmaguy.elitemobs.playerdata.database.PlayerData;
 import com.magmaguy.elitemobs.quests.objectives.QuestObjectives;
+import com.magmaguy.elitemobs.quests.menus.QuestRewardMenu;
+import com.magmaguy.elitemobs.quests.rewards.QuestRewardOffer;
 import com.magmaguy.elitemobs.utils.EventCaller;
 import lombok.Getter;
 import lombok.Setter;
@@ -119,12 +121,20 @@ public class Quest implements Serializable {
     }
 
     public static Quest completeQuest(UUID questUUID, Player player) {
+        return completeQuest(questUUID, player, null);
+    }
+
+    public static Quest completeQuest(UUID questUUID, Player player, QuestRewardOffer.Claim claim) {
         Quest quest = PlayerData.getQuest(player.getUniqueId(), questUUID);
         if (quest == null) return null;
         if (!quest.getQuestID().equals(questUUID)) return null;
         if (quest.getQuestObjectives().isTurnedIn()) return null;
         if (!quest.getQuestObjectives().isOver()) return null;
-        QuestCompleteEvent questCompleteEvent = new QuestCompleteEvent(player, quest);
+        if (claim == null && quest instanceof CustomQuest custom && quest.getQuestObjectives().getQuestReward().hasChoices()) {
+            QuestRewardMenu.open(player, custom);
+            return null;
+        }
+        QuestCompleteEvent questCompleteEvent = new QuestCompleteEvent(player, quest, claim);
         new EventCaller(questCompleteEvent);
         return questCompleteEvent.isCancelled() ? null : quest;
     }

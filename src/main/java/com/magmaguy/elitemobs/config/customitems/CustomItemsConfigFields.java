@@ -150,6 +150,14 @@ public class CustomItemsConfigFields extends CustomConfigFields {
                 Logger.warn("Invalid CLASS_LOOT item " + filename + ": " + invalid.getMessage() + "; item disabled.");
             }
         }
+        if (itemType != CustomItem.ItemType.CLASS_LOOT && fileConfiguration.contains("classLootFamily")) {
+            try {
+                classLootFamily = com.magmaguy.elitemobs.items.ClassLootFamily.resolve(material, weaponType,
+                        fileConfiguration.getString("classLootFamily"));
+            } catch (IllegalArgumentException invalid) {
+                Logger.warn("Invalid optional classLootFamily in " + filename + ": " + invalid.getMessage());
+            }
+        }
         processConsumable();
         updatePostProcessor();
     }

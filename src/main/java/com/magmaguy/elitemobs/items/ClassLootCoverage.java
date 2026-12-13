@@ -2,7 +2,6 @@ package com.magmaguy.elitemobs.items;
 
 import com.magmaguy.elitemobs.items.customitems.CustomItem;
 import com.magmaguy.elitemobs.items.customloottable.EliteCustomLootEntry;
-import com.magmaguy.elitemobs.items.itemconstructor.ClassLootItemConstructor;
 import com.magmaguy.elitemobs.config.custombosses.CustomBossesConfigFields;
 import com.magmaguy.elitemobs.config.ClassLootSettingsConfig;
 import com.magmaguy.elitemobs.config.ClassLootSettingsConfig.Difficulty;
@@ -54,8 +53,8 @@ public final class ClassLootCoverage {
             var selected = ClassLootSelection.selectEntry(eligible, preferenceOwner);
             if (selected == null || !selected.willDrop(preferenceOwner, boss)) continue;
             for (int copy = 0; copy < selected.getAmount(); copy++) {
-                ItemStack item = ClassLootItemConstructor.construct(CustomItem.getCustomItem(selected.getFilename()),
-                        level, difficulty, rank, boss, dungeonPool || partyPool ? null : player);
+                ItemStack item = new ClassLootPool(difficulty, rank).construct(selected, level,
+                        dungeonPool || partyPool ? null : player, boss, boss.getName());
                 if (item == null) continue;
                 if (dungeonPool) {
                     SharedLootTable table = SharedLootTable.getSharedLootTables().get(boss);
@@ -114,8 +113,8 @@ public final class ClassLootCoverage {
         var choices = candidates(fields, difficulty, rank, owner, boss).stream()
                 .filter(entry -> CustomItem.getCustomItem(entry.getFilename()).getCustomItemsConfigFields().getClassLootFamily() == family).toList();
         if (choices.isEmpty()) return null;
-        var item = CustomItem.getCustomItem(choices.get(ThreadLocalRandom.current().nextInt(choices.size())).getFilename());
-        return ClassLootItemConstructor.construct(item, level, difficulty, rank, boss, owner, fields.getName());
+        var entry = choices.get(ThreadLocalRandom.current().nextInt(choices.size()));
+        return new ClassLootPool(difficulty, rank).construct(entry, level, owner, boss, fields.getName());
     }
 
     public static List<EliteCustomLootEntry> candidates(CustomBossesConfigFields fields, Difficulty difficulty,
@@ -126,10 +125,11 @@ public final class ClassLootCoverage {
         if (boss instanceof InstancedBossEntity instanced)
             filter = ids -> instanced.matchesDifficulty(ids, fields.getFilename());
         var difficultyFilter = filter;
+        var pool = new ClassLootPool(difficulty, rank);
         return fields.getCustomLootTable().getEntries().stream()
                 .filter(EliteCustomLootEntry.class::isInstance).map(EliteCustomLootEntry.class::cast)
-                .filter(entry -> entry.eligibleForClassLoot(player, difficultyFilter))
-                .filter(entry -> ClassLootItemConstructor.available(CustomItem.getCustomItem(entry.getFilename()), difficulty, rank))
+                .filter(EliteCustomLootEntry::isClassLoot)
+                .filter(entry -> pool.eligible(entry, player, difficultyFilter))
                 .toList();
     }
 

@@ -101,7 +101,7 @@ public class EliteCustomLootEntry extends CustomLootEntry implements Serializabl
         return matchesDifficulty(player, source) && super.willDrop(player);
     }
 
-    private boolean matchesDifficulty(Player player, EliteEntity source) {
+    public boolean matchesDifficulty(Player player, EliteEntity source) {
         if (difficultyIDs == null) return true;
         if (source instanceof InstancedBossEntity instanced)
             return instanced.matchesDifficulty(difficultyIDs, configFilename);
@@ -187,6 +187,14 @@ public class EliteCustomLootEntry extends CustomLootEntry implements Serializabl
         return delivered;
     }
 
+    /** A menu has already rolled this reward. Never construct it a second time during delivery. */
+    public void deliverPrepared(Player player, ItemStack item) {
+        int stored = 0;
+        for (int copy = 0; copy < getAmount(); copy++) stored += deliver(player, item.clone());
+        if (stored > 0) player.sendMessage(ItemSettingsConfig.getDirectDropCustomLootMessage()
+                .replace("$itemName", stored + "x " + ItemDisplayNames.of(item)));
+    }
+
     private static int deliver(Player player, ItemStack item) {
         int amount = item.getAmount();
         var overflow = player.getInventory().addItem(item);
@@ -206,8 +214,12 @@ public class EliteCustomLootEntry extends CustomLootEntry implements Serializabl
 
     /** Non-random eligibility; chance remains a probability applied after class selection. */
     public boolean eligibleForClassLoot(Player player, java.util.function.Predicate<List<String>> difficultyFilter) {
+        return isClassLoot() && eligibleForReward(player, difficultyFilter);
+    }
+
+    public boolean eligibleForReward(Player player, java.util.function.Predicate<List<String>> difficultyFilter) {
         CustomItem item = generateCustomItem();
-        return isClassLoot() && item.getCustomItemsConfigFields().isEnabled()
+        return item != null && item.getCustomItemsConfigFields().isEnabled()
                 && getAmount() > 0 && Double.isFinite(getChance()) && getChance() > 0
                 && (getPermission().isEmpty() || player != null && player.hasPermission(getPermission()))
                 && (item.getPermission().isEmpty() || player != null && player.hasPermission(item.getPermission()))

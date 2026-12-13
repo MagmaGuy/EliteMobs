@@ -23,6 +23,11 @@ public class CustomLootTable implements Serializable {
 
     @Getter
     private final List<CustomLootEntry> entries = new ArrayList<>();
+    // Kept out of the ordinary drop loop even if an old caller invokes questDrop directly.
+    @Getter
+    private final List<CustomLootEntry> choices = new ArrayList<>();
+    @Getter
+    private int rewardChoices;
     private final Map<Integer, List<CustomLootEntry>> waveRewards = new HashMap();
 
     public CustomLootTable() {
@@ -39,8 +44,8 @@ public class CustomLootTable implements Serializable {
     }
 
     public CustomLootTable(CustomQuestsConfigFields questsConfigFields) {
-        List<String> rawStrings = questsConfigFields.getCustomRewardsList();
-        parseConfig(rawStrings, questsConfigFields.getFilename());
+        rewardChoices = questsConfigFields.getRewardChoices();
+        parseConfig(questsConfigFields.getCustomRewardsList(), questsConfigFields.getFilename(), true);
     }
 
     public CustomLootTable(CustomArenasConfigFields customArenasConfigFields) {
@@ -49,6 +54,10 @@ public class CustomLootTable implements Serializable {
     }
 
     private void parseConfig(List<?> lootTable, String filename) {
+        parseConfig(lootTable, filename, false);
+    }
+
+    private void parseConfig(List<?> lootTable, String filename, boolean quest) {
         if (lootTable == null) return;
         for (Object raw : lootTable) {
             try {
@@ -63,6 +72,16 @@ public class CustomLootTable implements Serializable {
                     } else new EliteCustomLootEntry(entries, value, filename);
                 } else {
                     Map<String, Object> definition = CustomLootEntry.fields(raw);
+                    if (quest && definition.containsKey("choice")) {
+                        String choice = String.valueOf(definition.remove("choice"));
+                        if ("true".equalsIgnoreCase(choice)) {
+                            if (rewardChoices == 0) rewardChoices = 1;
+                            new EliteCustomLootEntry(choices, definition, filename);
+                            continue;
+                        }
+                        if (!"false".equalsIgnoreCase(choice))
+                            throw new IllegalArgumentException("choice must be true or false");
+                    }
                     int scrapTier = ItemConsumables.retiredScrapTier(
                             definition.get("filename") instanceof String file ? file : null);
                     if (definition.containsKey("currencyamount"))
