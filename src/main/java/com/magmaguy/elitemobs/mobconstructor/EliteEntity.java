@@ -1,6 +1,9 @@
 package com.magmaguy.elitemobs.mobconstructor;
 
 import com.magmaguy.elitemobs.MetadataHandler;
+import com.magmaguy.elitemobs.advancedcombat.AdvancedCombatModule;
+import com.magmaguy.elitemobs.advancedcombat.AdvancedCombatRuntime;
+import com.magmaguy.elitemobs.advancedcombat.classes.ClassLineage;
 import com.magmaguy.elitemobs.api.EliteMobHealEvent;
 import com.magmaguy.elitemobs.api.EliteMobRemoveEvent;
 import com.magmaguy.elitemobs.api.EliteMobExitCombatEvent;
@@ -28,6 +31,7 @@ import com.magmaguy.elitemobs.powerstances.MajorPowerPowerStance;
 import com.magmaguy.elitemobs.powerstances.MinorPowerPowerStance;
 import com.magmaguy.elitemobs.tagger.PersistentTagger;
 import com.magmaguy.elitemobs.skills.SkillType;
+import com.magmaguy.elitemobs.skills.WeaponXpAttribution;
 import com.magmaguy.elitemobs.utils.EventCaller;
 import com.magmaguy.elitemobs.utils.EntitySearch;
 import com.magmaguy.elitemobs.utils.GameClock;
@@ -55,7 +59,7 @@ public class EliteEntity {
 
     protected final HashMap<Player, Double> damagers = new HashMap<>();
     private final Map<UUID, Player> contributionSessions = new HashMap<>();
-    private final Map<UUID, EnumMap<SkillType, Double>> skillDamageContributions = new HashMap<>();
+    private final Map<UUID, WeaponXpAttribution> skillDamageContributions = new HashMap<>();
     protected final UUID eliteUUID = UUID.randomUUID();
     private boolean removalEventCalled = false;
     private int removalCallDepth = 0;
@@ -502,19 +506,19 @@ public class EliteEntity {
 
         Player trackedPlayer = findTrackedPlayer(player);
         damagers.merge(trackedPlayer, damage, Double::sum);
+        ClassLineage lineage = AdvancedCombatRuntime.isActive(player)
+                ? AdvancedCombatModule.activeClassLineageSnapshot(player.getUniqueId()).orElse(null)
+                : null;
         if (progressionSkill != null && progressionSkill.isWeaponSkill())
             skillDamageContributions
-                    .computeIfAbsent(player.getUniqueId(), ignored -> new EnumMap<>(SkillType.class))
-                    .merge(progressionSkill, damage, Double::sum);
+                    .computeIfAbsent(player.getUniqueId(), ignored -> new WeaponXpAttribution())
+                    .record(progressionSkill, damage, lineage == null ? List.of() : lineage.activeForm().weaponAffinities());
 
         ElitePlayerInventory inventory = ElitePlayerInventory.getPlayer(player);
         double loudStrikesBonus = capturedLoudStrikes != null ? capturedLoudStrikes
                 : inventory == null ? 0D : inventory.getLoudStrikesBonusMultiplier(false);
         if (!Double.isFinite(loudStrikesBonus) || loudStrikesBonus < 0D) loudStrikesBonus = 0D;
-        double classThreat = com.magmaguy.elitemobs.advancedcombat.AdvancedCombatRuntime.isActive(player)
-                && com.magmaguy.elitemobs.advancedcombat.AdvancedCombatModule
-                .activeClassLineageSnapshot(player.getUniqueId())
-                .map(lineage -> lineage.root().id().equals("spellcaster")).orElse(false) ? .8D : 1D;
+        double classThreat = lineage != null && lineage.root().id().equals("spellcaster") ? .8D : 1D;
         aggro.merge(trackedPlayer, damage * (1D + loudStrikesBonus) * classThreat, Double::sum);
 
         AdvancedAggroManager.updateTarget(this);
@@ -598,8 +602,14 @@ public class EliteEntity {
 
     /** Immutable per-skill damage for one player in this encounter. */
     public Map<SkillType, Double> getSkillDamageContributions(UUID playerId) {
-        Map<SkillType, Double> contributions = skillDamageContributions.get(playerId);
-        return contributions == null ? Map.of() : Collections.unmodifiableMap(new EnumMap<>(contributions));
+        WeaponXpAttribution contributions = skillDamageContributions.get(playerId);
+        return contributions == null ? Map.of() : contributions.contributions();
+    }
+
+    /** Splits only the weapon-attributed portion of the player's damage reward. */
+    public Map<SkillType, Long> weaponXpShares(UUID playerId, long earnedXp, double playerDamage) {
+        WeaponXpAttribution contributions = skillDamageContributions.get(playerId);
+        return contributions == null ? Map.of() : contributions.distribute(earnedXp, playerDamage);
     }
 
     /**

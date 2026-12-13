@@ -34,8 +34,8 @@ import java.util.UUID;
 /**
  * Handles skill XP awards when elite mobs are killed.
  * <p>
- * Players earn weapon XP based on the weapon they used to deal damage,
- * and armor XP at 1/3 the rate on every kill (so it always trails behind weapons).
+ * A hit with either of an active class's two supported weapons trains both equally.
+ * Other weapons earn their own XP. Armor earns a separate third of the damage reward.
  */
 public class SkillXPHandler implements Listener {
 
@@ -161,7 +161,7 @@ public class SkillXPHandler implements Listener {
                 continue;
             }
 
-            // Award weapon XP to the weapons that dealt the player's damage, recorded per hit
+            // The class and weapon eligible for each damage contribution were recorded on hit.
             long weaponXP = awardWeaponXP(
                     player, eliteEntity, earnedXP, damageDealt, rewardLevel, eliteEntity.isScaledCombat());
 
@@ -177,7 +177,7 @@ public class SkillXPHandler implements Listener {
     }
 
     /**
-     * Awards weapon XP to a player based on their equipped weapon.
+     * Awards each skill's share through its own eligibility, perk and event checks.
      *
      * @return The amount of XP awarded, or 0 if no weapon skill applies
      */
@@ -189,15 +189,10 @@ public class SkillXPHandler implements Listener {
             int rewardLevel,
             boolean scaledCombat) {
         if (!PlayerData.isDataLoaded(player.getUniqueId())) return 0;
-        Map<SkillType, Double> contributions =
-                eliteEntity.getSkillDamageContributions(player.getUniqueId());
         // Never infer a weapon at death. Class abilities are intentionally source-less, and a
         // player may have switched items since any delayed projectile launched. Only damage that
         // carried a hit-time or launch-time skill identity is eligible for weapon progression.
-        if (contributions.isEmpty()) return 0;
-
-        Map<SkillType, Long> shares = WeaponXpAttribution.distribute(
-                playerEarnedXP, playerDamage, contributions);
+        Map<SkillType, Long> shares = eliteEntity.weaponXpShares(player.getUniqueId(), playerEarnedXP, playerDamage);
         long totalAwarded = 0L;
         for (Map.Entry<SkillType, Long> entry : shares.entrySet()) {
             totalAwarded = saturatedSum(totalAwarded, awardSkillXP(
