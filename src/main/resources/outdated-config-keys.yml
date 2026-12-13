@@ -43,6 +43,34 @@ npcs:
 # Scotty does not spawn with scrolls disabled. Regenerate the old welcome quest
 # without his objective; its replacement no longer matches this rule.
 customquests:
+  # Regenerate the three bundled quests with class-specific weapon choices.
+  # Match their former reward lists exactly, including order and quantities.
+  - files: [ag_welcome_quest_1.yml]
+    key: customRewards
+    value:
+      - 'filename=magmaguys_toothpick.yml:amount=1:chance=1'
+      - 'currencyAmount=750:amount=1:chance=1'
+  - files: [ag_adventurer_training.yml]
+    key: customRewards
+    value:
+      - 'filename=ag_adventurer_helmet.yml:amount=1:chance=1'
+      - 'filename=ag_adventurer_chestplate.yml:amount=1:chance=1'
+      - 'filename=ag_adventurer_leggings.yml:amount=1:chance=1'
+      - 'filename=ag_adventurer_boots.yml:amount=1:chance=1'
+      - 'filename=ag_adventurer_sword.yml:amount=1:chance=1'
+      - 'filename=ag_adventurer_axe.yml:amount=1:chance=1'
+      - 'filename=ag_adventurer_bow.yml:amount=1:chance=1'
+      - 'filename=ag_adventurer_crossbow.yml:amount=1:chance=1'
+      - 'filename=ag_adventurer_trident.yml:amount=1:chance=1'
+      - 'filename=ag_adventurer_scythe.yml:amount=1:chance=1'
+      - 'filename=ag_adventurer_mace.yml:amount=1:chance=1'
+      - 'filename=ag_adventurer_spear.yml:amount=1:chance=1'
+      - 'filename=ag_adventurer_staff.yml:amount=1:chance=1'
+      - 'filename=ag_adventurer_wand.yml:amount=1:chance=1'
+  - files: [test_quest.yml]
+    key: customRewards
+    value:
+      - 'filename=magmaguys_toothpick.yml:amount=1:chance=1'
   # The old built-in Christmas quest went with the old Saint Nick (see npcs).
   - files: [xmas_quest_0.yml]
     key: customObjectives.Objective1.filename
