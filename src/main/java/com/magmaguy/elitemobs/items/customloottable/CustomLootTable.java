@@ -28,6 +28,8 @@ public class CustomLootTable implements Serializable {
     private final List<CustomLootEntry> choices = new ArrayList<>();
     @Getter
     private int rewardChoices;
+    @Getter
+    private double rewardChoiceChance = 1;
     private final Map<Integer, List<CustomLootEntry>> waveRewards = new HashMap();
 
     public CustomLootTable() {
@@ -45,7 +47,9 @@ public class CustomLootTable implements Serializable {
 
     public CustomLootTable(CustomQuestsConfigFields questsConfigFields) {
         rewardChoices = questsConfigFields.getRewardChoices();
+        rewardChoiceChance = questsConfigFields.getRewardChoiceChance();
         parseConfig(questsConfigFields.getCustomRewardsList(), questsConfigFields.getFilename(), true);
+        if (choices.isEmpty()) rewardChoices = 0;
     }
 
     public CustomLootTable(CustomArenasConfigFields customArenasConfigFields) {

@@ -103,9 +103,14 @@ public class CustomQuestMenuConfig extends MenusConfigFields {
     public static List<TextComponent> getRewardsDefaultSummaryLine(QuestReward questReward) {
         List<TextComponent> textComponent = new ArrayList<>();
         if (questReward.getCustomLootTable() == null) return textComponent;
-        if (questReward.hasChoices())
-            textComponent.add(new TextComponent(QuestRewardMenuConfig.summary.replace("$count",
-                    String.valueOf(questReward.getCustomLootTable().getRewardChoices()))));
+        if (questReward.hasChoices()) {
+            var table = questReward.getCustomLootTable();
+            String summary = QuestRewardMenuConfig.summary;
+            if (table.getRewardChoiceChance() < 1)
+                summary = QuestRewardMenuConfig.chanceSummary.replace("$chance", java.math.BigDecimal
+                        .valueOf(table.getRewardChoiceChance()).movePointRight(2).stripTrailingZeros().toPlainString());
+            textComponent.add(new TextComponent(summary.replace("$count", String.valueOf(table.getRewardChoices()))));
+        }
         for (CustomLootEntry customLootEntry : questReward.getCustomLootTable().getEntries()) {
             ItemStack itemStack = null;
             if (customLootEntry instanceof EliteCustomLootEntry)

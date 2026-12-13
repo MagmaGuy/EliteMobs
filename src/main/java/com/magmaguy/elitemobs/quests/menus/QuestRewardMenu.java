@@ -80,7 +80,7 @@ public final class QuestRewardMenu implements InventoryHolder {
             var offer = quest.getQuestObjectives().getQuestReward().prepareOffer(quest, player);
             var available = offer.options(player);
             offer.reconcile(available);
-            if (available.size() < offer.required()) {
+            if (offer.required() == 0 || available.size() < offer.required()) {
                 Quest.completeQuest(quest.getQuestID(), player, offer.claim());
                 return;
             }

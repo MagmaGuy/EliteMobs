@@ -1,23 +1,23 @@
 package com.magmaguy.elitemobs.config.customquests.premade;
 
 import com.magmaguy.elitemobs.config.customquests.CustomQuestsConfigFields;
+import com.magmaguy.elitemobs.config.customquests.GuildWeaponRewards;
 
-import java.util.*;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 public class WelcomeQuest1Config extends CustomQuestsConfigFields {
     public WelcomeQuest1Config() {
         super("ag_welcome_quest_1.yml",
                 true,
                 new HashMap<>(),
-                new ArrayList<>(List.of(
-                        "filename=magmaguys_toothpick.yml:amount=1:chance=1",
-                        "currencyAmount=750:amount=1:chance=1"
-                )),
+                GuildWeaponRewards.welcome("currencyAmount=750:amount=1:chance=1"),
                 1,
                 "&2Welcome to the AG!",
                 List.of("&aMeet the Adventurer's Guild NPCs!", "&aDefeat the level-1 training dummy.")
         );
-        //Huff my shorts java, you and your 10 Map.of limit
+        setRewardChoices(1);
         super.customObjectives.put("Objective1", Map.of("objectiveType", "DIALOG", "filename", "back_teleporter.yml", "npcName", "Hermes", "location", "by the gate", "dialog", List.of("&8[&aHermes&8]&f I take you back to where you were before! Just talk to me again!")));
         super.customObjectives.put("Objective2", Map.of("objectiveType", "DIALOG", "filename", "barkeep.yml", "npcName", "Bartley", "location", "in the main building", "dialog", List.of("&8[&aBartley&8]&f Need a stiff drink? My drinks pack an extra punch!")));
         super.customObjectives.put("Objective3", Map.of("objectiveType", "DIALOG", "filename", "blacksmith.yml", "npcName", "Greg", "location", "in the main building", "dialog", List.of("&8[&aGreg&8]&f Want to buy or sell something? I've got a little of everything!")));

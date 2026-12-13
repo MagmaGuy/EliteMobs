@@ -115,13 +115,16 @@ public final class QuestMapper {
         if (reward.getOffer() == null) return null;
         var snapshot = reward.getOffer().snapshot(reward.getCustomLootTable());
         return new QuestDto.PendingOffer(offerDefinition(quest.getCustomQuestsConfigFields(), reward.getCustomLootTable()),
-                snapshot.level(), snapshot.difficulty().name(), snapshot.items().stream().map(ItemStackText::toText).toList());
+                snapshot.level(), snapshot.difficulty().name(), snapshot.picks(),
+                snapshot.items().stream().map(ItemStackText::toText).toList());
     }
 
     // A changed definition or a different set of installed models must never bind saved stacks to other entries.
     private static String offerDefinition(CustomQuestsConfigFields fields, CustomLootTable table) {
         String identity = fields.getFilename() + "|" + fields.getCustomRewardsList() + "|" + fields.getClassLootRank()
                 + "|" + fields.getClassLootDifficulty() + "|" + table.getRewardChoices();
+        // Keep the original fingerprint for quests whose picks were always guaranteed.
+        if (table.getRewardChoiceChance() != 1) identity += "|" + table.getRewardChoiceChance();
         var names = java.util.stream.Stream.concat(table.getEntries().stream(), table.getChoices().stream())
                 .map(e -> e instanceof EliteCustomLootEntry custom
                         ? custom.getFilename() : e.getClass().getSimpleName()).toList();
@@ -227,6 +230,7 @@ public final class QuestMapper {
             var pending = dto.pending();
             if (pending.definition().equals(offerDefinition(fields, table))) {
                 reward.restoreOffer(fields, new QuestRewardOffer.Snapshot(pending.level(), Difficulty.valueOf(pending.difficulty()),
+                        pending.picks() == null ? table.getRewardChoices() : pending.picks(),
                         pending.items().stream().map(text -> text == null ? null : ItemStackText.fromText(text)).toList()));
             }
         }

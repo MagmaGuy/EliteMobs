@@ -14,6 +14,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 
 /** One roll per accepted quest. The screen only ever receives copies of the awarded items. */
 public final class QuestRewardOffer {
@@ -28,10 +29,21 @@ public final class QuestRewardOffer {
         public ItemStack item() { return item.clone(); }
     }
 
-    private QuestRewardOffer(CustomLootTable table, int level, ClassLootPool pool) {
+    private QuestRewardOffer(int required, int level, ClassLootPool pool) {
         this.level = level;
         this.pool = pool;
-        this.required = table.getRewardChoices();
+        this.required = required;
+    }
+
+    // Each original drop gets one roll, regardless of how many weapon families the player can use.
+    private static int rollPicks(CustomLootTable table) {
+        double chance = table.getRewardChoiceChance();
+        if (chance == 1) return table.getRewardChoices();
+        if (chance == 0) return 0;
+        int won = 0;
+        for (int i = 0; i < table.getRewardChoices(); i++)
+            if (ThreadLocalRandom.current().nextDouble() < chance) won++;
+        return won;
     }
 
     private static Difficulty difficulty(CustomQuestsConfigFields fields, Player player) {
@@ -43,9 +55,9 @@ public final class QuestRewardOffer {
 
     static QuestRewardOffer roll(CustomQuest quest, Player player, int level, CustomLootTable table) {
         var fields = quest.getCustomQuestsConfigFields();
-        var offer = new QuestRewardOffer(table, level, new ClassLootPool(difficulty(fields, player), fields.getClassLootRank()));
+        var offer = new QuestRewardOffer(rollPicks(table), level, new ClassLootPool(difficulty(fields, player), fields.getClassLootRank()));
         offer.rollEntries(table.getEntries(), offer.included, player, quest.getQuestName());
-        offer.rollEntries(table.getChoices(), offer.options, player, quest.getQuestName());
+        if (offer.required > 0) offer.rollEntries(table.getChoices(), offer.options, player, quest.getQuestName());
         return offer;
     }
 
@@ -117,7 +129,7 @@ public final class QuestRewardOffer {
     }
 
     /** The config still owns each entry. Save only its sampled stack, never a command to execute. */
-    public record Snapshot(int level, Difficulty difficulty, List<ItemStack> items) {}
+    public record Snapshot(int level, Difficulty difficulty, int picks, List<ItemStack> items) {}
 
     public Snapshot snapshot(CustomLootTable table) {
         var items = new ArrayList<ItemStack>();
@@ -126,12 +138,13 @@ public final class QuestRewardOffer {
         for (var r : options) byEntry.put(r.entry, r.item());
         for (var entry : table.getEntries()) items.add(byEntry.get(entry));
         for (var entry : table.getChoices()) items.add(byEntry.get(entry));
-        return new Snapshot(level, pool.difficulty(), items);
+        return new Snapshot(level, pool.difficulty(), required, items);
     }
 
     static QuestRewardOffer restore(CustomLootTable table, CustomQuestsConfigFields fields, Snapshot snapshot) {
         if (snapshot.items.size() != table.getEntries().size() + table.getChoices().size()) return null;
-        var offer = new QuestRewardOffer(table, snapshot.level, new ClassLootPool(snapshot.difficulty, fields.getClassLootRank()));
+        if (snapshot.picks < 0 || snapshot.picks > table.getRewardChoices()) return null;
+        var offer = new QuestRewardOffer(snapshot.picks, snapshot.level, new ClassLootPool(snapshot.difficulty, fields.getClassLootRank()));
         var iterator = snapshot.items.iterator();
         restoreEntries(table.getEntries(), iterator, offer.included);
         restoreEntries(table.getChoices(), iterator, offer.options);

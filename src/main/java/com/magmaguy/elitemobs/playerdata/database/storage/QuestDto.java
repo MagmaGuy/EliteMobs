@@ -147,12 +147,13 @@ public record QuestDto(String type, UUID id, UUID player, String name, String gi
      * The quest reward by reference. {@code source} "config": rebuilt from quest file {@code config}.
      * {@code source} "stored": rebuilt from {@code entries}, the amounts rolled when the quest was offered.
      */
-    public record PendingOffer(String definition, int level, String difficulty, List<String> items) {
+    public record PendingOffer(String definition, int level, String difficulty, Integer picks, List<String> items) {
         JsonObject toJson() {
             JsonObject json = new JsonObject();
             json.addProperty("definition", definition);
             json.addProperty("level", level);
             json.addProperty("difficulty", difficulty);
+            if (picks != null) json.addProperty("picks", picks);
             json.add("items", stringArray(items));
             return json;
         }
@@ -160,7 +161,7 @@ public record QuestDto(String type, UUID id, UUID player, String name, String gi
         static PendingOffer fromJson(JsonObject json) {
             if (json == null) return null;
             return new PendingOffer(requiredString(json, "definition"), requiredInt(json, "level"),
-                    requiredString(json, "difficulty"), stringList(requiredArray(json, "items")));
+                    requiredString(json, "difficulty"), optionalInt(json, "picks"), stringList(requiredArray(json, "items")));
         }
     }
 

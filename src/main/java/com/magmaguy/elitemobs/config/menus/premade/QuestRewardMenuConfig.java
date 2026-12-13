@@ -6,6 +6,7 @@ import com.magmaguy.elitemobs.config.menus.MenusConfigFields;
 /** The pack supplies only the board. All player-facing text remains translatable. */
 public class QuestRewardMenuConfig extends MenusConfigFields {
     public static String title, shortTitle, summary, included, choose, selected, swap, claim, remaining, next, previous, changed, quantity;
+    public static String chanceSummary;
 
     public QuestRewardMenuConfig() {
         super("quest_reward_menu", true);
@@ -19,6 +20,7 @@ public class QuestRewardMenuConfig extends MenusConfigFields {
         title = text("title", "&6Choose $count &8- &r$quest");
         shortTitle = text("shortTitle", "&6Choose $count");
         summary = text("summary", "&6Choose up to $count at turn-in.");
+        chanceSummary = text("chanceSummary", "&6Choose up to $count at turn-in &7($chance% chance per pick).");
         included = text("included", "&6Included with your reward");
         choose = text("choose", "&eClick to select &7($selected/$count)");
         selected = text("selected", "&aSelected");

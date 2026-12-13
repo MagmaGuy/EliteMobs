@@ -30,7 +30,10 @@ public class CustomQuestsConfigFields extends CustomConfigFields {
     @Setter
     private List<?> customRewardsList = new ArrayList<>();
     @Getter
+    @Setter
     private int rewardChoices;
+    @Getter
+    private double rewardChoiceChance = 1;
     @Getter
     private Rank classLootRank = Rank.TRASH;
     @Getter
@@ -111,11 +114,20 @@ public class CustomQuestsConfigFields extends CustomConfigFields {
         if (fileConfiguration.contains("customObjectives") && fileConfiguration.get("customObjectives") instanceof List)
             updateOldStringFormat(fileConfiguration.getStringList("customObjectives"));
         this.customObjectives = processQuestObjectives();
+        // A server's existing reward list may predate choices, or specify its own one-pick options.
+        int defaultPicks = configHas("customRewards") ? 0 : rewardChoices;
         this.customRewardsList = processList("customRewards",
                 customRewardsList == null ? new ArrayList<>() : new ArrayList<>(customRewardsList), new ArrayList<>(), true);
-        this.rewardChoices = processInt("rewardChoices", 0, 0, false);
+        this.rewardChoices = processInt("rewardChoices", defaultPicks, 0, false);
         if (fileConfiguration.contains("rewardChoices") && rewardChoices < 1) {
             Logger.warn("Invalid rewardChoices in " + filename + ". Expected a positive number of picks.");
+            isEnabled = false;
+        }
+        Object chance = fileConfiguration.get("rewardChoiceChance", 1.0);
+        if (chance instanceof Number number && number.doubleValue() >= 0 && number.doubleValue() <= 1) {
+            rewardChoiceChance = number.doubleValue();
+        } else {
+            Logger.warn("Invalid rewardChoiceChance in " + filename + ". Expected a number from 0 to 1.");
             isEnabled = false;
         }
         try {
