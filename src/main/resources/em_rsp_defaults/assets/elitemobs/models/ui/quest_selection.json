@@ -5,7 +5,7 @@
     "particle": "#frame"
   },
   "display": {
-    "gui": { "translation": [0, 18, 0] }
+    "gui": { "rotation": [0, 0, 0], "translation": [0, 18, 0] }
   },
   "elements": [
     {

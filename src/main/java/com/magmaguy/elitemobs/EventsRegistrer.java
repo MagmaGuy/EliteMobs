@@ -273,6 +273,7 @@ public class EventsRegistrer {
         register(new com.magmaguy.elitemobs.gambling.DebtCollectorManager());
 
         //loot menu
+        register(new RewardMenuStyle());
         register(new LootMenu.LootMenuEvents());
 
         //Minecraft behavior canceller

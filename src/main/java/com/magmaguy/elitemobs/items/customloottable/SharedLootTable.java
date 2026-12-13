@@ -227,6 +227,15 @@ public class SharedLootTable {
         }
     }
 
+    private long remainingNanos() {
+        return Math.min(lastLootAddedNanos + DURATION_SECONDS * NANOS_PER_SECOND, hardDeadlineNanos) - System.nanoTime();
+    }
+
+    /** Rounded up so the menu clock uses the same deadline as the roll, including extensions. */
+    public int remainingSeconds() {
+        return (int) Math.max(0, (remainingNanos() + NANOS_PER_SECOND - 1) / NANOS_PER_SECOND);
+    }
+
     private void scheduleDistribution(long ticks) {
         if (closed) return;
         if (distributionTask != null) distributionTask.cancel();
@@ -235,9 +244,7 @@ public class SharedLootTable {
             public void run() {
                 distributionTask = null;
                 if (closed) return;
-                long inactivityDeadline = lastLootAddedNanos + DURATION_SECONDS * NANOS_PER_SECOND;
-                long deadline = Math.min(inactivityDeadline, hardDeadlineNanos);
-                long remainingNanos = deadline - System.nanoTime();
+                long remainingNanos = remainingNanos();
                 if (remainingNanos > 0L) {
                     long remainingTicks = Math.max(1L, (remainingNanos + 49_999_999L) / 50_000_000L);
                     scheduleDistribution(remainingTicks);

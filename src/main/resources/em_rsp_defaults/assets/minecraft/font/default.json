@@ -122,6 +122,24 @@
         },
         {
             "type": "bitmap",
+            "file": "elitemobs:gui/sharedloot.png",
+            "ascent": 130,
+            "height": 256,
+            "chars": [
+                "󰸏"
+            ]
+        },
+        {
+            "type": "bitmap",
+            "file": "elitemobs:gui/sharedloot_large.png",
+            "ascent": 130,
+            "height": 256,
+            "chars": [
+                "󰸐"
+            ]
+        },
+        {
+            "type": "bitmap",
             "file": "elitemobs:ui/space_split.png",
             "ascent": -32768,
             "height": -19,

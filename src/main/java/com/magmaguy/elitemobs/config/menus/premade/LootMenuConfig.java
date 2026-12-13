@@ -6,6 +6,12 @@ import lombok.Getter;
 
 public class LootMenuConfig extends MenusConfigFields {
 
+    @Getter private static String title;
+    @Getter private static String greedLabel;
+    @Getter private static String needLabel;
+    @Getter private static String rollTimer;
+    @Getter private static String voteHint;
+    @Getter private static String empty;
     @Getter
     private static String greedListTitle;
     @Getter
@@ -37,6 +43,13 @@ public class LootMenuConfig extends MenusConfigFields {
 
     @Override
     public void processAdditionalFields() {
+        title = ConfigurationEngine.setString(file, fileConfiguration, "title", "&fShared Loot", true);
+        greedLabel = ConfigurationEngine.setString(file, fileConfiguration, "greedLabel", "&eGreed", true);
+        needLabel = ConfigurationEngine.setString(file, fileConfiguration, "needLabel", "&6Need", true);
+        rollTimer = ConfigurationEngine.setString(file, fileConfiguration, "rollTimer", "&6Rolling in &f$seconds&fs", true);
+        voteHint = ConfigurationEngine.setString(file, fileConfiguration, "voteHint",
+                "&7Click an item to switch your vote. It saves immediately.", true);
+        empty = ConfigurationEngine.setString(file, fileConfiguration, "empty", "&7No eligible drops in this roll.", true);
         greedListTitle = ConfigurationEngine.setString(file, fileConfiguration, "greedListTitle",
                 "&2Greed Item List", true);
         greedListLore1 = ConfigurationEngine.setString(file, fileConfiguration, "greedListLore1",

@@ -1,16 +1,14 @@
 package com.magmaguy.elitemobs.quests.menus;
 
-import com.magmaguy.easyminecraftgoals.thirdparty.BedrockChecker;
 import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.elitemobs.config.CustomModelsConfig;
-import com.magmaguy.elitemobs.config.DefaultConfig;
 import com.magmaguy.elitemobs.config.EconomySettingsConfig;
 import com.magmaguy.elitemobs.items.customloottable.CommandLootTable;
 import com.magmaguy.elitemobs.items.customloottable.CurrencyCustomLootEntry;
 import com.magmaguy.elitemobs.playerdata.database.PlayerData;
 import com.magmaguy.elitemobs.quests.CustomQuest;
 import com.magmaguy.elitemobs.quests.Quest;
-import com.magmaguy.elitemobs.quests.dialogue.OffsetFontUtil;
+import com.magmaguy.elitemobs.menus.RewardMenuStyle;
 import com.magmaguy.elitemobs.quests.objectives.CustomFetchObjective;
 import com.magmaguy.elitemobs.quests.rewards.QuestRewardOffer;
 import com.magmaguy.elitemobs.quests.rewards.QuestRewardOffer.Reward;
@@ -26,11 +24,9 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
-import org.bukkit.event.player.PlayerResourcePackStatusEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.map.MinecraftFont;
 
 import java.util.*;
 
@@ -39,8 +35,7 @@ import static com.magmaguy.elitemobs.config.menus.premade.QuestRewardMenuConfig.
 /** Separate read-only reward and choice rows. Selection decorations never touch the actual reward. */
 public final class QuestRewardMenu implements InventoryHolder {
     private static final int PAGE_SIZE = 7, CLAIM = 40, PREVIOUS = 37, NEXT = 43;
-    private static final String BOARD = "\uDB83\uDEF1\uDB83\uDE0E\uDB83\uDEF5";
-    private static final Set<Player> declined = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final String BOARD = "\uDB83\uDE0E";
     private final Player player;
     private final CustomQuest quest;
     private final QuestRewardOffer offer;
@@ -57,7 +52,7 @@ public final class QuestRewardMenu implements InventoryHolder {
         this.offer = offer;
         this.available = available;
         this.fixed = offer.included(player).stream().filter(r -> !(r.entry() instanceof CommandLootTable)).toList();
-        packed = DefaultConfig.useResourcePackModels() && !BedrockChecker.isBedrock(player) && !declined.contains(player);
+        packed = RewardMenuStyle.usePack(player);
         inventory = Bukkit.createInventory(this, 45, heading());
         render();
     }
@@ -68,17 +63,8 @@ public final class QuestRewardMenu implements InventoryHolder {
         String header = format(title).replace("$quest", quest.getQuestName());
         if (!packed) return header;
         // The title strip is 168 pixels wide. Long quest names remain available on the claim button.
-        int width = width(header);
-        if (width > 164) {
-            header = format(shortTitle);
-            width = width(header);
-        }
-        return ChatColor.WHITE + BOARD + OffsetFontUtil.pixels(Math.max(3, 86 - width / 2)) + header;
-    }
-
-    private static int width(String text) {
-        String plain = ChatColor.stripColor(text);
-        return MinecraftFont.Font.isValid(plain) ? MinecraftFont.Font.getWidth(plain) : plain.codePointCount(0, plain.length()) * 9;
+        if (RewardMenuStyle.width(header) > 164) header = format(shortTitle);
+        return RewardMenuStyle.board(BOARD) + RewardMenuStyle.centered(header);
     }
 
     private static boolean current(Player player, CustomQuest quest) {
@@ -166,11 +152,8 @@ public final class QuestRewardMenu implements InventoryHolder {
             if (offer.selected(reward)) {
                 ItemStack marker = icon(Material.LIME_DYE, "elitemobs:ui/quest_selection", selected,
                         available.size() == offer.required() ? List.of() : List.of(swap));
-                var meta = marker.getItemMeta();
-                if (meta.hasItemModel()) {
-                    // The frame renders entirely over the reward above. Leave its source cell inert.
-                    meta.setHideTooltip(true);
-                    marker.setItemMeta(meta);
+                if (marker.getItemMeta().hasItemModel()) {
+                    RewardMenuStyle.hideFrameTooltip(marker);
                 } else {
                     buttons.put(slot + 9, reward);
                 }
@@ -229,15 +212,6 @@ public final class QuestRewardMenu implements InventoryHolder {
         @EventHandler(priority = EventPriority.HIGHEST)
         public void onDrag(InventoryDragEvent event) {
             if (event.getView().getTopInventory().getHolder() instanceof QuestRewardMenu) event.setCancelled(true);
-        }
-
-        @EventHandler
-        public void onPack(PlayerResourcePackStatusEvent event) {
-            switch (event.getStatus()) {
-                case SUCCESSFULLY_LOADED -> declined.remove(event.getPlayer());
-                case DECLINED, FAILED_DOWNLOAD -> declined.add(event.getPlayer());
-                default -> { }
-            }
         }
     }
 }

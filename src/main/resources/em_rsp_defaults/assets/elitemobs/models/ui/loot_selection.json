@@ -1,0 +1,19 @@
+{
+  "gui_light": "front",
+  "textures": {
+    "frame": "elitemobs:ui/quest_selection",
+    "particle": "#frame"
+  },
+  "display": {
+    "gui": { "rotation": [0, 0, 0], "translation": [80, 0, 0] }
+  },
+  "elements": [
+    {
+      "from": [9, -1, 8],
+      "to": [27, 17, 8],
+      "faces": {
+        "south": { "uv": [3.5, 3.5, 12.5, 12.5], "texture": "#frame" }
+      }
+    }
+  ]
+}
