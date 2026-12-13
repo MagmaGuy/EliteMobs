@@ -103,10 +103,12 @@ public class CustomQuestMenuConfig extends MenusConfigFields {
     public static List<TextComponent> getRewardsDefaultSummaryLine(QuestReward questReward) {
         List<TextComponent> textComponent = new ArrayList<>();
         if (questReward.getCustomLootTable() == null) return textComponent;
+        var player = Bukkit.getPlayer(questReward.getPlayerUUID());
+        int level = questReward.getMenuRewardLevel(player);
         for (CustomLootEntry customLootEntry : questReward.getCustomLootTable().getEntries()) {
             ItemStack itemStack = null;
-            if (customLootEntry instanceof EliteCustomLootEntry)
-                itemStack = ((EliteCustomLootEntry) customLootEntry).generateItemStack(questReward.getRewardLevel(), Bukkit.getPlayer(questReward.getPlayerUUID()), null);
+            if (customLootEntry instanceof EliteCustomLootEntry custom)
+                itemStack = custom.previewDrop(level, player);
             else if (customLootEntry instanceof ItemStackCustomLootEntry)
                 itemStack = ((ItemStackCustomLootEntry) customLootEntry).generateItemStack();
             else if (customLootEntry instanceof VanillaCustomLootEntry)

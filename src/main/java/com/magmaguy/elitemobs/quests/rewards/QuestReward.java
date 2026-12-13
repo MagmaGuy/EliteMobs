@@ -34,6 +34,7 @@ public class QuestReward implements Serializable {
     @Getter
     private CustomLootTable customLootTable = null;
     private boolean generateProceduralReward = false;
+    private transient Boolean classRewardLevelBonus;
 
     public QuestReward(int rewardLevel, QuestObjectives questObjectives, Player player) {
         this.rewardLevel = DynamicQuestLevel.clamp(rewardLevel);
@@ -83,20 +84,21 @@ public class QuestReward implements Serializable {
      * in one, otherwise falls back to the player's combat level. Has a small chance of +1 bonus.
      */
     private int getEffectiveRewardLevel(Player player) {
-        int level;
-        // If in a dynamic dungeon, use the dungeon's selected level
-        if (player != null) {
-            MatchInstance matchInstance = PlayerData.getMatchInstance(player);
-            if (matchInstance instanceof DynamicDungeonInstance dynamicDungeonInstance) {
-                level = dynamicDungeonInstance.getSelectedLevel();
-                if (ThreadLocalRandom.current().nextDouble() < 0.1) level++;
-                return generateProceduralReward ? DynamicQuestLevel.clamp(level) : Math.max(1, level);
-            }
-        }
-        // Fallback: use the player's combat level
-        level = CombatLevelCalculator.calculateCombatLevel(playerUUID);
-        if (ThreadLocalRandom.current().nextDouble() < 0.1) level++;
+        MatchInstance instance = player == null ? null : PlayerData.getMatchInstance(player);
+        int level = instance instanceof DynamicDungeonInstance dungeon
+                ? dungeon.getSelectedLevel() : CombatLevelCalculator.calculateCombatLevel(playerUUID);
+        // A one-level change can select a different alternative. Keep the bonus roll for this offer,
+        // while still following changes to the player's level, dungeon and active class.
+        boolean bonus = classRewardLevelBonus != null ? classRewardLevelBonus
+                : ThreadLocalRandom.current().nextDouble() < 0.1;
+        if (customLootTable != null && customLootTable.isClassWeaponRewards()) classRewardLevelBonus = bonus;
+        if (bonus) level++;
         return generateProceduralReward ? DynamicQuestLevel.clamp(level) : Math.max(1, level);
+    }
+
+    public int getMenuRewardLevel(Player player) {
+        return customLootTable != null && customLootTable.isClassWeaponRewards()
+                ? getEffectiveRewardLevel(player) : rewardLevel;
     }
 
     public void doRewards() {

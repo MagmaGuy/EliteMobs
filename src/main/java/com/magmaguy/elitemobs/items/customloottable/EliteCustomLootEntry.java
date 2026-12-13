@@ -12,6 +12,7 @@ import com.magmaguy.elitemobs.mobconstructor.EliteEntity;
 import com.magmaguy.elitemobs.mobconstructor.custombosses.CustomBossEntity;
 import com.magmaguy.elitemobs.mobconstructor.custombosses.InstancedBossEntity;
 import com.magmaguy.elitemobs.playerdata.database.PlayerData;
+import com.magmaguy.elitemobs.quests.rewards.QuestWeaponReward;
 import com.magmaguy.elitemobs.parties.PartyManager;
 import com.magmaguy.magmacore.util.Logger;
 import lombok.Getter;
@@ -31,6 +32,11 @@ public class EliteCustomLootEntry extends CustomLootEntry implements Serializabl
     public List<String> getDifficultyIDs() { return difficultyIDs == null ? null : List.copyOf(difficultyIDs); }
     private List<String> difficultyIDs = null;
     private final String configFilename;
+    private boolean classWeaponReward;
+
+    void enableClassWeaponReward() {
+        classWeaponReward = true;
+    }
 
     public EliteCustomLootEntry(List<CustomLootEntry> entries, String rawString, String configFilename) {
         this.configFilename = configFilename;
@@ -84,7 +90,12 @@ public class EliteCustomLootEntry extends CustomLootEntry implements Serializabl
             Logger.warn("Invalid custom item entry! Entry: " + filename);
             return null;
         }
-        return customItem.generateItemStack(level, player, eliteEntity);
+        return generateItemStack(customItem, level, player, eliteEntity);
+    }
+
+    private ItemStack generateItemStack(CustomItem item, int level, Player player, EliteEntity source) {
+        ItemStack original = item.generateItemStack(level, player, source);
+        return classWeaponReward ? QuestWeaponReward.resolve(item, original, player) : original;
     }
 
     public boolean isScalableItem() {
@@ -175,7 +186,7 @@ public class EliteCustomLootEntry extends CustomLootEntry implements Serializabl
         boolean delivered = false;
         for (int copy = 0; copy < getAmount(); copy++) {
             ItemStack stack = exactLevel ? item.generateItemStackExact(level, player, source)
-                    : item.generateItemStack(level, player, source);
+                    : generateItemStack(item, level, player, source);
             if (stack == null || stack.getType().isAir() || stack.getAmount() <= 0) continue;
             stored += deliver(player, stack);
             // Overflow is awarded on the ground even when nothing fits in the inventory.

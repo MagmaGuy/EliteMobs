@@ -228,6 +228,12 @@ public class ItemConstructor {
 
     public static ItemStack constructProceduralItem(ProceduralItemType type, double itemTier,
                                                    EliteEntity killedMob, Player player, boolean showItemWorth) {
+        return constructProceduralItem(type, itemTier, killedMob, player, showItemWorth, null, true);
+    }
+
+    public static ItemStack constructProceduralItem(ProceduralItemType type, double itemTier,
+                                                   EliteEntity killedMob, Player player, boolean showItemWorth,
+                                                   String name, boolean soulbound) {
         if (type == null || !type.isAvailable()) return null;
         int level = (int) Math.round(itemTier);
         ItemStack itemStack = ItemStackGenerator.generateItemStack(type.material());
@@ -238,14 +244,14 @@ public class ItemConstructor {
         HashMap<String, Integer> customEnchantmentMap = type.magicSkill() == null
                 ? EnchantmentGenerator.generateCustomEnchantments(itemTier, type.material())
                 : com.magmaguy.elitemobs.items.itemconstructor.MagicEnchantmentGeneration.generate(itemTier, type.magicSkill());
-        itemMeta.setDisplayName(NameGenerator.generateName(type));
+        itemMeta.setDisplayName(name == null ? NameGenerator.generateName(type) : name);
         itemStack.setItemMeta(itemMeta);
 
         if (type.magicSkill() == null) EliteItemSkins.applyLevelBasedSkin(itemStack, level);
         else if (!type.applyMagicData(itemStack)) return null;
         ItemQualityColorizer.dropQualityColorizer(itemStack);
 
-        return commonFeatures(itemStack, killedMob, player, enchantmentMap, customEnchantmentMap, showItemWorth, true);
+        return commonFeatures(itemStack, killedMob, player, enchantmentMap, customEnchantmentMap, showItemWorth, soulbound);
     }
 
     private static ItemStack commonFeatures(ItemStack itemStack,

@@ -28,6 +28,10 @@ public class QuestsConfig extends ConfigurationFile {
     @Getter
     private static boolean requireQuestTurnIn;
     @Getter
+    private static boolean classWeaponRewards;
+    @Getter
+    private static List<String> classWeaponRewardItems = List.of();
+    @Getter
     private static String questJoinMessage;
     @Getter
     private static String questLeaveMessage;
@@ -348,6 +352,16 @@ public class QuestsConfig extends ConfigurationFile {
         requireQuestTurnIn = ConfigurationEngine.setBoolean(
                 List.of("Sets if quests have to be returned to quest givers to complete the quest."),
                 fileConfiguration, "requireQuestTurnIn", true);
+        classWeaponRewards = ConfigurationEngine.setBoolean(
+                List.of("Replace mismatched custom quest weapons with a weapon for the player's active class at the same level.",
+                        "A quest can override classWeaponRewards in its own file. Class training, fetch items and scripted items keep their original rewards.",
+                        "If no configured alternative fits, try an enabled procedural weapon, then keep the original."),
+                fileConfiguration, "classWeaponRewards", false);
+        ConfigurationEngine.setList(
+                List.of("Ordered custom item filenames approved as class weapon rewards, for example [my_staff.yml, my_wand.yml].",
+                        "Use same-level weapons or scalable CLASS_LOOT templates. Only available, permitted weapons qualify."),
+                file, fileConfiguration, "classWeaponRewardItems", List.of(), false);
+        classWeaponRewardItems = fileConfiguration.getStringList("classWeaponRewardItems");
         questJoinMessage = ConfigurationEngine.setString(
                 List.of("Sets the message sent when a quest is accepted."),
                 file, fileConfiguration, "questJoinMessage", "&aYou have accepted the quest $questName &a!", true);
