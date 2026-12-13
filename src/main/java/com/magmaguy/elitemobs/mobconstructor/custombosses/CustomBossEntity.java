@@ -454,6 +454,10 @@ public class CustomBossEntity extends EliteEntity implements PersistentObject, P
             customModel.setNameVisible(effectiveVisibility);
     }
 
+    boolean isTimedEventBoss() {
+        return customSpawn != null && customSpawn.isEvent();
+    }
+
     public void announceSpawn() {
         SpawnLifecycle.apply(
                 SpawnLifecycle.Context.ANNOUNCED,

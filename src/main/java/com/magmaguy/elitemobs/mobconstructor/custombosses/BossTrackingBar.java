@@ -45,13 +45,36 @@ public class BossTrackingBar implements BossTrackingLifecycle.Handle {
     public void notifyPlayers() {
         Location bossLoc = customBossEntity.getLocation();
         if (bossLoc == null || bossLoc.getWorld() == null) return;
+        String prompt = MobCombatSettingsConfig.getBossLocationMessage();
+        if (prompt == null || prompt.isBlank()) return;
+        String hint = customBossEntity.isTimedEventBoss() ? MobCombatSettingsConfig.getTimedEventLocationHint() : null;
+        String name = customBossEntity.getName();
+        if (name == null || name.isBlank()) name = MobCombatSettingsConfig.getFallbackBossBarName();
         for (Player player : Bukkit.getOnlinePlayers()) {
             if (!player.getWorld().equals(bossLoc.getWorld())) continue;
-            TextComponent interactiveMessage = new TextComponent(MobCombatSettingsConfig.getBossLocationMessage());
+            String message = prompt;
+            if (hint != null && !hint.isBlank()) {
+                Location from = player.getLocation();
+                message += " " + hint.replace("$distance", Integer.toString((int) from.distance(bossLoc)))
+                        .replace("$direction", directionFrom(from, bossLoc))
+                        .replace("$name", name);
+            }
+            TextComponent interactiveMessage = new TextComponent(message);
             interactiveMessage.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/elitemobs track boss " + customBossEntity.getEliteUUID()));
-            interactiveMessage.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder(DefaultConfig.getTrackMessage().replace("$name", customBossEntity.getName())).create()));
+            interactiveMessage.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder(DefaultConfig.getTrackMessage().replace("$name", name)).create()));
             player.spigot().sendMessage(interactiveMessage);
         }
+    }
+
+    private static String directionFrom(Location from, Location target) {
+        if (from.getBlockX() == target.getBlockX() && from.getBlockZ() == target.getBlockZ()) {
+            int vertical = Integer.compare(target.getBlockY(), from.getBlockY());
+            return MobCombatSettingsConfig.getTimedEventDirections().get(vertical > 0 ? 8 : vertical < 0 ? 9 : 10);
+        }
+        // Minecraft north is -Z and east is +X. Round to the nearest eighth of a turn clockwise from north.
+        double bearing = Math.atan2(target.getX() - from.getX(), from.getZ() - target.getZ());
+        int octant = Math.floorMod((int) Math.round(bearing / (Math.PI / 4)), 8);
+        return MobCombatSettingsConfig.getTimedEventDirections().get(octant);
     }
 
     public void addTrackingPlayer(Player player) {
