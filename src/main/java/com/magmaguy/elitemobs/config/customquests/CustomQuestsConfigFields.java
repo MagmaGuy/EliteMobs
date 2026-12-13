@@ -1,7 +1,6 @@
 package com.magmaguy.elitemobs.config.customquests;
 
 import com.magmaguy.elitemobs.config.CustomConfigFields;
-import com.magmaguy.elitemobs.config.QuestsConfig;
 import com.magmaguy.elitemobs.config.translations.TranslationsConfig;
 import com.magmaguy.magmacore.util.Logger;
 import lombok.Getter;
@@ -29,15 +28,6 @@ public class CustomQuestsConfigFields extends CustomConfigFields {
     @Getter
     @Setter
     private List<String> customRewardsList = new ArrayList<>();
-    private Boolean classWeaponRewards;
-
-    public boolean usesClassWeaponRewards() {
-        // Training deliberately gives players a kit covering every weapon type.
-        return (classWeaponRewards != null ? classWeaponRewards : QuestsConfig.isClassWeaponRewards())
-                && customObjectives.values().stream().noneMatch(objective ->
-                "CLASS_UNLOCK".equalsIgnoreCase(String.valueOf(objective.get("objectiveType"))));
-    }
-
     @Getter
     @Setter
     //Required permission to accept quest
@@ -115,8 +105,6 @@ public class CustomQuestsConfigFields extends CustomConfigFields {
             updateOldStringFormat(fileConfiguration.getStringList("customObjectives"));
         this.customObjectives = processQuestObjectives();
         this.customRewardsList = processStringList("customRewards", customRewardsList, new ArrayList<>(), true);
-        this.classWeaponRewards = fileConfiguration.isBoolean("classWeaponRewards")
-                ? fileConfiguration.getBoolean("classWeaponRewards") : null;
         this.questAcceptPermission = processString("questAcceptPermission", questAcceptPermission, null, false);
         this.questAcceptPermissions = processStringList("questAcceptPermissions", questAcceptPermissions, null, false);
         this.questLockoutPermission = processString("questLockoutPermission", questLockoutPermission, null, false);

@@ -3,7 +3,6 @@ package com.magmaguy.elitemobs.items.itemconstructor;
 import com.magmaguy.elitemobs.combatsystem.CombatSystem;
 import com.magmaguy.elitemobs.config.ItemSettingsConfig;
 import com.magmaguy.elitemobs.config.ProceduralItemGenerationSettingsConfig;
-import com.magmaguy.elitemobs.skills.SkillType;
 import com.magmaguy.elitemobs.versionnotifier.VersionChecker;
 import com.magmaguy.magmacore.util.Logger;
 import org.bukkit.Material;
@@ -20,15 +19,6 @@ public class MaterialGenerator {
 
     public static ProceduralItemType generateItemType(double itemTier) {
         return chooseItemType(materialsForTier(itemTier));
-    }
-
-    /** A stable material for a quest preview and its payout, subject to normal tier and server settings. */
-    public static ProceduralItemType weaponForTier(SkillType skill, int level) {
-        if (skill == SkillType.STAVES) return ProceduralItemType.STAFF.isAvailable() ? ProceduralItemType.STAFF : null;
-        if (skill == SkillType.WANDS) return ProceduralItemType.WAND.isAvailable() ? ProceduralItemType.WAND : null;
-        for (Material material : materialsForTier(level))
-            if (SkillType.fromMaterial(material) == skill) return ProceduralItemType.vanilla(material);
-        return null;
     }
 
     public static ProceduralItemType generateRandomItemType() {

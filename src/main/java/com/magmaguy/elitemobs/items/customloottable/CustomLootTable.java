@@ -23,8 +23,6 @@ public class CustomLootTable implements Serializable {
 
     @Getter
     private final List<CustomLootEntry> entries = new ArrayList<>();
-    @Getter
-    private boolean classWeaponRewards;
     private final Map<Integer, List<CustomLootEntry>> waveRewards = new HashMap();
 
     public CustomLootTable() {
@@ -43,10 +41,6 @@ public class CustomLootTable implements Serializable {
     public CustomLootTable(CustomQuestsConfigFields questsConfigFields) {
         List<String> rawStrings = questsConfigFields.getCustomRewardsList();
         parseConfig(rawStrings, questsConfigFields.getFilename());
-        classWeaponRewards = questsConfigFields.usesClassWeaponRewards();
-        if (classWeaponRewards)
-            for (CustomLootEntry entry : entries)
-                if (entry instanceof EliteCustomLootEntry custom) custom.enableClassWeaponReward();
     }
 
     public CustomLootTable(CustomArenasConfigFields customArenasConfigFields) {
