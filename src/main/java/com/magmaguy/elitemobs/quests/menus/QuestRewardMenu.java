@@ -164,10 +164,17 @@ public final class QuestRewardMenu implements InventoryHolder {
             if (!selectable) continue;
             buttons.put(slot, reward);
             if (offer.selected(reward)) {
-                // The lower cell's model frames the reward one row above and keeps a small clickable check here.
-                inventory.setItem(slot + 9, icon(Material.LIME_DYE, "elitemobs:ui/quest_selection", selected,
-                        available.size() == offer.required() ? List.of() : List.of(swap)));
-                buttons.put(slot + 9, reward);
+                ItemStack marker = icon(Material.LIME_DYE, "elitemobs:ui/quest_selection", selected,
+                        available.size() == offer.required() ? List.of() : List.of(swap));
+                var meta = marker.getItemMeta();
+                if (meta.hasItemModel()) {
+                    // The frame renders entirely over the reward above. Leave its source cell inert.
+                    meta.setHideTooltip(true);
+                    marker.setItemMeta(meta);
+                } else {
+                    buttons.put(slot + 9, reward);
+                }
+                inventory.setItem(slot + 9, marker);
             }
         }
     }

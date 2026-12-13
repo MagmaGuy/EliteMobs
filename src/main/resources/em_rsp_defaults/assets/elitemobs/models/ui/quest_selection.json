@@ -2,8 +2,7 @@
   "gui_light": "front",
   "textures": {
     "frame": "elitemobs:ui/quest_selection",
-    "check": "elitemobs:ui/checkmark",
-    "particle": "#check"
+    "particle": "#frame"
   },
   "display": {
     "gui": { "translation": [0, 18, 0] }
@@ -14,13 +13,6 @@
       "to": [17, 17, 8],
       "faces": {
         "south": { "uv": [3.5, 3.5, 12.5, 12.5], "texture": "#frame" }
-      }
-    },
-    {
-      "from": [2, -16, 8],
-      "to": [14, -4, 8],
-      "faces": {
-        "south": { "uv": [0, 0, 16, 16], "texture": "#check" }
       }
     }
   ]
