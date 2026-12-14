@@ -53,6 +53,10 @@ public class CustomBossesConfigFields extends CustomConfigFields {
     @Getter
     @Setter
     private double damageMultiplier = 1;
+    /** A witch's fixed four-point heal can undo several hits against low-level elites. */
+    @Getter
+    @Setter
+    private boolean preventWitchSelfHealing = true;
     @Getter
     @Setter
     private boolean frozen = false;
@@ -451,6 +455,7 @@ public class CustomBossesConfigFields extends CustomConfigFields {
         this.isPersistent = processBoolean("isPersistent", isPersistent, false, false);
         this.healthMultiplier = processDouble("healthMultiplier", healthMultiplier, 1D, false);
         this.damageMultiplier = processDouble("damageMultiplier", damageMultiplier, 1D, false);
+        this.preventWitchSelfHealing = processBoolean("preventWitchSelfHealing", preventWitchSelfHealing, true, false);
         this.baby = processBoolean("isBaby", baby, false, false);
         this.dropsEliteMobsLoot = processBoolean("dropsEliteMobsLoot", dropsEliteMobsLoot, true, false);
         this.dropsVanillaLoot = processBoolean("dropsVanillaLoot", dropsVanillaLoot, true, false);
