@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.npcs.scripts;
 
+import com.magmaguy.elitemobs.powers.lua.LuaScriptText;
 import com.magmaguy.magmacore.scripting.ScriptHook;
 import com.magmaguy.magmacore.scripting.ScriptProvider;
 
@@ -27,6 +28,11 @@ public class EliteMobsNPCScriptProvider implements ScriptProvider {
     @Override
     public Path getScriptDirectory() {
         return scriptDirectory;
+    }
+
+    @Override
+    public String localizeSource(String source, String fileName) {
+        return LuaScriptText.translate(source, fileName);
     }
 
     @Override

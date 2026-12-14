@@ -14,7 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 /**
- * Translates the player-facing text of a Lua power file before it compiles.
+ * Translates the player-facing text of a Lua power, NPC or enchantment script before it compiles.
  * <p>
  * Content packages write their lines as string literals, and an import overwrites the .lua file, so a translation
  * cannot live in the file. Each literal that reaches a text call is instead looked up with
@@ -29,7 +29,12 @@ import java.util.*;
  * read: it rejects {@code \'} inside a single-quoted string, which the compiler accepts. The English comes from the
  * literal's UTF-8 source, since the parser's own value drops characters outside Latin-1.
  */
-final class LuaScriptText {
+public final class LuaScriptText {
+
+    // Dynamic dialogue selected by game logic may be beyond the conservative flow analysis.
+    // Authors mark a display-only literal with a trailing Lua block comment, e.g. "Hello"--[[translate]].
+    private static final String MARKER = "--[[translate]]";
+    private static final java.util.regex.Pattern FORMAT = java.util.regex.Pattern.compile("%[-+ #0-9.]*[a-zA-Z%]|%");
 
     private static final Map<String, Integer> TEXT_ARGUMENTS = Map.of(
             "send_message", 1,
@@ -40,7 +45,7 @@ final class LuaScriptText {
     private LuaScriptText() {
     }
 
-    static String translate(String source, String fileName) {
+    public static String translate(String source, String fileName) {
         if (TranslationsConfig.isEnglish()) return source;
         List<Integer> lineStarts = new ArrayList<>();
         for (int start = 0; ; start = source.indexOf('\n', start) + 1) {
@@ -54,7 +59,7 @@ final class LuaScriptText {
         try {
             literals = findTextLiterals(source);
         } catch (ParseException | TokenMgrError | RuntimeException unreadable) {
-            Logger.warn("Could not read the text of Lua power " + fileName + " for translation (" + unreadable.getMessage()
+            Logger.warn("Could not read the text of Lua script " + fileName + " for translation (" + unreadable.getMessage()
                     + "); it stays in English.");
             return source;
         }
@@ -67,8 +72,12 @@ final class LuaScriptText {
             String translated = translations.computeIfAbsent(english, TranslationsConfig::translateText);
             // A literal passed without parentheses, f"text", carries no position and stays English.
             if (translated.equals(english) || literal.beginLine <= 0) continue;
+            if (!compatibleFormat(english, translated)) {
+                Logger.warn("Skipping translated Lua text with changed placeholders in " + fileName + ".");
+                continue;
+            }
             if (placement == null) {
-                Logger.warn("Could not place translated text in Lua power " + fileName + "; it stays in English.");
+                Logger.warn("Could not place translated text in Lua script " + fileName + "; it stays in English.");
                 return source;
             }
             replacements.put(placement.start(), new Replacement(placement.end(), quote(translated)));
@@ -124,7 +133,30 @@ final class LuaScriptText {
     private static Collection<Exp.Constant> findTextLiterals(String source) throws ParseException {
         Chunk chunk = new LuaParser(new StringReader(source)).Chunk();
         chunk.accept(new NameResolver());
-        return new LuaScriptTextFlow(chunk, TEXT_ARGUMENTS).literals();
+        Collection<Exp.Constant> literals = new LuaScriptTextFlow(chunk, TEXT_ARGUMENTS).literals();
+        if (!source.contains(MARKER)) return literals;
+        List<Integer> starts = new ArrayList<>();
+        starts.add(0);
+        for (int i = 0; i < source.length(); i++) if (source.charAt(i) == '\n') starts.add(i + 1);
+        chunk.accept(new Visitor() {
+            @Override
+            public void visit(Exp.Constant literal) {
+                if (!literal.value.isstring()) return;
+                int last = offset(source, starts, literal.endLine, literal.endColumn);
+                if (last >= 0 && source.startsWith(MARKER, last + 1) && place(source, starts, literal) != null)
+                    literals.add(literal);
+            }
+        });
+        return literals;
+    }
+
+    private static boolean compatibleFormat(String english, String translated) {
+        for (String token : List.of("{g}", "{p}"))
+            if (english.split(java.util.regex.Pattern.quote(token), -1).length
+                    != translated.split(java.util.regex.Pattern.quote(token), -1).length) return false;
+        if (!english.contains("%") && !translated.contains("%")) return true;
+        return FORMAT.matcher(english).results().map(java.util.regex.MatchResult::group).toList()
+                .equals(FORMAT.matcher(translated).results().map(java.util.regex.MatchResult::group).toList());
     }
 
     private static String quote(String text) {

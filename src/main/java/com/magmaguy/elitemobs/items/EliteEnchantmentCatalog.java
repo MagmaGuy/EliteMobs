@@ -1,6 +1,8 @@
 package com.magmaguy.elitemobs.items;
 
 import com.magmaguy.elitemobs.MetadataHandler;
+import com.magmaguy.elitemobs.config.translations.TranslationsConfig;
+import com.magmaguy.elitemobs.powers.lua.LuaScriptText;
 import com.magmaguy.magmacore.enchantments.*;
 import com.magmaguy.magmacore.scripting.ScriptHook;
 import org.bukkit.inventory.ItemStack;
@@ -29,6 +31,27 @@ public final class EliteEnchantmentCatalog {
     private static EnchantmentDefinitions.HostedCatalog hosted;
     private static long revision;
 
+    private static final EnchantmentCatalog.Localization LOCALIZATION = new EnchantmentCatalog.Localization() {
+        @Override
+        public String text(String id, String field, String value) {
+            boolean display = field.equals("name") || field.equals("description")
+                    || (id.equals(CRITICAL_STRIKES) && field.equals("parameters.criticalHitPopup"))
+                    || (id.equals("elitemobs:earthquake") && (field.equals("parameters.activation_message")
+                    || field.equals("parameters.available_message")));
+            if (!display || value.isBlank()) return value;
+            String localized = TranslationsConfig.translateText(value);
+            if (localized.isBlank() || localized.length() > 8192) return value;
+            if (field.equals("name") && (localized.length() > 128 || localized.indexOf('\u00a7') >= 0
+                    || localized.chars().anyMatch(Character::isISOControl))) return value;
+            return localized;
+        }
+
+        @Override
+        public String script(String source, String fileName) {
+            return LuaScriptText.translate(source, fileName);
+        }
+    };
+
     private EliteEnchantmentCatalog() { }
 
     public static boolean ownsFilename(String filename) {
@@ -50,7 +73,7 @@ public final class EliteEnchantmentCatalog {
                     return false;
                 selectedNames.add(stem);
                 return true;
-            });
+            }, LOCALIZATION);
             catalog = candidate;
             sharedNames = Set.copyOf(selectedNames);
         } catch (IOException failure) {
