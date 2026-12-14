@@ -82,13 +82,13 @@ public class CustomItem {
     public CustomItem(CustomItemsConfigFields customItemsConfigFields, ItemConstructionContext construction) {
         this.customItemsConfigFields = customItemsConfigFields;
         this.itemLevel = customItemsConfigFields.getLevel();
-        if (itemLevel == 0 && customItemsConfigFields.getItemType() != ItemType.CLASS_LOOT)
-            itemLevel = (int) EliteItemManager.getItemLevel(new ItemStack(customItemsConfigFields.getMaterial()));
         this.permission = customItemsConfigFields.getPermission();
+        // Premade rewards for newer servers can be disabled with no matching Bukkit material.
+        if (!customItemsConfigFields.isEnabled() || customItemsConfigFields.getMaterial() == null) return;
         if (construction == null ? isUnavailableWithoutModels(customItemsConfigFields)
                 : !construction.modelsEnabled() && requiresModels(customItemsConfigFields)) return;
-        if (!customItemsConfigFields.isEnabled()) return;
-        if (customItemsConfigFields.getMaterial() == null) return;
+        if (itemLevel == 0 && customItemsConfigFields.getItemType() != ItemType.CLASS_LOOT)
+            itemLevel = (int) EliteItemManager.getItemLevel(new ItemStack(customItemsConfigFields.getMaterial()));
         if (!parseEnchantments()) return;
         parsePotionEffects();
         parseItemType();
