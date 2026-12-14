@@ -21,6 +21,22 @@ public class MaterialGenerator {
         return chooseItemType(materialsForTier(itemTier));
     }
 
+    /** A contributor may qualify for materials a lower-level voter cannot roll yet. */
+    public static ProceduralItemType forRecipient(ProceduralItemType rolled, int tier) {
+        if (rolled.magicSkill() != null) return rolled;
+        var eligible = materialsForTier(tier);
+        if (eligible.contains(rolled.material())) return rolled;
+        String name = rolled.material().name();
+        int separator = name.indexOf('_');
+        if (separator > 0) {
+            String suffix = name.substring(separator);
+            var equivalent = eligible.stream().filter(material -> material.name().endsWith(suffix))
+                    .max(java.util.Comparator.comparingDouble(CombatSystem::getMaterialTier));
+            if (equivalent.isPresent()) return ProceduralItemType.vanilla(equivalent.get());
+        }
+        return chooseItemType(eligible);
+    }
+
     public static ProceduralItemType generateRandomItemType() {
         if (validProceduralMaterials.isEmpty()) initializeValidProceduralMaterials();
         return chooseItemType(validProceduralMaterials);

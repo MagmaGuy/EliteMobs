@@ -109,7 +109,7 @@ public class ActionEvent extends CustomEvent {
                 return;
             }
             for (CustomBossesConfigFields definition : definitions)
-                actionEvent.primaryEliteMobs.add(new CustomBossEntity(definition));
+                actionEvent.primaryEliteMobs.add(CustomBossEntity.forEvent(definition));
             for (CustomBossEntity customBossEntity : actionEvent.primaryEliteMobs) {
                 customBossEntity.spawn(actionEvent.getEventStartLocation(), false);
                 if (!customBossEntity.exists()) {

@@ -96,7 +96,8 @@ public class CustomBossEntity extends EliteEntity implements PersistentObject, P
     private CustomModel customModel = null;
     @Getter
     private boolean normalizedCombat;
-    private boolean scaledCombat;
+    private Boolean scaledCombatOverride;
+    private boolean eventCombat;
     @Getter
     @Setter
     private CustomMusic bossMusic = null;
@@ -119,6 +120,15 @@ public class CustomBossEntity extends EliteEntity implements PersistentObject, P
      * - {@link CustomEvent} queueing through the {@link CustomSpawn} system
      */
     public CustomBossEntity(CustomBossesConfigFields customBossesConfigFields) {
+        this(customBossesConfigFields, false);
+    }
+
+    /** Overworld events can draw players of any level, even when the boss definition is reused elsewhere. */
+    public static CustomBossEntity forEvent(CustomBossesConfigFields fields) {
+        return new CustomBossEntity(fields, true);
+    }
+
+    private CustomBossEntity(CustomBossesConfigFields customBossesConfigFields, boolean eventCombat) {
         //This creates a placeholder empty EliteMobEntity to be filled in later
         super();
         bossTrackingLifecycle = new BossTrackingLifecycle<>(
@@ -127,6 +137,7 @@ public class CustomBossEntity extends EliteEntity implements PersistentObject, P
                 () -> new BossTrackingBar(this));
         // Reject unusable phase definitions before binding powers or scheduling regional work.
         this.customBossesConfigFields = Objects.requireNonNull(customBossesConfigFields);
+        this.eventCombat = eventCombat || customBossesConfigFields.getBossType() == BossType.EVENT;
         if (customBossesConfigFields.getPhases() != null)
             this.phaseBossEntity = new PhaseBossEntity(this);
         //This stores everything that will need to be initialized for the EliteMobEntity
@@ -204,8 +215,15 @@ public class CustomBossEntity extends EliteEntity implements PersistentObject, P
     @Override
     public void setSummoningEntity(EliteEntity summoningEntity) {
         this.summoningEntity = summoningEntity;
+        inheritEventCombat(summoningEntity);
         if (summoningEntity instanceof CustomBossEntity)
             this.emPackage = ((CustomBossEntity) summoningEntity).emPackage;
+    }
+
+    /** Also used by scripted spawns and mounts that do not share the summoner's cleanup lifetime. */
+    public void inheritEventCombat(EliteEntity source) {
+        if (source instanceof CustomBossEntity boss && boss.eventCombat && boss.isScaledCombat())
+            eventCombat = true;
     }
 
     /**
@@ -220,7 +238,9 @@ public class CustomBossEntity extends EliteEntity implements PersistentObject, P
             normalizedCombat = phaseBossEntity.getPhase1Config().isNormalizedCombat();
         if (MobCombatSettingsConfig.isNormalizeRegionalBosses() && this instanceof RegionalBossEntity)
             normalizedCombat = true;
-        scaledCombat = customBossesConfigFields.isScaledCombat();
+        scaledCombatOverride = customBossesConfigFields.getScaledCombatOverride();
+        if (eventCombat && scaledCombatOverride == null && phaseBossEntity != null)
+            scaledCombatOverride = phaseBossEntity.getPhase1Config().getScaledCombatOverride();
         super.setDamageMultiplier(customBossesConfigFields.getDamageMultiplier());
         super.setHealthMultiplier(customBossesConfigFields.getHealthMultiplier());
         super.setEliteLoot(customBossesConfigFields.isDropsEliteMobsLoot());
@@ -402,9 +422,10 @@ public class CustomBossEntity extends EliteEntity implements PersistentObject, P
     @Override
     public boolean isScaledCombat() {
         // Explicit per-boss config takes priority
-        if (scaledCombat) return true;
+        if (Boolean.TRUE.equals(scaledCombatOverride)) return true;
         // Normalized combat bosses (dungeon/regional) never use scaled combat
         if (normalizedCombat) return false;
+        if (eventCombat) return scaledCombatOverride == null;
         // Fall back to parent (natural entity check)
         return super.isScaledCombat();
     }

@@ -53,6 +53,7 @@ public class CustomBossMount {
             return null;
         }
         CustomBossEntity mount = new CustomBossEntity(fields);
+        mount.inheritEventCombat(rider);
         mount.setSpawnLocation(riderBody.getLocation());
         mount.setBypassesProtections(rider.getBypassesProtections());
         mount.setPersistent(false);

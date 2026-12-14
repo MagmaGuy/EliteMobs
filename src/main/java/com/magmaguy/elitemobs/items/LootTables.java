@@ -9,7 +9,10 @@ import com.magmaguy.elitemobs.config.SpecialItemSystemsConfig;
 import com.magmaguy.elitemobs.items.customenchantments.SoulbindEnchantment;
 import com.magmaguy.elitemobs.items.customitems.CustomItem;
 import com.magmaguy.elitemobs.items.customloottable.SharedLootTable;
+import com.magmaguy.elitemobs.items.customloottable.SharedLootItem;
 import com.magmaguy.elitemobs.items.itemconstructor.ItemConstructor;
+import com.magmaguy.elitemobs.items.itemconstructor.MaterialGenerator;
+import com.magmaguy.elitemobs.items.itemconstructor.NameGenerator;
 import com.magmaguy.elitemobs.mobconstructor.EliteEntity;
 import com.magmaguy.elitemobs.mobconstructor.custombosses.CustomBossEntity;
 import com.magmaguy.elitemobs.mobconstructor.custombosses.InstancedBossEntity;
@@ -82,15 +85,10 @@ public class LootTables implements Listener {
 
             // Skill-based gear restriction now handles equipping, not drops
             if (PartyManager.shouldUsePartyLoot(player, eliteEntity)) {
-                int partyRewardLevel = eliteEntity instanceof CustomBossEntity
-                        ? eliteEntity.getLevel()
-                        : effectiveLootLevel;
-                int partyItemTier = (int) setItemTier(partyRewardLevel);
-                ItemStack partyItem = rollUndeliveredLoot(partyItemTier, eliteEntity);
-                if (partyItem != null && !SharedLootTable.addPartyLoot(eliteEntity, player, partyItem))
-                    deliverGeneratedItem(player, eliteEntity, partyItem);
-            } else if (eliteEntity instanceof CustomBossEntity) generateLoot(eliteEntity, player);
-            else generateLoot(eliteEntity, player, effectiveLootLevel);
+                SharedLootItem roll = rollUndeliveredLoot(effectiveLootLevel, eliteEntity);
+                if (roll != null && roll.original() != null && !SharedLootTable.addPartyRoll(eliteEntity, player, roll, "", null))
+                    deliverGeneratedItem(player, eliteEntity, roll.original());
+            } else generateLoot(eliteEntity, player, effectiveLootLevel);
 
             if (SpecialItemSystemsConfig.isDropSpecialLoot()) {
                 boolean shouldDropSpecialLoot = false;
@@ -132,10 +130,6 @@ public class LootTables implements Listener {
         fixedItemsExist = CustomItem.getFixedItems() != null && !CustomItem.getFixedItems().isEmpty();
         limitedItemsExist = CustomItem.getLimitedItems() != null && !CustomItem.getLimitedItems().isEmpty();
         scalableItemsExist = CustomItem.getScalableItems() != null && !CustomItem.getScalableItems().isEmpty();
-    }
-
-    private static ItemStack generateLoot(EliteEntity eliteEntity, Player player) {
-        return generateLoot(eliteEntity, player, eliteEntity.getLevel());
     }
 
     private static ItemStack generateLoot(EliteEntity eliteEntity, Player player, int rewardLevel) {
@@ -196,7 +190,8 @@ public class LootTables implements Listener {
     }
 
     /** Rolls a normal Elite equipment drop without assigning ownership or delivering it. */
-    private static ItemStack rollUndeliveredLoot(int itemTier, EliteEntity eliteEntity) {
+    private static SharedLootItem rollUndeliveredLoot(int rewardLevel, EliteEntity eliteEntity) {
+        int itemTier = (int) setItemTier(rewardLevel);
         double baseChance = ItemSettingsConfig.getFlatDropRate();
         if (eliteEntity instanceof RegionalBossEntity)
             baseChance = ItemSettingsConfig.getRegionalBossNonUniqueDropRate();
@@ -217,11 +212,24 @@ public class LootTables implements Listener {
         String selectedLootSystem = pickWeighedProbability(weightedProbability);
         if (selectedLootSystem == null) return null;
         return switch (selectedLootSystem) {
-            case "procedural" -> generateProcedurallyGeneratedItem(itemTier, null, eliteEntity);
-            case "weighed" -> generateWeighedFixedItemStack(null);
-            case "fixed" -> generateFixedItem(itemTier, null, eliteEntity);
-            case "limited" -> generateLimitedItem(itemTier, null, eliteEntity, limited);
-            case "scalable" -> generateScalableItem(itemTier, null, eliteEntity);
+            case "procedural" -> {
+                var type = MaterialGenerator.generateItemType(itemTier);
+                if (type == null) yield null;
+                String name = NameGenerator.generateName(type);
+                yield SharedLootItem.roll(eliteEntity, rewardLevel, itemTier, tier -> {
+                    var target = tier == itemTier ? type : MaterialGenerator.forRecipient(type, tier);
+                    if (target == null) return null;
+                    return ItemConstructor.constructProceduralItem(target, tier, eliteEntity, null, false,
+                            type.equals(target) ? name : NameGenerator.generateName(target));
+                });
+            }
+            case "weighed" -> SharedLootItem.fixed(generateWeighedFixedItemStack(null));
+            case "fixed" -> SharedLootItem.fixed(generateFixedItem(itemTier, null, eliteEntity));
+            case "limited", "scalable" -> {
+                var candidates = selectedLootSystem.equals("limited") ? limited : CustomItem.getScalableItems();
+                CustomItem item = candidates.get(ThreadLocalRandom.current().nextInt(candidates.size()));
+                yield ScalableItemConstructor.rollSharedItem(rewardLevel, itemTier, item, eliteEntity);
+            }
             default -> null;
         };
     }

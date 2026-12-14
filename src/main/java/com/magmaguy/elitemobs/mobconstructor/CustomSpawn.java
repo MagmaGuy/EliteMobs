@@ -120,7 +120,7 @@ public class CustomSpawn {
                 Logger.warn("Attempted to pass invalid boss into CustomSpawn: " + bossString);
                 return;
             }
-            CustomBossEntity customBossEntity = new CustomBossEntity(customBossesConfigFields);
+            CustomBossEntity customBossEntity = CustomBossEntity.forEvent(customBossesConfigFields);
             customBossEntities.add(customBossEntity);
             customBossEntity.setCustomSpawn(this);
         });

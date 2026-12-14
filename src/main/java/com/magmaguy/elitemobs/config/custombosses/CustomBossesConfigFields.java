@@ -195,9 +195,17 @@ public class CustomBossesConfigFields extends CustomConfigFields {
     @Getter
     @Setter
     private boolean normalizedCombat = false;
+    // Omission lets an event choose its combat default without changing this shared boss definition.
     @Getter
-    @Setter
-    private boolean scaledCombat = false;
+    private Boolean scaledCombatOverride;
+
+    public boolean isScaledCombat() {
+        return Boolean.TRUE.equals(scaledCombatOverride);
+    }
+
+    public void setScaledCombat(boolean scaledCombat) {
+        this.scaledCombatOverride = scaledCombat;
+    }
     @Getter
     @Setter
     private Double movementSpeedAttribute = null;
@@ -509,7 +517,8 @@ public class CustomBossesConfigFields extends CustomConfigFields {
         else
             this.normalizedCombat = processBoolean("normalizedCombat", normalizedCombat, false, false);
 
-        this.scaledCombat = processBoolean("scaledCombat", scaledCombat, false, false);
+        if (configHas("scaledCombat") || scaledCombatOverride != null)
+            scaledCombatOverride = processBoolean("scaledCombat", isScaledCombat(), false, false);
 
         this.movementSpeedAttribute = processDouble("movementSpeedAttribute", movementSpeedAttribute, null, false);
 

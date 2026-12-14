@@ -199,6 +199,7 @@ final class LuaWorldTableBuilder {
             Location location = args.narg() >= 2 ? support.toLocation(args.arg(2)) : support.bossLocation();
             int level = args.narg() >= 3 ? args.checkint(3) : eliteEntity.getLevel();
             if (location != null) {
+                customBossEntity.inheritEventCombat(eliteEntity);
                 customBossEntity.spawn(location, level, false);
                 if (customBossEntity.getLivingEntity() != null) {
                     return entityTables.createEntityTable(customBossEntity.getLivingEntity());
@@ -217,6 +218,7 @@ final class LuaWorldTableBuilder {
             }
             LuaTable options = args.narg() >= 3 && args.arg(3).istable() ? args.arg(3).checktable() : new LuaTable();
             boolean silent = options.get("silent").optboolean(false);
+            customBossEntity.inheritEventCombat(eliteEntity);
             if (options.get("level").isnumber()) {
                 customBossEntity.spawn(location, options.get("level").toint(), silent);
             } else {

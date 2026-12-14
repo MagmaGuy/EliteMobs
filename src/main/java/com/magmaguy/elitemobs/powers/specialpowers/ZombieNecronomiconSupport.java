@@ -166,6 +166,7 @@ public class ZombieNecronomiconSupport implements Listener {
                 return;
             }
 
+            customBossEntity.inheritEventCombat(eliteEntity);
             customBossEntity.spawn(owner.getLocation(), eliteEntity.getLevel(), false);
             if (!customBossEntity.exists() || customBossEntity.getLivingEntity() == null ||
                     !customBossEntity.getLivingEntity().isValid()) {

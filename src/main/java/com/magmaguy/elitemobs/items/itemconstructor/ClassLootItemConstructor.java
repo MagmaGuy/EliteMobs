@@ -16,6 +16,7 @@ import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.function.IntFunction;
 
 /** The CLASS_LOOT construction policy; identity and authored options remain ordinary custom-item fields. */
 public final class ClassLootItemConstructor {
@@ -63,8 +64,14 @@ public final class ClassLootItemConstructor {
 
     public static ItemStack construct(CustomItem item, int level, Difficulty difficulty, Rank rank,
                                       EliteEntity source, Player owner, String sourceName, ItemConstructionContext construction) {
-        if (!available(item, difficulty, rank, construction)) return null;
-        if (owner != null && !item.getPermission().isEmpty() && !owner.hasPermission(item.getPermission())) return null;
+        return prepare(item, level, difficulty, rank, source, owner, sourceName, construction).apply(level);
+    }
+
+    /** Share one class profile roll across all tiers of the same vote. */
+    public static IntFunction<ItemStack> prepare(CustomItem item, int level, Difficulty difficulty, Rank rank,
+                                                 EliteEntity source, Player owner, String sourceName, ItemConstructionContext construction) {
+        if (!available(item, difficulty, rank, construction)) return ignored -> null;
+        if (owner != null && !item.getPermission().isEmpty() && !owner.hasPermission(item.getPermission())) return ignored -> null;
         var fields = item.getCustomItemsConfigFields();
         var family = fields.getClassLootFamily();
         var profile = ClassLootSettingsConfig.profile(difficulty, rank, family);
@@ -83,15 +90,21 @@ public final class ClassLootItemConstructor {
         String difficultyName = ItemSettingsConfig.getClassLootDifficultyName(difficulty);
         java.util.function.UnaryOperator<String> expand = value -> value.replace("$boss", bossName)
                 .replace("$weapon", familyName).replace("$item", familyName).replace("$difficulty", difficultyName);
-        String model = fields.getFmmItemModel();
-        if ((model == null || model.isBlank()) && family.magicType() != null) model = family.magicType().fmmItemId();
-        ItemStack result = ItemConstructor.constructItem(Math.max(1, level), expand.apply(fields.getName()),
-                fields.getMaterial(), nativeEnchantments, customEnchantments, effects,
-                fields.getLore().stream().map(expand).toList(), source, owner, false,
-                fields.getCustomModelID(), fields.getEquipmentModelID(), fields.isSoulbound(), fields.getFilename(),
-                fields.getScriptedItem(), fields.getWeaponType(), model, construction);
-        if (family.isWeapon() && (construction == null ? WeaponIdentityResolver.progressionSkill(result) : construction.skill(result)) != family.skill())
-            throw new IllegalStateException("Custom item " + fields.getFilename() + " lost its " + family.skill() + " identity");
-        return result;
+        String authoredModel = fields.getFmmItemModel();
+        String model = (authoredModel == null || authoredModel.isBlank()) && family.magicType() != null
+                ? family.magicType().fmmItemId() : authoredModel;
+        String name = expand.apply(fields.getName());
+        var lore = fields.getLore().stream().map(expand).toList();
+        return tier -> {
+            ItemStack result = ItemConstructor.constructItem(Math.max(1, tier), name,
+                    fields.getMaterial(), nativeEnchantments, customEnchantments, effects,
+                    lore, source, owner, false,
+                    fields.getCustomModelID(), fields.getEquipmentModelID(), fields.isSoulbound(), fields.getFilename(),
+                    fields.getScriptedItem(), fields.getWeaponType(), model, construction);
+            if (result == null) return null;
+            if (family.isWeapon() && (construction == null ? WeaponIdentityResolver.progressionSkill(result) : construction.skill(result)) != family.skill())
+                throw new IllegalStateException("Custom item " + fields.getFilename() + " lost its " + family.skill() + " identity");
+            return result;
+        };
     }
 }

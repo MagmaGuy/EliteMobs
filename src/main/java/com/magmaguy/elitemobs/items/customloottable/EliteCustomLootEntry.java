@@ -7,6 +7,7 @@ import com.magmaguy.elitemobs.instanced.MatchInstance;
 import com.magmaguy.elitemobs.instanced.dungeons.DungeonInstance;
 import com.magmaguy.elitemobs.instanced.dungeons.DifficultyResolver;
 import com.magmaguy.elitemobs.items.ItemDisplayNames;
+import com.magmaguy.elitemobs.items.ScalableItemConstructor;
 import com.magmaguy.elitemobs.items.customitems.CustomItem;
 import com.magmaguy.elitemobs.mobconstructor.EliteEntity;
 import com.magmaguy.elitemobs.mobconstructor.custombosses.CustomBossEntity;
@@ -260,13 +261,13 @@ public class EliteCustomLootEntry extends CustomLootEntry implements Serializabl
                 Logger.warn("Failed to generate a custom item for the boss " + eliteEntity.getName() + "! The configuration file for one of its loot items is not correctly configured.");
                 return delivered;
             }
-            ItemStack itemStack = customItem.generateItemStack(itemTier, null, eliteEntity);
-            if (itemStack == null) {
+            SharedLootItem roll = ScalableItemConstructor.rollSharedItem(itemTier, itemTier, customItem, eliteEntity);
+            if (roll.original() == null) {
                 Logger.warn("A custom item for boss " + eliteEntity.getName() + " was null! This item will be skipped.");
                 return delivered;
             }
             if (sharedLootTable == null) sharedLootTable = new SharedLootTable(eliteEntity);
-            delivered |= sharedLootTable.addLoot(itemStack, getPermission());
+            delivered |= sharedLootTable.addRoll(roll, getPermission());
         }
         return delivered;
     }
@@ -280,13 +281,13 @@ public class EliteCustomLootEntry extends CustomLootEntry implements Serializabl
                         + "! The configuration file for one of its loot items is not correctly configured.");
                 return pooledAnyItem ? GroupDelivery.DELIVERED : GroupDelivery.SKIPPED;
             }
-            ItemStack itemStack = customItem.generateItemStack(itemTier, null, eliteEntity);
-            if (itemStack == null) {
+            SharedLootItem roll = ScalableItemConstructor.rollSharedItem(itemTier, itemTier, customItem, eliteEntity);
+            if (roll.original() == null) {
                 Logger.warn("A custom item for boss " + eliteEntity.getName()
                         + " was null! This item will be skipped.");
                 return pooledAnyItem ? GroupDelivery.DELIVERED : GroupDelivery.SKIPPED;
             }
-            if (!SharedLootTable.addPartyLoot(eliteEntity, contributor, itemStack, getPermission(), null)) {
+            if (!SharedLootTable.addPartyRoll(eliteEntity, contributor, roll, getPermission(), null)) {
                 // The lockout-aware eligibility check may reject a pool which looked viable before
                 // the item was generated. Fall back to the normal personal path only if nothing was
                 // already committed to the vote, preventing either item loss or duplication.

@@ -8,6 +8,8 @@ import com.magmaguy.elitemobs.config.ClassLootSettingsConfig.Difficulty;
 import com.magmaguy.elitemobs.config.ClassLootSettingsConfig.Rank;
 import com.magmaguy.elitemobs.combatsystem.ScaledCombatRewardResolver;
 import com.magmaguy.elitemobs.items.customloottable.SharedLootTable;
+import com.magmaguy.elitemobs.items.customloottable.SharedLootItem;
+import com.magmaguy.elitemobs.items.itemconstructor.ClassLootItemConstructor;
 import com.magmaguy.elitemobs.mobconstructor.custombosses.InstancedBossEntity;
 import com.magmaguy.elitemobs.parties.PartyManager;
 import com.magmaguy.elitemobs.playerdata.database.PlayerData;
@@ -39,7 +41,8 @@ public final class ClassLootCoverage {
                         && boss.getDamagers().get(player) / boss.getMaxHealth() >= .1).toList();
         for (Player player : contributors) {
             if (ThreadLocalRandom.current().nextDouble() >= chance) continue;
-            int level = Math.max(1, (int) LootTables.setItemTier(ScaledCombatRewardResolver.getRewardLevel(boss, player)));
+            int rewardLevel = ScaledCombatRewardResolver.getRewardLevel(boss, player);
+            int level = Math.max(1, (int) LootTables.setItemTier(rewardLevel));
             boolean partyPool = !dungeonPool && PartyManager.shouldUsePartyLoot(player, boss);
             List<Player> audience = List.of(player);
             if (dungeonPool) audience = contributors;
@@ -53,16 +56,21 @@ public final class ClassLootCoverage {
             var selected = ClassLootSelection.selectEntry(eligible, preferenceOwner);
             if (selected == null || !selected.willDrop(preferenceOwner, boss)) continue;
             for (int copy = 0; copy < selected.getAmount(); copy++) {
-                ItemStack item = new ClassLootPool(difficulty, rank).construct(selected, level,
-                        dungeonPool || partyPool ? null : player, boss, boss.getName());
-                if (item == null) continue;
+                var prepared = ClassLootItemConstructor.prepare(CustomItem.getCustomItem(selected.getFilename()),
+                        level, difficulty, rank, boss, dungeonPool || partyPool ? null : player, boss.getName(), null);
+                if (!dungeonPool && !partyPool) {
+                    LootTables.deliverGeneratedItem(player, boss, prepared.apply(level));
+                    continue;
+                }
+                SharedLootItem roll = SharedLootItem.roll(boss, rewardLevel, level, prepared);
+                if (roll.original() == null) continue;
                 if (dungeonPool) {
                     SharedLootTable table = SharedLootTable.getSharedLootTables().get(boss);
                     if (table == null) table = new SharedLootTable(boss);
-                    table.addLoot(item, selected.getPermission(), audience);
-                } else if ((!partyPool || !SharedLootTable.addPartyLoot(boss, player, item, selected.getPermission(), audience))
+                    table.addRoll(roll, selected.getPermission(), audience);
+                } else if (!SharedLootTable.addPartyRoll(boss, player, roll, selected.getPermission(), audience)
                         && (selected.getPermission().isEmpty() || player.hasPermission(selected.getPermission())))
-                    LootTables.deliverGeneratedItem(player, boss, item);
+                    LootTables.deliverGeneratedItem(player, boss, roll.original());
             }
         }
     }

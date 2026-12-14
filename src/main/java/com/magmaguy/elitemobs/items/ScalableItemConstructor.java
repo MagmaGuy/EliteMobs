@@ -1,6 +1,8 @@
 package com.magmaguy.elitemobs.items;
 
 import com.magmaguy.elitemobs.items.customitems.CustomItem;
+import com.magmaguy.elitemobs.items.customloottable.SharedLootItem;
+import com.magmaguy.elitemobs.items.itemconstructor.EnchantmentGenerator;
 import com.magmaguy.elitemobs.items.itemconstructor.ItemConstructor;
 import com.magmaguy.elitemobs.mobconstructor.EliteEntity;
 import org.bukkit.enchantments.Enchantment;
@@ -24,29 +26,28 @@ public class ScalableItemConstructor {
 
     public static ItemStack constructScalableItem(int itemTier, CustomItem customItem, Player player, EliteEntity eliteEntity) {
         if (player != null && !customItem.getPermission().isEmpty() && !player.hasPermission(customItem.getPermission())) return null;
-        HashMap<Enchantment, Integer> newEnchantmentList = updateDynamicEnchantments(customItem.getEnchantments());
-        newEnchantmentList = com.magmaguy.elitemobs.items.itemconstructor.EnchantmentGenerator.withProceduralEnchantments(
-                itemTier, customItem.getCustomItemsConfigFields(), newEnchantmentList);
-        return ItemConstructor.constructItem(
-                itemTier,
-                customItem.getCustomItemsConfigFields().getName(),
-                customItem.getCustomItemsConfigFields().getMaterial(),
-                newEnchantmentList,
-                com.magmaguy.elitemobs.items.itemconstructor.EnchantmentGenerator.withProceduralCustomEnchantments(
-                        itemTier, customItem.getCustomItemsConfigFields(), customItem.getCustomEnchantments()),
-                customItem.getPotionEffects(),
-                customItem.getCustomItemsConfigFields().getLore(),
-                eliteEntity,
-                player,
-                false,
-                customItem.getCustomItemsConfigFields().getCustomModelID(),
-                customItem.getCustomItemsConfigFields().getEquipmentModelID(),
-                customItem.getCustomItemsConfigFields().isSoulbound(),
-                customItem.getCustomItemsConfigFields().getFilename(),
-                customItem.getCustomItemsConfigFields().getScriptedItem(),
-                customItem.getCustomItemsConfigFields().getWeaponType(),
-                customItem.getCustomItemsConfigFields().getFmmItemModel()
-        );
+        return constructRolledItem(itemTier, customItem, player, eliteEntity, updateDynamicEnchantments(customItem.getEnchantments()));
+    }
+
+    /** The authored enchantment roll belongs to the item. Only procedural bonuses depend on the winning tier. */
+    public static SharedLootItem rollSharedItem(int rewardLevel, int tier, CustomItem item, EliteEntity source) {
+        if (item.getScalability() == CustomItem.Scalability.FIXED || !source.isScaledCombat())
+            return SharedLootItem.fixed(item.generateItemStack(tier, null, source));
+        var enchantments = updateDynamicEnchantments(item.getEnchantments());
+        int cap = item.getScalability() == CustomItem.Scalability.LIMITED ? item.getItemLevel() : Integer.MAX_VALUE;
+        return SharedLootItem.roll(source, rewardLevel, tier, target ->
+                constructRolledItem(Math.min(target, cap), item, null, source, enchantments));
+    }
+
+    private static ItemStack constructRolledItem(int tier, CustomItem item, Player player, EliteEntity source,
+                                                 HashMap<Enchantment, Integer> enchantments) {
+        var fields = item.getCustomItemsConfigFields();
+        return ItemConstructor.constructItem(tier, fields.getName(), fields.getMaterial(),
+                EnchantmentGenerator.withProceduralEnchantments(tier, fields, enchantments),
+                EnchantmentGenerator.withProceduralCustomEnchantments(tier, fields, item.getCustomEnchantments()),
+                item.getPotionEffects(), fields.getLore(), source, player, false, fields.getCustomModelID(),
+                fields.getEquipmentModelID(), fields.isSoulbound(), fields.getFilename(), fields.getScriptedItem(),
+                fields.getWeaponType(), fields.getFmmItemModel());
     }
 
     private static HashMap<Enchantment, Integer> updateDynamicEnchantments(HashMap<Enchantment, Integer> enchantmentsList) {
@@ -125,33 +126,7 @@ public class ScalableItemConstructor {
 
     public static ItemStack constructLimitedItem(int itemTier, CustomItem customItem, Player player, EliteEntity eliteEntity) {
         if (player != null && !LootItemPolicy.canReceive(customItem, player)) return null;
-        int adjustedItemLevel = Math.min(itemTier, customItem.getItemLevel());
-
-        HashMap<Enchantment, Integer> newEnchantmentList = updateDynamicEnchantments(customItem.getEnchantments());
-        newEnchantmentList = com.magmaguy.elitemobs.items.itemconstructor.EnchantmentGenerator.withProceduralEnchantments(
-                adjustedItemLevel, customItem.getCustomItemsConfigFields(), newEnchantmentList);
-
-        return ItemConstructor.constructItem(
-                adjustedItemLevel,
-                customItem.getCustomItemsConfigFields().getName(),
-                customItem.getCustomItemsConfigFields().getMaterial(),
-                newEnchantmentList,
-                com.magmaguy.elitemobs.items.itemconstructor.EnchantmentGenerator.withProceduralCustomEnchantments(
-                        adjustedItemLevel, customItem.getCustomItemsConfigFields(), customItem.getCustomEnchantments()),
-                customItem.getPotionEffects(),
-                customItem.getCustomItemsConfigFields().getLore(),
-                eliteEntity,
-                player,
-                false,
-                customItem.getCustomItemsConfigFields().getCustomModelID(),
-                customItem.getCustomItemsConfigFields().getEquipmentModelID(),
-                customItem.getCustomItemsConfigFields().isSoulbound(),
-                customItem.getCustomItemsConfigFields().getFilename(),
-                customItem.getCustomItemsConfigFields().getScriptedItem(),
-                customItem.getCustomItemsConfigFields().getWeaponType(),
-                customItem.getCustomItemsConfigFields().getFmmItemModel()
-        );
-
+        return constructRolledItem(Math.min(itemTier, customItem.getItemLevel()), customItem, player, eliteEntity,
+                updateDynamicEnchantments(customItem.getEnchantments()));
     }
-
 }
