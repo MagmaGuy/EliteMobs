@@ -42,6 +42,7 @@ import java.lang.reflect.Field;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.IntFunction;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -243,8 +244,9 @@ class ExternalInstanceLootTest {
     private MockedStatic<ClassLootItemConstructor> classConstruction() {
         var construction = mockStatic(ClassLootItemConstructor.class);
         construction.when(() -> ClassLootItemConstructor.available(any(), any(), any())).thenReturn(true);
-        construction.when(() -> ClassLootItemConstructor.construct(any(), anyInt(), any(), any(), any(), any()))
-                .thenAnswer(ignored -> new ItemStack(Material.DIAMOND_SWORD));
+        construction.<IntFunction<ItemStack>>when(() -> ClassLootItemConstructor.prepare(
+                        any(), anyInt(), any(), any(), any(), any(), any(), any()))
+                .thenReturn(level -> new ItemStack(Material.DIAMOND_SWORD));
         return construction;
     }
 
