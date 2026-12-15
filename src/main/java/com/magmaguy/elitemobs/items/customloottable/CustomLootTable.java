@@ -30,38 +30,35 @@ public class CustomLootTable implements Serializable {
     private int rewardChoices;
     @Getter
     private double rewardChoiceChance = 1;
-    private final Map<Integer, List<CustomLootEntry>> waveRewards = new HashMap();
+    private final Map<Integer, List<CustomLootEntry>> waveRewards = new HashMap<>();
+    private enum Source { STANDARD, QUEST, ARENA }
 
     public CustomLootTable() {
     }
 
     public CustomLootTable(CustomBossesConfigFields customBossesConfigFields) {
         List<Object> rawStrings = customBossesConfigFields.getUniqueLootList();
-        parseConfig(rawStrings, customBossesConfigFields.getFilename());
+        parseConfig(rawStrings, customBossesConfigFields.getFilename(), Source.STANDARD);
     }
 
     public CustomLootTable(CustomTreasureChestConfigFields treasureChestConfigFields) {
         List<Object> rawStrings = treasureChestConfigFields.getLootList();
-        parseConfig(rawStrings, treasureChestConfigFields.getFilename());
+        parseConfig(rawStrings, treasureChestConfigFields.getFilename(), Source.STANDARD);
     }
 
     public CustomLootTable(CustomQuestsConfigFields questsConfigFields) {
         rewardChoices = questsConfigFields.getRewardChoices();
         rewardChoiceChance = questsConfigFields.getRewardChoiceChance();
-        parseConfig(questsConfigFields.getCustomRewardsList(), questsConfigFields.getFilename(), true);
+        parseConfig(questsConfigFields.getCustomRewardsList(), questsConfigFields.getFilename(), Source.QUEST);
         if (choices.isEmpty()) rewardChoices = 0;
     }
 
     public CustomLootTable(CustomArenasConfigFields customArenasConfigFields) {
         List<Object> rawStrings = customArenasConfigFields.getRawArenaRewards();
-        parseConfig(rawStrings, customArenasConfigFields.getFilename());
+        parseConfig(rawStrings, customArenasConfigFields.getFilename(), Source.ARENA);
     }
 
-    private void parseConfig(List<?> lootTable, String filename) {
-        parseConfig(lootTable, filename, false);
-    }
-
-    private void parseConfig(List<?> lootTable, String filename, boolean quest) {
+    private void parseConfig(List<?> lootTable, String filename, Source source) {
         if (lootTable == null) return;
         for (Object raw : lootTable) {
             try {
@@ -76,7 +73,7 @@ public class CustomLootTable implements Serializable {
                     } else new EliteCustomLootEntry(entries, value, filename);
                 } else {
                     Map<String, Object> definition = CustomLootEntry.fields(raw);
-                    if (quest && definition.containsKey("choice")) {
+                    if (source == Source.QUEST && definition.containsKey("choice")) {
                         String choice = String.valueOf(definition.remove("choice"));
                         if ("true".equalsIgnoreCase(choice)) {
                             if (rewardChoices == 0) rewardChoices = 1;
@@ -96,7 +93,7 @@ public class CustomLootTable implements Serializable {
                         new CommandLootTable(entries, definition, filename);
                     else if (scrapTier > 0)
                         new CurrencyCustomLootEntry(entries, retiredScrapReward(definition, scrapTier), filename);
-                    else new EliteCustomLootEntry(entries, definition, filename);
+                    else new EliteCustomLootEntry(entries, definition, filename, source == Source.ARENA);
                 }
             } catch (RuntimeException failure) {
                 CustomLootEntry.errorMessage(String.valueOf(raw), filename, failure.getMessage());
@@ -236,9 +233,17 @@ public class CustomLootTable implements Serializable {
     }
 
     public void arenaReward(Player player, int wave) {
-        if (waveRewards.get(wave) == null) return;
-        waveRewards.get(wave).forEach(reward -> {
-            if (reward.willDrop(player)) reward.directDrop(reward.getItemLevel(), player);
-        });
+        arenaReward(player, wave, 1);
+    }
+
+    /** Resolve at payout, keeping the shared loot definition reusable across runs and players. */
+    public void arenaReward(Player player, int wave, int highestArenaMobLevel) {
+        for (CustomLootEntry reward : waveRewards.getOrDefault(wave, List.of())) {
+            if (!reward.willDrop(player)) continue;
+            // Waves with no EliteMobs boss have no tracked level, so use the usual level 1 default.
+            int level = reward instanceof EliteCustomLootEntry item && item.isDynamicArenaLevel()
+                    ? Math.max(1, highestArenaMobLevel) : reward.getItemLevel();
+            reward.directDrop(level, player);
+        }
     }
 }

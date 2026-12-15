@@ -32,9 +32,12 @@ public class EliteCustomLootEntry extends CustomLootEntry implements Serializabl
     public List<String> getDifficultyIDs() { return difficultyIDs == null ? null : List.copyOf(difficultyIDs); }
     private List<String> difficultyIDs = null;
     private final String configFilename;
+    @Getter
+    private final boolean dynamicArenaLevel;
 
     public EliteCustomLootEntry(List<CustomLootEntry> entries, String rawString, String configFilename) {
         this.configFilename = configFilename;
+        this.dynamicArenaLevel = false;
         Map<String, Object> definition;
         if (!rawString.contains("=")) {
             String[] legacy = rawString.split(":", -1);
@@ -49,8 +52,16 @@ public class EliteCustomLootEntry extends CustomLootEntry implements Serializabl
     }
 
     public EliteCustomLootEntry(List<CustomLootEntry> entries, Map<?, ?> configMap, String configFilename) {
+        this(entries, configMap, configFilename, false);
+    }
+
+    EliteCustomLootEntry(List<CustomLootEntry> entries, Map<?, ?> configMap, String configFilename, boolean arena) {
         this.configFilename = configFilename;
-        parse(fields(configMap));
+        Map<String, Object> definition = fields(configMap);
+        dynamicArenaLevel = arena && definition.get("itemlevel") instanceof String level
+                && level.equalsIgnoreCase("dynamic");
+        if (dynamicArenaLevel) definition.remove("itemlevel");
+        parse(definition);
         register(entries, configMap.toString());
     }
 

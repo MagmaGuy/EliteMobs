@@ -456,7 +456,7 @@ public class ArenaInstance extends MatchInstance {
                     return;
                 }
             }
-            customArenasConfigFields.getArenaRewards().arenaReward(player, currentWave - 1);
+            customArenasConfigFields.getArenaRewards().arenaReward(player, currentWave - 1, highestArenaMobLevel);
         });
     }
 
