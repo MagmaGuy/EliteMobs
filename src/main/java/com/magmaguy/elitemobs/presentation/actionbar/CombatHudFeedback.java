@@ -51,8 +51,7 @@ final class CombatHudFeedback {
 
     /** Use ordinary characters, not class-specific glyphs. Bound unusually long translations. */
     static BaseComponent[] className(String name) {
-        String plain = org.bukkit.ChatColor.stripColor(org.bukkit.ChatColor.translateAlternateColorCodes('&', name))
-                .replace('\n', ' ').replace('\r', ' ');
+        String plain = plainClassName(name);
         int[] points = plain.codePoints().toArray();
         int width = 0;
         for (int point : points) width += CLASS_NAME_METRICS[point] >> 2;
@@ -73,6 +72,12 @@ final class CombatHudFeedback {
         label.setColor(net.md_5.bungee.api.ChatColor.of("#fff0be"));
         shadow(label, new Color(0, true));
         return new BaseComponent[]{label};
+    }
+
+    /** A class name as the label draws it: no colour codes, one line. The pack export cuts the font to these. */
+    static String plainClassName(String name) {
+        return org.bukkit.ChatColor.stripColor(org.bukkit.ChatColor.translateAlternateColorCodes('&', name))
+                .replace('\n', ' ').replace('\r', ' ');
     }
 
     private static int widthInHalfPixels(BaseComponent[] components, short[] metrics) {

@@ -1,0 +1,136 @@
+package com.magmaguy.elitemobs.presentation.actionbar;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Stream;
+
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+/** What the pack export writes for the class-name font, into a folder standing in for the exported pack. */
+final class ClassNameFontExportTest {
+    private static final String FONT = "assets/elitemobs/font/combat_hud_class_name.json";
+    private static final String SHEETS = "assets/elitemobs/textures/font/combat_hud_unicode/";
+    private static final ClassNameFontExport.Source SHIPPED = path -> {
+        InputStream in = ClassNameFontExportTest.class.getClassLoader().getResourceAsStream("em_rsp_defaults/" + path);
+        if (in == null) throw new IOException("missing " + path);
+        return in;
+    };
+
+    @TempDir
+    Path folder;
+
+    @Test
+    void writesTheFontAndExactlyTheSheetsItNames() throws Exception {
+        Path pack = folder.resolve("pack");
+
+        assertTrue(ClassNameFontExport.write(pack, folder.resolve("key"), "jar-1", points("聖騎士 광전사"), SHIPPED));
+
+        Set<String> named = new TreeSet<>();
+        JsonObject font = JsonParser.parseString(Files.readString(pack.resolve(FONT))).getAsJsonObject();
+        for (JsonElement provider : font.getAsJsonArray("providers")) {
+            JsonObject object = provider.getAsJsonObject();
+            if (object.has("file") && object.get("file").getAsString().startsWith(ClassNameFontSubset.UNICODE_SHEETS))
+                named.add(object.get("file").getAsString().substring(ClassNameFontSubset.UNICODE_SHEETS.length()));
+        }
+        assertFalse(named.isEmpty());
+        assertEquals(named, sheetsIn(pack));
+    }
+
+    @Test
+    void sheetsOfAnEarlierRequestAreRemovedAndTheLicenceStays() throws Exception {
+        Path pack = folder.resolve("pack");
+        Files.createDirectories(pack.resolve(SHEETS));
+        Files.write(pack.resolve(SHEETS + "w16_7.png"), new byte[]{1});
+        Files.writeString(pack.resolve(SHEETS + "LICENSE.txt"), "licence");
+
+        ClassNameFontExport.write(pack, folder.resolve("key"), "jar-1", points("Paladin"), SHIPPED);
+
+        assertEquals(Set.of(), sheetsIn(pack), "Latin names need no sheet, and the stale one must go");
+        assertEquals("licence", Files.readString(pack.resolve(SHEETS + "LICENSE.txt")));
+    }
+
+    @Test
+    void sameCharactersFromTheSameJarAreNotWrittenAgain() throws Exception {
+        Path pack = folder.resolve("pack");
+        ClassNameFontExport.write(pack, folder.resolve("key"), "jar-1", points("聖騎士"), SHIPPED);
+        Files.writeString(pack.resolve(FONT), "left alone");
+
+        assertFalse(ClassNameFontExport.write(pack, folder.resolve("key"), "jar-1", points("士騎聖"), SHIPPED));
+        assertEquals("left alone", Files.readString(pack.resolve(FONT)));
+    }
+
+    @Test
+    void newCharactersANewJarOrAMissingFontWriteAgain() throws Exception {
+        Path pack = folder.resolve("pack");
+        Path key = folder.resolve("key");
+        ClassNameFontExport.write(pack, key, "jar-1", points("聖騎士"), SHIPPED);
+        String first = Files.readString(pack.resolve(FONT));
+
+        assertTrue(ClassNameFontExport.write(pack, key, "jar-1", points("광전사"), SHIPPED), "other characters");
+        assertNotEquals(first, Files.readString(pack.resolve(FONT)));
+        assertTrue(ClassNameFontExport.write(pack, key, "jar-2", points("광전사"), SHIPPED), "another jar");
+        Files.delete(pack.resolve(FONT));
+        assertTrue(ClassNameFontExport.write(pack, key, "jar-2", points("광전사"), SHIPPED), "a pack without the font");
+    }
+
+    @Test
+    void fullFontIsTheShippedOneFileForFile() throws Exception {
+        Path pack = folder.resolve("pack");
+        Files.createDirectories(pack.resolve(SHEETS));
+        Files.write(pack.resolve(SHEETS + "w16_999.png"), new byte[]{1});
+
+        ClassNameFontExport.writeFull(pack, folder.resolve("key"), SHIPPED);
+
+        try (InputStream shipped = SHIPPED.open(FONT)) {
+            assertArrayEquals(shipped.readAllBytes(), Files.readAllBytes(pack.resolve(FONT)));
+        }
+        Set<String> sheets = sheetsIn(pack);
+        assertEquals(447, sheets.size());
+        assertFalse(sheets.contains("w16_999.png"));
+        try (InputStream shipped = SHIPPED.open(SHEETS + "w16_0.png")) {
+            assertArrayEquals(shipped.readAllBytes(), Files.readAllBytes(pack.resolve(SHEETS + "w16_0.png")));
+        }
+        assertTrue(ClassNameFontExport.write(pack, folder.resolve("key"), "jar-1", points("Paladin"), SHIPPED),
+                "a later export may cut the full font down again");
+    }
+
+    @Test
+    void ownsTheFontAndItsSheetsOnly() {
+        assertTrue(ClassNameFontExport.owns(FONT));
+        assertTrue(ClassNameFontExport.owns(SHEETS + "w16_0.png"));
+        assertTrue(ClassNameFontExport.owns(FONT.replace('/', '\\')), "Windows separators from a directory walk");
+        assertFalse(ClassNameFontExport.owns(SHEETS + "LICENSE.txt"));
+        assertFalse(ClassNameFontExport.owns("assets/elitemobs/font/combat_hud_feedback.json"));
+        assertFalse(ClassNameFontExport.owns("assets/elitemobs/textures/font/other/w16_0.png"));
+    }
+
+    private static Set<Integer> points(String text) {
+        Set<Integer> points = new TreeSet<>();
+        text.codePoints().forEach(points::add);
+        return points;
+    }
+
+    private static Set<String> sheetsIn(Path pack) throws IOException {
+        Path directory = pack.resolve(SHEETS);
+        if (!Files.isDirectory(directory)) return Set.of();
+        try (Stream<Path> files = Files.list(directory)) {
+            Set<String> names = new TreeSet<>();
+            files.map(path -> path.getFileName().toString()).filter(name -> name.endsWith(".png")).forEach(names::add);
+            return names;
+        }
+    }
+}

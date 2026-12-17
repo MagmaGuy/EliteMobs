@@ -1,6 +1,7 @@
 package com.magmaguy.elitemobs.config;
 
 import com.magmaguy.elitemobs.MetadataHandler;
+import com.magmaguy.elitemobs.presentation.actionbar.ClassNameFontExport;
 import com.magmaguy.magmacore.util.FileUtils;
 import com.magmaguy.magmacore.util.Logger;
 
@@ -29,6 +30,7 @@ import java.util.stream.Stream;
 public class ConfigurationExporter {
     private static final String RSP_RESOURCE_PATH = "em_rsp_defaults";
     private static final String CHECKSUM_FILE = ".rsp_checksum";
+    private static final String CLASS_NAME_FONT_KEY_FILE = ".class_name_font";
 
     private ConfigurationExporter() {
     }
@@ -86,7 +88,9 @@ public class ConfigurationExporter {
         }
 
         if (!needsCopy) {
-            return; // Resource pack is up to date
+            // The pack is up to date with the jar; its class-name font still follows the server's language.
+            exportClassNameFont(targetPath, exportsPath, jarChecksum);
+            return;
         }
 
         // Stage into a sibling tmp directory first, then swap it in, so a crash mid-copy never
@@ -107,6 +111,7 @@ public class ConfigurationExporter {
 
         // Copy resources from jar into the staging directory
         copyResourceFolder(RSP_RESOURCE_PATH, stagingPath);
+        exportClassNameFont(stagingPath, exportsPath, jarChecksum);
 
         // Swap the staged copy into place while retaining the old complete tree until the new one
         // is live. A direct delete-then-move leaves no resource pack if the process stops between
@@ -134,6 +139,34 @@ public class ConfigurationExporter {
             Files.move(checksumStaging, checksumFile, StandardCopyOption.REPLACE_EXISTING);
         }
         Logger.info("Resource pack exported to resource_pack folder.");
+    }
+
+    /**
+     * The class-name font is not copied from the jar: it is cut down to the characters this server's class names
+     * use. If that fails, the whole font is exported as it used to be, so the HUD label always has its font.
+     */
+    private static void exportClassNameFont(Path packPath, Path exportsPath, String jarChecksum) {
+        Path keyFile = exportsPath.resolve(CLASS_NAME_FONT_KEY_FILE);
+        try {
+            ClassNameFontExport.write(packPath, keyFile, jarChecksum, ClassNameFontExport.classNameCodePoints(),
+                    ConfigurationExporter::openShippedPackFile);
+        } catch (IOException | RuntimeException | LinkageError failure) {
+            Logger.warn("Could not cut the class name font down to this server's class names (" + failure
+                    + "). Exporting the whole font instead.");
+            try {
+                ClassNameFontExport.writeFull(packPath, keyFile, ConfigurationExporter::openShippedPackFile);
+            } catch (IOException | RuntimeException fallbackFailure) {
+                Logger.warn("Failed to export the class name font! Tell the dev!");
+                fallbackFailure.printStackTrace();
+            }
+        }
+    }
+
+    private static InputStream openShippedPackFile(String packPath) throws IOException {
+        InputStream stream = MetadataHandler.PLUGIN.getClass().getClassLoader()
+                .getResourceAsStream(RSP_RESOURCE_PATH + "/" + packPath);
+        if (stream == null) throw new IOException("Resource not found: " + RSP_RESOURCE_PATH + "/" + packPath);
+        return stream;
     }
 
     /**
@@ -197,7 +230,7 @@ public class ConfigurationExporter {
                     if (entryName.startsWith(resourcePath + "/")) {
                         // Get relative path from resource root
                         String relativePath = entryName.substring(resourcePath.length() + 1);
-                        if (relativePath.isEmpty()) continue;
+                        if (relativePath.isEmpty() || ClassNameFontExport.owns(relativePath)) continue;
 
                         Path targetFile = targetPath.resolve(relativePath);
 
@@ -233,6 +266,7 @@ public class ConfigurationExporter {
         }
         for (Path sourcePath : sourcePaths) {
             Path targetFile = target.resolve(source.relativize(sourcePath));
+            if (ClassNameFontExport.owns(source.relativize(sourcePath).toString())) continue;
             if (Files.isDirectory(sourcePath)) {
                 Files.createDirectories(targetFile);
             } else {
