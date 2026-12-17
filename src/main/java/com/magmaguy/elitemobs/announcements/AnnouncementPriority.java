@@ -12,6 +12,7 @@ public class AnnouncementPriority {
     }
 
     public static void announce(String message, World world, int announcementPriority) {
+        if (message == null || message.isBlank()) return;
         if (announcementPriority == 1 && !EventsConfig.isAnnouncementBroadcastWorldOnly())
             Bukkit.broadcastMessage(ChatColorConverter.convert(message));
         else
