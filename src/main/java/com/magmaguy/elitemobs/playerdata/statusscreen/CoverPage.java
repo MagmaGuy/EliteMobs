@@ -7,7 +7,10 @@ import com.magmaguy.elitemobs.config.AdvancedCombatSystemConfig;
 import com.magmaguy.elitemobs.config.SkillsConfig;
 import com.magmaguy.elitemobs.config.menus.premade.PlayerStatusMenuConfig;
 import com.magmaguy.elitemobs.config.PartyConfig;
+import com.magmaguy.elitemobs.advancedcombat.menu.ClassMenuText;
 import com.magmaguy.elitemobs.advancedcombat.menu.ClassSelectionMenu;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassText;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassUiText;
 import com.magmaguy.elitemobs.parties.PartyInventoryMenu;
 import com.magmaguy.magmacore.util.ItemStackGenerator;
 import net.md_5.bungee.api.chat.ClickEvent;
@@ -22,6 +25,7 @@ import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -140,15 +144,11 @@ public class CoverPage {
         throw new IllegalStateException("The player status inventory has no free slot for [Beta] Advanced Combat System classes");
     }
 
-    private static ItemStack classesItem() {
-        return ItemStackGenerator.generateItemStack(
-                Material.NETHER_STAR,
-                "&dClasses",
-                List.of(
-                        "&7Inspect class branches, requirements,",
-                        "&7levels, and your active selection.",
-                        "",
-                        "&eClick to open."));
+    static ItemStack classesItem() {
+        List<String> lore = new ArrayList<>(ClassMenuText.wrap("&7", ClassText.ui(ClassUiText.CLASSES_BUTTON_DESCRIPTION)));
+        lore.add("");
+        lore.add(ClassText.ui(ClassUiText.CLICK_TO_OPEN));
+        return ItemStackGenerator.generateItemStack(Material.NETHER_STAR, "&d" + ClassText.ui(ClassUiText.CLASSES_TITLE), lore);
     }
 
     public static class CoverPageEvents implements Listener {

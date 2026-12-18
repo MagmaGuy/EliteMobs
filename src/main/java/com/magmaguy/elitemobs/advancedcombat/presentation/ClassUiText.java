@@ -121,6 +121,13 @@ public enum ClassUiText {
     CLOSE("close", "&cClose"),
     CLOSE_TOOLTIP("closeTooltip", "&7Close this menu."),
 
+    // The Classes entry of the player status menu (/em) and its dialog; the name is CLASSES_TITLE
+    CLASSES_BUTTON_DESCRIPTION("classesButtonDescription",
+            "Inspect class branches, requirements, levels, and your active selection."),
+    CLICK_TO_OPEN("clickToOpen", "&eClick to open."),
+    CLASSES_DIALOG_BODY("classesDialogBody", "&7Choose a class and inspect its progression."),
+    OPEN_CLASSES("openClasses", "Open Classes"),
+
     // Menu actions
     FORM_GONE_REFRESHED("formGoneRefreshed", "&cThat class form no longer exists. The class list has been refreshed."),
     ACTION_EXPIRED("actionExpired", "&eThat class-menu action expired. A fresh menu has been opened."),

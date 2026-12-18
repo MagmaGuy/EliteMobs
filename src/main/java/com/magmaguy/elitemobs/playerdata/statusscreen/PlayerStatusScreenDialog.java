@@ -3,6 +3,8 @@ package com.magmaguy.elitemobs.playerdata.statusscreen;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassText;
+import com.magmaguy.elitemobs.advancedcombat.presentation.ClassUiText;
 import com.magmaguy.elitemobs.config.AdvancedCombatSystemConfig;
 import com.magmaguy.elitemobs.config.SkillsConfig;
 import com.magmaguy.elitemobs.config.PartyConfig;
@@ -479,19 +481,29 @@ public class PlayerStatusScreenDialog {
     }
 
     private static DialogManager.MultiActionDialogBuilder buildClassesDialog() {
+        ClassesDialogText text = classesDialogText();
         DialogManager.MultiActionDialogBuilder builder = new DialogManager.MultiActionDialogBuilder()
-                .title("<g:#6D3AA8:#A855F7>⚗ Classes</g>")
+                .title(text.title())
                 .columns(1)
-                .addBody(DialogManager.PlainMessageBody.of(
-                        "&7Choose a class and inspect its progression.")
+                .addBody(DialogManager.PlainMessageBody.of(text.body())
                         .width(DIALOG_WIDTH));
 
         builder.addAction(DialogManager.ActionButton.of(
-                "<g:#267A78:#58B8A9>Open Classes</g>",
+                text.button(),
                 new DialogManager.RunCommandAction("/elitemobs class"))
                 .width(DIALOG_WIDTH));
         addBackButton(builder);
         return builder;
+    }
+
+    /** What the Classes page of the status dialog says. */
+    static ClassesDialogText classesDialogText() {
+        return new ClassesDialogText("<g:#6D3AA8:#A855F7>⚗ " + ClassText.ui(ClassUiText.CLASSES_TITLE) + "</g>",
+                ClassText.ui(ClassUiText.CLASSES_DIALOG_BODY),
+                "<g:#267A78:#58B8A9>" + ClassText.ui(ClassUiText.OPEN_CLASSES) + "</g>");
+    }
+
+    record ClassesDialogText(String title, String body, String button) {
     }
 
     private static DialogManager.MultiActionDialogBuilder buildPartyDialog(Player player) {

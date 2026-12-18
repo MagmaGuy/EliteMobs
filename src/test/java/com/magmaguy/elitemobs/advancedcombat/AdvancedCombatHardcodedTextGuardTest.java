@@ -41,6 +41,9 @@ class AdvancedCombatHardcodedTextGuardTest {
             "advancedcombat/classes/ClassResourceType.java",
             "resource names and descriptions; ClassText.resourceName/resourceDescription translate them by type");
 
+    private static final String ITEM_TEXT = "built-in custom item name or lore; staff() and wand() register it as content "
+            + "text through TranslationsConfig.addText, as an item file's name and lore are";
+
     /** Individual literals that look like player text but are not, or are translated elsewhere. */
     private static final Map<String, String> ALLOWED = allowed();
 
@@ -54,23 +57,23 @@ class AdvancedCombatHardcodedTextGuardTest {
                 "a content-requirement reason; ClassText.blockerReason translates it through ClassText.text");
         allow(allowed, "advancedcombat/weapons/AdvancedMagicWeaponItems.java",
                 "<gradient:#76EFC4:#00C96E:#0A7A44>Advanced Staff of Wonders</gradient>",
-                "custom item default; CustomItemsConfigFields makes name and lore translatable per item file");
+                ITEM_TEXT);
         allow(allowed, "advancedcombat/weapons/AdvancedMagicWeaponItems.java",
-                "&7Left-click for a weak close-range strike.", "custom item lore, translated by CustomItemsConfigFields");
+                "&7Left-click for a weak close-range strike.", ITEM_TEXT);
         allow(allowed, "advancedcombat/weapons/AdvancedMagicWeaponItems.java",
-                "&7Right-click to launch a slow area fireball.", "custom item lore, translated by CustomItemsConfigFields");
+                "&7Right-click to launch a slow area fireball.", ITEM_TEXT);
         allow(allowed, "advancedcombat/weapons/AdvancedMagicWeaponItems.java",
-                "&8Scales with Staves and item level.", "custom item lore, translated by CustomItemsConfigFields");
+                "&8Scales with Staves and item level.", ITEM_TEXT);
         allow(allowed, "advancedcombat/weapons/AdvancedMagicWeaponItems.java",
                 "<gradient:#D9B8FF:#8A5CFF>Advanced Arcane Wand</gradient>",
-                "custom item default; CustomItemsConfigFields makes name and lore translatable per item file");
+                ITEM_TEXT);
         allow(allowed, "advancedcombat/weapons/AdvancedMagicWeaponItems.java",
-                "&7Left-click to fire an aim-assisted magic missile.", "custom item lore, translated by CustomItemsConfigFields");
+                "&7Left-click to fire an aim-assisted magic missile.", ITEM_TEXT);
         allow(allowed, "advancedcombat/weapons/AdvancedMagicWeaponItems.java",
                 "&7Missiles arc upward and sideways toward their target.",
-                "custom item lore, translated by CustomItemsConfigFields");
+                ITEM_TEXT);
         allow(allowed, "advancedcombat/weapons/AdvancedMagicWeaponItems.java",
-                "&8Scales with Wands and item level.", "custom item lore, translated by CustomItemsConfigFields");
+                "&8Scales with Wands and item level.", ITEM_TEXT);
         allow(allowed, "advancedcombat/AdvancedCombatSuggestion.java", "/em advancedcombat dismiss",
                 "a command the click runs, not text");
         return allowed;

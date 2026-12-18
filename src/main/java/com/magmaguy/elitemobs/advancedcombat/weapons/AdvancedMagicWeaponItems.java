@@ -2,6 +2,7 @@ package com.magmaguy.elitemobs.advancedcombat.weapons;
 
 import com.magmaguy.elitemobs.items.itemconstructor.ItemConstructionContext;
 import com.magmaguy.elitemobs.config.customitems.CustomItemsConfigFields;
+import com.magmaguy.elitemobs.config.translations.TranslationsConfig;
 import com.magmaguy.elitemobs.items.customitems.CustomItem;
 import com.magmaguy.elitemobs.skills.SkillType;
 import com.magmaguy.elitemobs.skills.WeaponIdentityResolver;
@@ -21,6 +22,18 @@ public final class AdvancedMagicWeaponItems {
     public static final String STAFF_FMM_ITEM_ID = MagicWeaponAPI.DEFAULT_STAFF_ID;
     public static final String WAND_FMM_ITEM_ID = MagicWeaponAPI.DEFAULT_WAND_ID;
     private static final List<String> DEBUG_LOADOUT_IDS = List.of(STAFF_ITEM_ID, WAND_ITEM_ID);
+    // Built in code rather than from an item file, so the name and lore are registered here the way an item file's
+    // are (CustomItemsConfigFields#processConfigFields): content text rows keyed by their English.
+    static final String STAFF_NAME = "<gradient:#76EFC4:#00C96E:#0A7A44>Advanced Staff of Wonders</gradient>";
+    static final List<String> STAFF_LORE = List.of(
+            "&7Left-click for a weak close-range strike.",
+            "&7Right-click to launch a slow area fireball.",
+            "&8Scales with Staves and item level.");
+    static final String WAND_NAME = "<gradient:#D9B8FF:#8A5CFF>Advanced Arcane Wand</gradient>";
+    static final List<String> WAND_LORE = List.of(
+            "&7Left-click to fire an aim-assisted magic missile.",
+            "&7Missiles arc upward and sideways toward their target.",
+            "&8Scales with Wands and item level.");
 
     private AdvancedMagicWeaponItems() {
     }
@@ -76,16 +89,13 @@ public final class AdvancedMagicWeaponItems {
         }
     }
 
-    private static CustomItemsConfigFields staff() {
+    static CustomItemsConfigFields staff() {
         CustomItemsConfigFields fields = new CustomItemsConfigFields(
                 STAFF_ITEM_ID + ".yml",
                 true,
                 staffMaterial(),
-                "<gradient:#76EFC4:#00C96E:#0A7A44>Advanced Staff of Wonders</gradient>",
-                List.of(
-                        "&7Left-click for a weak close-range strike.",
-                        "&7Right-click to launch a slow area fireball.",
-                        "&8Scales with Staves and item level."));
+                TranslationsConfig.addText(STAFF_ITEM_ID + ".yml", "name", STAFF_NAME),
+                TranslationsConfig.addText(STAFF_ITEM_ID + ".yml", "lore", STAFF_LORE));
         fields.setWeaponType(SkillType.STAVES);
         fields.setProceduralEnchantments(true);
         fields.setFmmItemModel(STAFF_FMM_ITEM_ID);
@@ -96,16 +106,13 @@ public final class AdvancedMagicWeaponItems {
         return fields;
     }
 
-    private static CustomItemsConfigFields wand() {
+    static CustomItemsConfigFields wand() {
         CustomItemsConfigFields fields = new CustomItemsConfigFields(
                 WAND_ITEM_ID + ".yml",
                 true,
                 Material.BLAZE_ROD,
-                "<gradient:#D9B8FF:#8A5CFF>Advanced Arcane Wand</gradient>",
-                List.of(
-                        "&7Left-click to fire an aim-assisted magic missile.",
-                        "&7Missiles arc upward and sideways toward their target.",
-                        "&8Scales with Wands and item level."));
+                TranslationsConfig.addText(WAND_ITEM_ID + ".yml", "name", WAND_NAME),
+                TranslationsConfig.addText(WAND_ITEM_ID + ".yml", "lore", WAND_LORE));
         fields.setWeaponType(SkillType.WANDS);
         fields.setProceduralEnchantments(true);
         fields.setFmmItemModel(WAND_FMM_ITEM_ID);
