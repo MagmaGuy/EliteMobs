@@ -178,7 +178,7 @@ public class WormholeManager {
         if (fields.isFlightPortal()) {
             addPlayerToCooldown(player, sourceEntry); // Step out and back in to reopen the menu.
             var transport = TransportModule.get();
-            if (transport == null) { Logger.sendMessage(player, "&cFlights are unavailable."); return; }
+            if (transport == null) { Logger.sendMessage(player, com.magmaguy.elitemobs.config.TransportConfig.getFlightsUnavailableMessage()); return; }
             Location anchor = sourceEntry.getLocation().clone();
             // The flight's countdown, direct or picked from the menu, tolerates settling into the portal; only leaving it cancels.
             double departureRadius = TELEPORT_DISTANCE_MULTIPLIER * fields.getSizeMultiplier() + SAFE_DISTANCE;

@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.transport;
 
+import com.magmaguy.elitemobs.config.TransportConfig;
 import com.magmaguy.elitemobs.npcs.NPCEntity;
 import com.magmaguy.magmacore.util.ChatColorConverter;
 import org.bukkit.*;
@@ -27,38 +28,38 @@ final class TransportMenu implements Listener, AutoCloseable {
         List<String> routes = npc.getNPCsConfigFields().getTransportRoutes().stream()
                 .filter(id -> module.files.get(id) != null).distinct().toList();
         if (routes.isEmpty() || routes.size() > 54) {
-            TransportModule.message(player, "This attendant needs between 1 and 54 configured destinations."); return;
+            TransportModule.message(player, TransportConfig.getAttendantDestinationCountMessage()); return;
         }
-        List<Option> options = routes.stream().map(id -> new Option("&6" + module.files.get(id).name(), "&7Click to board",
+        List<Option> options = routes.stream().map(id -> new Option("&6" + module.files.get(id).name(), TransportConfig.getBoardLore(),
                 Material.FEATHER, () -> {
                     if (npc.getNPCsConfigFields().getTransportRoutes().contains(id)) TransportModule.startRoute(player, id);
                 }, null)).toList();
-        show(player, "Travel destinations", npcAnchor(npc), options);
+        show(player, TransportConfig.getDestinationsMenuTitle(), npcAnchor(npc), options);
     }
 
     /** A non-null departure anchor gives the chosen flight's countdown the same zone as a direct portal flight. */
     void openNetwork(Player player, Supplier<Location> anchor, TransportNetwork network, String fromNode,
                      Location departureAnchor, double departureRadius) {
         TransportNode from = network.nodes().get(fromNode);
-        if (from == null) { TransportModule.message(player, "This flight point is not part of " + network.id() + "."); return; }
+        if (from == null) { TransportModule.message(player, TransportConfig.getFlightPointNotInNetworkMessage().replace("$network", network.id())); return; }
         if (!from.unlockedFor(player)) { TransportModule.message(player, lockedMessage(from)); return; }
         List<TransportNode> destinations = network.reachableDestinations(fromNode);
-        if (destinations.isEmpty()) { TransportModule.message(player, "No flights leave from here yet."); return; }
+        if (destinations.isEmpty()) { TransportModule.message(player, TransportConfig.getNoFlightsMessage()); return; }
         List<Option> options = new ArrayList<>();
         for (TransportNode destination : destinations.subList(0, Math.min(54, destinations.size()))) {
             boolean unlocked = destination.unlockedFor(player);
             options.add(new Option((unlocked ? "&6" : "&8") + destination.name(),
-                    unlocked ? "&7Click to fly" : lockedMessage(destination),
+                    unlocked ? TransportConfig.getFlyLore() : lockedMessage(destination),
                     unlocked ? Material.FEATHER : Material.GRAY_DYE,
                     unlocked ? () -> module.startFlight(player, network.id(), fromNode, destination.id(),
                             departureAnchor, departureRadius) : null,
                     unlocked ? null : lockedMessage(destination)));
         }
-        show(player, "Flight paths", anchor, options);
+        show(player, TransportConfig.getFlightPathsMenuTitle(), anchor, options);
     }
 
     static String lockedMessage(TransportNode node) {
-        return node.lockedHint() == null ? "&7You have not unlocked this flight point." : node.lockedHint();
+        return node.lockedHint() == null ? TransportConfig.getFlightPointLockedMessage() : node.lockedHint();
     }
 
     static Supplier<Location> npcAnchor(NPCEntity npc) {

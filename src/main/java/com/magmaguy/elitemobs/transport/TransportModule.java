@@ -4,6 +4,7 @@ import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.elitemobs.api.instanced.MatchDestroyEvent;
 import com.magmaguy.elitemobs.api.instanced.MatchLeaveEvent;
 import com.magmaguy.elitemobs.api.mind.*;
+import com.magmaguy.elitemobs.config.TransportConfig;
 import com.magmaguy.elitemobs.instanced.InstancePlayerMovement;
 import com.magmaguy.elitemobs.instanced.MatchInstance;
 import com.magmaguy.elitemobs.instanced.dungeons.DungeonInstance;
@@ -82,9 +83,9 @@ public final class TransportModule implements Listener, AutoCloseable {
     boolean startFlight(Player player, String networkId, String fromNode, String toNode,
                         Location departureAnchor, double departureRadius) {
         TransportNetwork network = files.network(networkId);
-        if (network == null) { message(player, "Unknown flight network " + networkId + "."); return false; }
+        if (network == null) { message(player, TransportConfig.getUnknownNetworkMessage().replace("$network", String.valueOf(networkId))); return false; }
         TransportNode from = network.nodes().get(fromNode), to = network.nodes().get(toNode);
-        if (from == null || to == null || !to.destination()) { message(player, "Unknown flight point."); return false; }
+        if (from == null || to == null || !to.destination()) { message(player, TransportConfig.getUnknownFlightPointMessage()); return false; }
         if (!from.unlockedFor(player)) { message(player, TransportMenu.lockedMessage(from)); return false; }
         if (!to.unlockedFor(player)) { message(player, TransportMenu.lockedMessage(to)); return false; }
         try { return start(player, network.route(fromNode, toNode), departureAnchor, departureRadius); }
@@ -108,13 +109,13 @@ public final class TransportModule implements Listener, AutoCloseable {
             startFlight(player, networkId, node, destination, departureAnchor, departureRadius); return;
         }
         TransportNetwork network = files.network(networkId);
-        if (network == null) { message(player, "Unknown flight network " + networkId + "."); return; }
+        if (network == null) { message(player, TransportConfig.getUnknownNetworkMessage().replace("$network", String.valueOf(networkId))); return; }
         menu.openNetwork(player, anchor, network, node, departureAnchor, departureRadius);
     }
 
     /** A server-thread entry point for authored prop scripts. Reports rejection to the player. */
     public static boolean startRoute(Player player, String routeId) {
-        if (instance == null) { message(player, "Transport is unavailable."); return false; }
+        if (instance == null) { message(player, TransportConfig.getTransportUnavailableMessage()); return false; }
         return instance.start(player, instance.files.get(routeId));
     }
     public boolean start(Player player, TransportRoute route) {
@@ -126,7 +127,7 @@ public final class TransportModule implements Listener, AutoCloseable {
      * loaded chunk, so the author is moved to the departure first; settling after the move does not cancel it.
      */
     boolean testRide(Player player, TransportRoute route) {
-        if (route == null) { message(player, "Unknown transport route."); return false; }
+        if (route == null) { message(player, TransportConfig.getUnknownRouteMessage()); return false; }
         Location departure;
         try { departure = route.curve().at(0).toLocation(resolveWorld(player, route)); }
         catch (Exception failure) { message(player, failure.getMessage()); return false; }
@@ -142,9 +143,9 @@ public final class TransportModule implements Listener, AutoCloseable {
     private boolean start(Player player, TransportRoute route, Location departureAnchor, double departureRadius) {
         if (!Bukkit.isPrimaryThread()) throw new IllegalStateException("Transport starts on the server thread");
         if (closed || !player.isOnline() || player.isDead() || journeys.containsKey(player.getUniqueId())) {
-            message(player, "You cannot board right now."); return false;
+            message(player, TransportConfig.getCannotBoardMessage()); return false;
         }
-        if (route == null) { message(player, "Unknown transport route."); return false; }
+        if (route == null) { message(player, TransportConfig.getUnknownRouteMessage()); return false; }
         World world;
         CurvedRoute curve;
         try { world = resolveWorld(player, route); curve = route.curve(); }
@@ -162,11 +163,11 @@ public final class TransportModule implements Listener, AutoCloseable {
             if (warnedMounts.add(route.id()))
                 plugin.getLogger().warning("Transport " + route.id() + " could not spawn its mount; teleporting instead: " + failure);
             if (player.hasPermission("elitemobs.transport.admin"))
-                message(player, "&cMount unavailable, teleporting instead: "
-                        + (failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage()));
+                message(player, TransportConfig.getMountUnavailableMessage().replace("$reason",
+                        failure.getMessage() == null ? failure.getClass().getSimpleName() : failure.getMessage()));
             return teleportInstead(player, route, world, curve);
         }
-        message(player, "Stand still. Departing for " + route.name() + " in " + route.countdown() / 20D + " seconds.");
+        message(player, departingMessage(route.name(), route.countdown()));
         return true;
     }
 
@@ -174,12 +175,12 @@ public final class TransportModule implements Listener, AutoCloseable {
         Location destination = curve.at(curve.length()).toLocation(world);
         destination.setYaw(route.arrivalYaw());
         if (!InstancePlayerMovement.teleportWithinWorld(player, destination, PlayerTeleportEvent.TeleportCause.PLUGIN)) {
-            message(player, "Travel failed."); return false;
+            message(player, TransportConfig.getTravelFailedMessage()); return false;
         }
         player.setFallDistance(0);
         player.addPotionEffect(new PotionEffect(PotionEffectType.BLINDNESS, 40, 0));
         markArrivalPortal(player, destination);
-        message(player, "Arrived at " + route.name() + ".");
+        message(player, arrivedMessage(route.name()));
         return true;
     }
 
@@ -195,7 +196,7 @@ public final class TransportModule implements Listener, AutoCloseable {
                 && route.world().equals(dungeon.getContentPackagesConfigFields().getWorldName())
                 && player.getWorld().equals(dungeon.getWorld())) return dungeon.getWorld();
         if (!player.getWorld().getName().equals(route.world()))
-            throw new IllegalArgumentException("This route belongs to another world.");
+            throw new IllegalArgumentException(TransportConfig.getRouteInOtherWorldMessage());
         return player.getWorld();
     }
 
@@ -207,28 +208,28 @@ public final class TransportModule implements Listener, AutoCloseable {
                     finish(j, false, null); continue;
                 }
                 if (!j.actor.getLivingEntity().isValid()) {
-                    finish(j, false, "Travel interrupted."); continue;
+                    finish(j, false, TransportConfig.getTravelInterruptedMessage()); continue;
                 }
                 if (!j.boarded) {
                     if (++j.charge >= j.route.countdown()) board(j);
                 } else if (j.player.getVehicle() != j.actor.getLivingEntity()) {
                     // A dismount the seat lock could not or should not stop (death, teleport, removal) ends the flight.
-                    finish(j, false, "Travel interrupted.");
+                    finish(j, false, TransportConfig.getTravelInterruptedMessage());
                 } else if (j.status != RouteFlight.Status.FLYING) {
                     finish(j, j.status == RouteFlight.Status.ARRIVED,
-                            j.status == RouteFlight.Status.ARRIVED ? "Arrived at " + j.route.name() + "." : "The mount does not support flight.");
+                            j.status == RouteFlight.Status.ARRIVED ? arrivedMessage(j.route.name()) : TransportConfig.getMountCannotFlyMessage());
                 } else {
                     j.releasing = false; // Still seated after a teleport that kept the vehicle, so lock the seat again.
                     // Sneak no longer frees a rider, so a flight that stops advancing sets them down at the destination.
                     double distance = j.flight.distance();
                     j.stalledTicks = distance > j.lastDistance ? 0 : j.stalledTicks + 1;
                     j.lastDistance = distance;
-                    if (j.stalledTicks >= 100) finish(j, true, "Travel took too long; you have been set down at your destination.");
+                    if (j.stalledTicks >= 100) finish(j, true, TransportConfig.getTravelTookTooLongMessage());
                     else if (j.winged) flap(j);
                 }
             } catch (Exception | LinkageError failure) {
                 plugin.getLogger().log(java.util.logging.Level.WARNING, "Transport " + j.route.id() + " failed", failure);
-                finish(j, false, "Travel failed: " + failure.getMessage());
+                finish(j, false, TransportConfig.getTravelFailedReasonMessage().replace("$reason", String.valueOf(failure.getMessage())));
             }
         }
     }
@@ -301,14 +302,14 @@ public final class TransportModule implements Listener, AutoCloseable {
                 placed = accepted && actual.getWorld().equals(j.destination.getWorld())
                         && actual.distanceSquared(j.destination) < 0.000001D;
                 if (placed) { j.player.setFallDistance(0); markArrivalPortal(j.player, j.destination); }
-                else reason = "Travel interrupted. The final destination could not be reached.";
+                else reason = TransportConfig.getDestinationUnreachableMessage();
             } else if (arrived) {
-                reason = "Travel interrupted.";
+                reason = TransportConfig.getTravelInterruptedMessage();
             }
             if (reason != null && j.player.isOnline()) message(j.player, reason);
         } catch (Exception error) {
             plugin.getLogger().warning("Transport cleanup: " + error);
-            if (j.player.isOnline()) message(j.player, "Travel interrupted.");
+            if (j.player.isOnline()) message(j.player, TransportConfig.getTravelInterruptedMessage());
         } finally {
             // Kept for a rider who quit mid-air, or whose shutdown landing failed; the login and init sweeps retry it.
             // An online rider whose ordinary arrival failed is already at the route's end, so a later retry would only surprise them.
@@ -326,11 +327,11 @@ public final class TransportModule implements Listener, AutoCloseable {
             // Portal departures only cancel once the player leaves the portal's zone.
             if (to.getWorld() != journey.departureAnchor.getWorld()
                     || to.distanceSquared(journey.departureAnchor) > journey.departureRadius * journey.departureRadius)
-                finish(journey, false, "Departure cancelled because you moved.");
+                finish(journey, false, TransportConfig.getDepartureCancelledMessage());
             return;
         }
         if (from.getX() != to.getX() || from.getY() != to.getY() || from.getZ() != to.getZ())
-            finish(journey, false, "Departure cancelled because you moved.");
+            finish(journey, false, TransportConfig.getDepartureCancelledMessage());
     }
 
     /** Refuses only the rider's own sneak dismount mid-flight. Every other way off the mount still works. */
@@ -397,7 +398,7 @@ public final class TransportModule implements Listener, AutoCloseable {
         Journey j = journeys.get(player.getUniqueId()); return j != null && j.boarded;
     }
     public void cancel(Player player) {
-        Journey j = journeys.get(player.getUniqueId()); if (j != null) finish(j, false, "Travel cancelled.");
+        Journey j = journeys.get(player.getUniqueId()); if (j != null) finish(j, false, TransportConfig.getTravelCancelledMessage());
     }
     @Override public void close() {
         closed = true;
@@ -405,7 +406,22 @@ public final class TransportModule implements Listener, AutoCloseable {
         for (Journey j : List.copyOf(journeys.values())) finish(j, j.boarded && j.player.isOnline(), null);
         task.cancel(); editor.close(); menu.close(); networkEditor.close(); HandlerList.unregisterAll(this);
     }
-    static void message(Player player, String text) { player.sendMessage(ChatColorConverter.convert("&6[Travel] &f" + text)); }
+    static void message(Player player, String text) { player.sendMessage(format(text)); }
+
+    /** The chat line for a travel message: Transport.yml's messageFormat around the message, colour-converted. */
+    static String format(String text) {
+        return ChatColorConverter.convert(TransportConfig.getMessageFormat().replace("$message", String.valueOf(text)));
+    }
+
+    static String departingMessage(String destination, int countdownTicks) {
+        return TransportConfig.getDepartingMessage()
+                .replace("$seconds", String.valueOf(countdownTicks / 20D))
+                .replace("$destination", destination);
+    }
+
+    static String arrivedMessage(String destination) {
+        return TransportConfig.getArrivedMessage().replace("$destination", destination);
+    }
 
     private static String encode(Location location) {
         return location.getWorld().getName() + "," + location.getX() + "," + location.getY() + "," + location.getZ() + "," + location.getYaw();

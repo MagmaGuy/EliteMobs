@@ -174,6 +174,7 @@ public class EliteMobs extends JavaPlugin {
         new QuestsConfig();
         new PartyConfig();
         new WormholesConfig();
+        new com.magmaguy.elitemobs.config.TransportConfig();
         new ArenasConfig();
         new DungeonsConfig();
         new AdvancedCombatSystemConfig();
