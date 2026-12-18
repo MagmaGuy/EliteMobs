@@ -1,0 +1,187 @@
+package com.magmaguy.elitemobs.utils;
+
+import net.md_5.bungee.api.ChatColor;
+import net.md_5.bungee.api.chat.BaseComponent;
+import net.md_5.bungee.api.chat.ClickEvent;
+import net.md_5.bungee.api.chat.HoverEvent;
+import net.md_5.bungee.api.chat.TextComponent;
+import net.md_5.bungee.api.chat.hover.content.Content;
+import net.md_5.bungee.api.chat.hover.content.Text;
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * A chat component's text is drawn by the client, which reads the sixteen colour codes in it but not
+ * the hex form ({@code §x§R§R§G§G§B§B}): it takes each hex digit for a colour code of its own and shows
+ * the last one, so a green gradient came out red, blue and yellow.
+ */
+class LegacyChatTest {
+    private static final String GRAY = "§7", DARK_GREEN = "§2", RED = "§c", BOLD = "§l", RESET = "§r";
+
+    static String hex(String rrggbb) {
+        StringBuilder code = new StringBuilder("§x");
+        for (char digit : rrggbb.toCharArray()) code.append('§').append(digit);
+        return code.toString();
+    }
+
+    private static List<BaseComponent> parts(String legacy) {
+        return List.of(LegacyChat.components(legacy));
+    }
+
+    /** Every piece of text in the tree, hover texts included, in the order it is read. */
+    static List<String> texts(BaseComponent component) {
+        List<String> texts = new ArrayList<>();
+        collect(component, texts);
+        return texts;
+    }
+
+    private static void collect(BaseComponent component, List<String> texts) {
+        if (component instanceof TextComponent text) texts.add(text.getText());
+        if (component.getHoverEvent() != null)
+            for (Content content : component.getHoverEvent().getContents())
+                if (content instanceof Text hover) {
+                    if (hover.getValue() instanceof BaseComponent[] components)
+                        for (BaseComponent child : components) collect(child, texts);
+                    else texts.add(String.valueOf(hover.getValue()));
+                }
+        if (component.getExtra() != null)
+            for (BaseComponent child : component.getExtra()) collect(child, texts);
+    }
+
+    private static void assertNoCodeIsLeftForTheClient(BaseComponent component) {
+        for (String text : texts(component))
+            assertFalse(text.contains("§"), "a colour code is left in the text the client draws: " + text);
+    }
+
+    @Test
+    void eachLetterOfAGradientKeepsItsOwnColour() {
+        List<BaseComponent> parts = parts(GRAY + "[EM] " + DARK_GREEN + "[Click to track!] "
+                + hex("76EFC4") + "G" + hex("3BDC99") + "o" + hex("0A7A44") + "n" + GRAY + " (134 blocks, west)");
+
+        assertEquals(List.of("[EM] ", "[Click to track!] ", "G", "o", "n", " (134 blocks, west)"),
+                parts.stream().map(part -> ((TextComponent) part).getText()).toList());
+        assertEquals(ChatColor.GRAY, parts.get(0).getColorRaw());
+        assertEquals(ChatColor.DARK_GREEN, parts.get(1).getColorRaw());
+        assertEquals(ChatColor.of("#76EFC4"), parts.get(2).getColorRaw());
+        assertEquals(ChatColor.of("#3BDC99"), parts.get(3).getColorRaw());
+        assertEquals(ChatColor.of("#0A7A44"), parts.get(4).getColorRaw());
+        assertEquals(ChatColor.GRAY, parts.get(5).getColorRaw());
+    }
+
+    @Test
+    void upperCaseCodesReadTheSame() {
+        List<BaseComponent> parts = parts("§X§F§F§A§5§0§0a§Cb");
+
+        assertEquals(ChatColor.of("#FFA500"), parts.get(0).getColorRaw());
+        assertEquals(ChatColor.RED, parts.get(1).getColorRaw());
+    }
+
+    /** As the client reads it: a colour code ends bold, italics and the rest. */
+    @Test
+    void aColourCodeTurnsFormattingOff() {
+        List<BaseComponent> parts = parts(BOLD + "bold" + RED + "red");
+
+        assertEquals(Boolean.TRUE, parts.get(0).isBoldRaw());
+        assertNull(parts.get(0).getColorRaw());
+        assertEquals(ChatColor.RED, parts.get(1).getColorRaw());
+        assertEquals(Boolean.FALSE, parts.get(1).isBoldRaw());
+    }
+
+    /** As the client reads it: a reset goes back to the style of the component the text sat in. */
+    @Test
+    void aResetGoesBackToWhatTheTextInherits() {
+        List<BaseComponent> parts = parts(RED + BOLD + "loud" + RESET + "plain");
+
+        assertEquals(ChatColor.RED, parts.get(0).getColorRaw());
+        assertEquals(Boolean.TRUE, parts.get(0).isBoldRaw());
+        assertNull(parts.get(1).getColorRaw());
+        assertNull(parts.get(1).isBoldRaw());
+    }
+
+    @Test
+    void textWithoutCodesStaysInOnePiece() {
+        List<BaseComponent> parts = parts("Gold Tooth Goblin: 134 blocks away!");
+
+        assertEquals(1, parts.size());
+        assertEquals("Gold Tooth Goblin: 134 blocks away!", ((TextComponent) parts.get(0)).getText());
+        assertNull(parts.get(0).getColorRaw());
+    }
+
+    /** The client drops a code it does not know and a section sign with nothing after it. */
+    @Test
+    void codesTheClientDoesNotKnowAreDropped() {
+        assertEquals(List.of("ab"), parts("a§zb§").stream().map(part -> ((TextComponent) part).getText()).toList());
+        // A hex code cut short is not a colour: its sign and x go, and the digits read as the white they spell.
+        List<BaseComponent> cutShort = parts("a§x§f§fb");
+        assertEquals("ab", BaseComponent.toPlainText(cutShort.toArray(new BaseComponent[0])));
+        assertEquals(ChatColor.WHITE, cutShort.get(1).getColorRaw());
+    }
+
+    @Test
+    void nullAndEmptyTextGiveAnEmptyComponent() {
+        assertEquals("", LegacyChat.component(null).toPlainText());
+        assertEquals("", LegacyChat.component("").toPlainText());
+    }
+
+    @Test
+    void aComponentReadsAsTheSameWords() {
+        TextComponent component = LegacyChat.component(GRAY + "[EM] " + hex("76EFC4") + "G" + hex("0A7A44") + "o");
+
+        assertEquals("[EM] Go", component.toPlainText());
+        assertNoCodeIsLeftForTheClient(component);
+    }
+
+    @Test
+    void expandingMovesCodedTextAheadOfTheChildrenItHad() {
+        TextComponent page = new TextComponent(hex("76EFC4") + "Boss" + GRAY + ": ");
+        page.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/elitemobs track boss x"));
+        page.addExtra(new TextComponent(RED + "far away"));
+
+        LegacyChat.expand(page);
+
+        assertNoCodeIsLeftForTheClient(page);
+        assertEquals("Boss: far away", page.toPlainText());
+        assertEquals(List.of("", "Boss", ": ", "", "far away"), texts(page));
+        assertEquals(ChatColor.of("#76EFC4"), page.getExtra().get(0).getColorRaw());
+        assertEquals(ChatColor.RED, page.getExtra().get(2).getExtra().get(0).getColorRaw());
+        assertEquals("/elitemobs track boss x", page.getClickEvent().getValue());
+    }
+
+    @Test
+    void expandingReachesHoverTexts() {
+        TextComponent fromString = new TextComponent("item");
+        fromString.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new Text(hex("76EFC4") + "Gold Tooth Hoe")));
+        TextComponent fromComponents = new TextComponent("item");
+        fromComponents.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                new Text(new BaseComponent[]{new TextComponent(hex("76EFC4") + "Gold Tooth Hoe")})));
+
+        for (TextComponent component : List.of(fromString, fromComponents)) {
+            LegacyChat.expand(component);
+            assertNoCodeIsLeftForTheClient(component);
+            Text hover = (Text) component.getHoverEvent().getContents().get(0);
+            BaseComponent first = ((BaseComponent[]) hover.getValue())[0];
+            BaseComponent coloured = first.getColorRaw() != null ? first : first.getExtra().get(0);
+            assertEquals(ChatColor.of("#76EFC4"), coloured.getColorRaw());
+            assertEquals("Gold Tooth Hoe", BaseComponent.toPlainText((BaseComponent[]) hover.getValue()));
+        }
+    }
+
+    /** Components that are already right must come out untouched, whatever they hold. */
+    @Test
+    void expandingLeavesTextWithoutCodesAlone() {
+        TextComponent page = new TextComponent("Stats\n");
+        page.setColor(ChatColor.of("#76EFC4"));
+        TextComponent child = new TextComponent("Health: 20");
+        page.addExtra(child);
+
+        assertSame(page, LegacyChat.expand(page));
+
+        assertEquals("Stats\n", page.getText());
+        assertEquals(1, page.getExtra().size());
+        assertSame(child, page.getExtra().get(0));
+    }
+}

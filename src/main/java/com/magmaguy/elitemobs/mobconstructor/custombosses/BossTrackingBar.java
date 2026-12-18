@@ -4,11 +4,12 @@ import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.elitemobs.config.DefaultConfig;
 import com.magmaguy.elitemobs.config.MobCombatSettingsConfig;
 import com.magmaguy.elitemobs.utils.BossBarOrderManager;
+import com.magmaguy.elitemobs.utils.LegacyChat;
 import com.magmaguy.elitemobs.wormhole.WormholeNavigation;
 import net.md_5.bungee.api.chat.ClickEvent;
-import net.md_5.bungee.api.chat.ComponentBuilder;
 import net.md_5.bungee.api.chat.HoverEvent;
 import net.md_5.bungee.api.chat.TextComponent;
+import net.md_5.bungee.api.chat.hover.content.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.boss.BarColor;
@@ -22,6 +23,7 @@ import org.bukkit.scheduler.BukkitTask;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Boss tracking bar for location-based boss tracking.
@@ -59,11 +61,21 @@ public class BossTrackingBar implements BossTrackingLifecycle.Handle {
                         .replace("$direction", directionFrom(from, bossLoc))
                         .replace("$name", name);
             }
-            TextComponent interactiveMessage = new TextComponent(message);
-            interactiveMessage.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/elitemobs track boss " + customBossEntity.getEliteUUID()));
-            interactiveMessage.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder(DefaultConfig.getTrackMessage().replace("$name", name)).create()));
-            player.spigot().sendMessage(interactiveMessage);
+            player.spigot().sendMessage(trackingPrompt(message,
+                    DefaultConfig.getTrackMessage().replace("$name", name), customBossEntity.getEliteUUID()));
         }
+    }
+
+    /**
+     * The chat line that offers to track a boss. Both texts can hold the boss's name, which can be a
+     * gradient, so they go through {@link LegacyChat}: the client does not read hex colours in a
+     * component's text and showed such a name in red, blue and yellow letters.
+     */
+    static TextComponent trackingPrompt(String message, String hover, UUID bossId) {
+        TextComponent prompt = LegacyChat.component(message);
+        prompt.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/elitemobs track boss " + bossId));
+        prompt.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new Text(LegacyChat.components(hover))));
+        return prompt;
     }
 
     private static String directionFrom(Location from, Location target) {

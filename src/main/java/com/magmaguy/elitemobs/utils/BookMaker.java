@@ -36,7 +36,9 @@ public class BookMaker {
          */
         for (TextComponent textComponent : pages) {
             TextComponent[] stupid = new TextComponent[1];
-            stupid[0] = textComponent;
+            // Pages are put together from text with colour codes in it. A hex colour or gradient only
+            // shows once it is a colour on a component: see LegacyChat.
+            stupid[0] = LegacyChat.expand(textComponent);
             bookMeta.spigot().addPage(stupid);
         }
         writtenBook.setItemMeta(bookMeta);
