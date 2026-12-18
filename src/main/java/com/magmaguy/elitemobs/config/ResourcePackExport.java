@@ -11,6 +11,7 @@ import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -46,8 +47,8 @@ public final class ResourcePackExport {
 
     /** The steps of an export, so a test can make each one fail. */
     enum Step {
-        RECOVER, STAGE, COPY, CUT_FONT, CLEAR_CUT_FONT, FULL_FONT, FORGET_MARKERS, SET_ASIDE, MOVE_IN, PUT_BACK,
-        DROP_PREVIOUS, WRITE_CHECKSUM, WRITE_FONT_KEY, CLEAN_UP
+        RECOVER, TAKE_OUT, DELETE_IN_PLACE, CLEAR_WORK, STAGE, COPY, CUT_FONT, CLEAR_CUT_FONT, FULL_FONT, FORGET_MARKERS,
+        SET_ASIDE, MOVE_IN, PUT_BACK, DROP_PREVIOUS, WRITE_CHECKSUM, WRITE_FONT_KEY, CLEAN_UP
     }
 
     interface Faults {
@@ -70,6 +71,7 @@ public final class ResourcePackExport {
     private String fontKey;
     private Throwable cutFailure;
     private Throwable droppedPreviousFailure;
+    private final List<Path> leftInside = new ArrayList<>();
 
     /**
      * @param exports    the {@code resource_pack} folder
@@ -102,6 +104,14 @@ public final class ResourcePackExport {
         return droppedPreviousFailure;
     }
 
+    /**
+     * Leftovers of 10.9.27 and earlier that are still inside {@code resource_pack}, because something held their
+     * files open. ResourcePackManager merges what is in them; every start tries to remove them again.
+     */
+    public List<Path> leftInside() {
+        return List.copyOf(leftInside);
+    }
+
     public Outcome run() throws IOException {
         Path live = exports.resolve(PACK);
         recover(live);
@@ -131,23 +141,64 @@ public final class ResourcePackExport {
      * here and where 10.9.27 and earlier left it inside {@code resource_pack}.
      */
     private void recover(Path live) throws IOException {
-        List<Path> leftovers = List.of(work.resolve(PREVIOUS), exports.resolve(OLD_PREVIOUS));
-        List<Path> staged = List.of(work.resolve(STAGING), exports.resolve(OLD_STAGING));
-        boolean any = Files.exists(work, LinkOption.NOFOLLOW_LINKS);
-        for (Path path : leftovers) any |= Files.exists(path, LinkOption.NOFOLLOW_LINKS);
-        for (Path path : staged) any |= Files.exists(path, LinkOption.NOFOLLOW_LINKS);
-        if (!any) return;
+        Path oldPrevious = exports.resolve(OLD_PREVIOUS);
+        Path oldStaging = exports.resolve(OLD_STAGING);
+        boolean workThere = Files.exists(work, LinkOption.NOFOLLOW_LINKS);
+        if (!workThere && !Files.exists(oldPrevious, LinkOption.NOFOLLOW_LINKS)
+                && !Files.exists(oldStaging, LinkOption.NOFOLLOW_LINKS)) return;
 
         faults.before(Step.RECOVER);
-        for (Path previous : leftovers) {
-            // A stop between moving the pack aside and moving its replacement in leaves only this copy.
-            // The markers were removed before that move, so the pack is built again below.
-            if (!Files.exists(live, LinkOption.NOFOLLOW_LINKS) && isRealDirectory(previous))
-                Files.move(previous, live);
-            else deleteTree(previous);
+        // A work folder that is a link, or a Windows junction, leads somewhere else. Only the link is removed, before
+        // anything inside is looked at: nothing is read, moved or deleted through it.
+        if (workThere && !isRealDirectory(work)) {
+            deleteTree(work);
+            workThere = false;
         }
-        for (Path path : staged) deleteTree(path);
+        // A stop between moving the pack aside and moving its replacement in leaves only that copy: beside
+        // resource_pack, or inside it when 10.9.27 or earlier made it. The pack is built again below, since the
+        // markers were removed before that move, or name the earlier version's jar.
+        Path previous = work.resolve(PREVIOUS);
+        if (workThere && !Files.exists(live, LinkOption.NOFOLLOW_LINKS) && isRealDirectory(previous))
+            Files.move(previous, live);
+        if (!Files.exists(live, LinkOption.NOFOLLOW_LINKS) && isRealDirectory(oldPrevious))
+            Files.move(oldPrevious, live);
+
+        takeOut(oldStaging);
+        takeOut(oldPrevious);
+        faults.before(Step.CLEAR_WORK);
         deleteTree(work);
+    }
+
+    /**
+     * Takes a leftover of 10.9.27 or earlier out of {@code resource_pack}, where ResourcePackManager merges every
+     * folder. It leaves in one rename, which moves the whole folder or none of it, and is deleted beside
+     * {@code resource_pack} with the rest of the work folder, so a delete that stops half way never leaves part of
+     * it in the merge. Windows refuses the rename while something, such as a virus scanner, holds one of its files
+     * open; then every file that can be deleted is, which leaves the merge with the held files only, and the folder
+     * is reported and tried again at the next start.
+     */
+    private void takeOut(Path leftover) throws IOException {
+        if (!Files.exists(leftover, LinkOption.NOFOLLOW_LINKS)) return;
+        if (!isRealDirectory(leftover)) {
+            // A file or a link of that name: the link itself goes, never what it points at.
+            deleteTree(leftover);
+            return;
+        }
+        try {
+            faults.before(Step.TAKE_OUT);
+            Files.createDirectories(work);
+            Files.move(leftover, work.resolve(leftover.getFileName().toString()));
+            return;
+        } catch (IOException | RuntimeException held) {
+            // Deleted in place below, as far as that goes.
+        }
+        try {
+            faults.before(Step.DELETE_IN_PLACE);
+            deleteWhatCanBeDeleted(leftover);
+        } catch (IOException | RuntimeException held) {
+            // Reported below.
+        }
+        if (Files.exists(leftover, LinkOption.NOFOLLOW_LINKS)) leftInside.add(leftover);
     }
 
     private boolean upToDate(Path live) throws IOException {
@@ -274,6 +325,48 @@ public final class ResourcePackExport {
             return attributes.isDirectory() && !attributes.isSymbolicLink() && !attributes.isOther();
         } catch (IOException missing) {
             return false;
+        }
+    }
+
+    /**
+     * {@link #deleteTree} that goes on past what cannot be deleted: every file and folder that can go does, and what
+     * is held open stays, with the folders above it. Links are removed themselves and never followed.
+     */
+    private static void deleteWhatCanBeDeleted(Path folder) throws IOException {
+        Files.walkFileTree(folder, new SimpleFileVisitor<>() {
+            @Override
+            public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) {
+                if (!directory.equals(folder) && (attributes.isSymbolicLink() || attributes.isOther())) {
+                    deleteIfPossible(directory);
+                    return FileVisitResult.SKIP_SUBTREE;
+                }
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
+                deleteIfPossible(file);
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult visitFileFailed(Path file, IOException failure) {
+                return FileVisitResult.CONTINUE;
+            }
+
+            @Override
+            public FileVisitResult postVisitDirectory(Path directory, IOException failure) {
+                deleteIfPossible(directory);
+                return FileVisitResult.CONTINUE;
+            }
+        });
+    }
+
+    private static void deleteIfPossible(Path path) {
+        try {
+            Files.delete(path);
+        } catch (IOException | RuntimeException held) {
+            // Held open, or a folder that still holds such a file.
         }
     }
 

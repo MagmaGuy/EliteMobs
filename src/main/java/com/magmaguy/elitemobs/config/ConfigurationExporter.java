@@ -83,6 +83,11 @@ public class ConfigurationExporter {
         if (export.droppedPreviousFailure() != null)
             Logger.warn("Could not remove the replaced resource pack (" + export.droppedPreviousFailure()
                     + "); the next start removes it.");
+        for (Path leftover : export.leftInside())
+            Logger.warn("Could not remove " + leftover + ", left by an earlier EliteMobs version: one of its files is"
+                    + " in use by another program. ResourcePackManager merges every folder in resource_pack, so an"
+                    + " outdated file from it can end up in the server's resource pack. EliteMobs removes it at the"
+                    + " next start; if this message keeps coming back, stop the server and delete that folder.");
         if (outcome != ResourcePackExport.Outcome.UNCHANGED)
             Logger.info("Resource pack exported to resource_pack folder.");
     }

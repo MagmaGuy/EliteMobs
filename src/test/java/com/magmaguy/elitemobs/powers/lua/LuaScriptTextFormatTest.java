@@ -1,5 +1,7 @@
 package com.magmaguy.elitemobs.powers.lua;
 
+import com.magmaguy.magmacore.shaded.luaj.vm2.LuaError;
+import com.magmaguy.magmacore.shaded.luaj.vm2.lib.jse.JsePlatform;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -10,6 +12,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -146,6 +149,29 @@ class LuaScriptTextFormatTest {
         assertEquals(source, translate(source, Map.of("%d%% faster", "快 %d%")), "a bare percent where %% was");
     }
 
+    /**
+     * A format string put together from pieces. A translation that ends its piece with a percent sign makes the
+     * first letters of the next piece a conversion; LuaJ itself shows what that does to the script.
+     */
+    @Test
+    void aPieceOfAFormatStringKeepsItsLastPercentSign() {
+        String source = """
+                local fmt = "%s dealt 10"--[[translate]]
+                return string.format(fmt .. " damage", "Ann")
+                """;
+        String unsafe = source.replace("\"%s dealt 10\"", "\"%s dealt 10%\"");
+
+        assertEquals("Ann dealt 10 damage", run(source));
+        assertThrows(LuaError.class, () -> run(unsafe), "LuaJ reads \"% d\" as a conversion and finds no argument");
+        assertEquals(source, translate(source, Map.of("%s dealt 10", "%s dealt 10%")), "rejected, stays English");
+        assertEquals(source.replace("\"%s dealt 10\"", "\"%s hit for 10\""),
+                translate(source, Map.of("%s dealt 10", "%s hit for 10")), "the same conversions, still used");
+    }
+
+    private static String run(String lua) {
+        return JsePlatform.standardGlobals().load(lua).call().tojstring();
+    }
+
     /** As StringLib.format and StringLib.FormatDesc in the shaded LuaJ read a format string. */
     @Test
     void conversionsAreReadAsLuaJReadsThem() {
@@ -161,7 +187,8 @@ class LuaScriptTextFormatTest {
         assertEquals(List.of("%伤!"), LuaScriptText.luaFormatConversions("50%伤害"));
         assertEquals(List.of("%q", "%i", "%u", "%c", "%o", "%x", "%X", "%e", "%E", "%g", "%G"),
                 LuaScriptText.luaFormatConversions("%q%i%u%c%o%x%X%e%E%g%G"));
-        assertEquals(List.of(), LuaScriptText.luaFormatConversions("ends in 50%"), "LuaJ drops a final percent");
+        assertEquals(List.of("%"), LuaScriptText.luaFormatConversions("ends in 50%"),
+                "LuaJ drops a final percent, but joined to more text it starts a conversion");
         assertEquals(List.of("%5!"), LuaScriptText.luaFormatConversions("cut %5"), "a conversion cut off by the end");
     }
 

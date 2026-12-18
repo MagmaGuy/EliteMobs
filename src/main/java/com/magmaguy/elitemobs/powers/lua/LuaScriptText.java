@@ -180,8 +180,10 @@ public final class LuaScriptText {
      * sign, {@code %} is a literal percent; otherwise any of the flags {@code - + space # 0}, at most two width
      * digits, a dot and at most two precision digits, then the conversion. A letter LuaJ does not accept, a third
      * digit or a fifth flag is an error there, and is listed with a trailing {@code !} so it never matches a valid
-     * one. A percent sign that ends the text is dropped by LuaJ and is not listed. LuaJ reads bytes, so a character
-     * outside ASCII is never a flag, digit or conversion.
+     * one. A percent sign that ends the text is listed as a bare {@code %}: LuaJ drops it when the text is the whole
+     * format string, but a script can join the text to more ({@code fmt .. " damage"}), and then it starts a
+     * conversion with the letters that follow. LuaJ reads bytes, so a character outside ASCII is never a flag, digit
+     * or conversion.
      */
     static List<String> luaFormatConversions(String format) {
         List<String> conversions = new ArrayList<>();
@@ -189,7 +191,10 @@ public final class LuaScriptText {
         int i = 0;
         while (i < length) {
             if (format.charAt(i++) != '%') continue;
-            if (i >= length) break;
+            if (i >= length) {
+                conversions.add("%");
+                break;
+            }
             if (format.charAt(i) == '%') {
                 conversions.add("%%");
                 i++;

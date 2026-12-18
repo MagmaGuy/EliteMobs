@@ -11,6 +11,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.attribute.FileTime;
 import java.security.MessageDigest;
@@ -27,6 +28,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 /**
  * The resource pack export, in a folder standing in for {@code plugins/EliteMobs}. ResourcePackManager merges every
@@ -66,11 +68,15 @@ final class ResourcePackExportTest {
         };
     }
 
-    private Outcome run(String jar, Set<Integer> names, Set<Step> failing) throws IOException {
+    private ResourcePackExport export(String jar, Set<Integer> names, Set<Step> failing) throws IOException {
         Files.createDirectories(exports());
         return new ResourcePackExport(exports(), jar, names, jar(jar), SHIPPED, step -> {
             if (failing.contains(step)) throw new IOException("injected failure at " + step);
-        }).run();
+        });
+    }
+
+    private Outcome run(String jar, Set<Integer> names, Set<Step> failing) throws IOException {
+        return export(jar, names, failing).run();
     }
 
     private Outcome run(String jar, Set<Integer> names) throws IOException {
@@ -305,6 +311,95 @@ final class ResourcePackExportTest {
 
         assertEquals("keep", Files.readString(outside.resolve("keep.txt")));
         assertFalse(Files.exists(work));
+    }
+
+    /**
+     * The work folder itself is a link to somewhere that happens to hold folders with the names used here. Only the
+     * link is removed: nothing behind it is read, moved into the pack or deleted.
+     */
+    @Test
+    void aWorkFolderThatIsALinkIsRemovedNotFollowed() throws Exception {
+        Path outside = Files.createDirectories(plugin.resolve("elsewhere"));
+        Files.createDirectories(outside.resolve(ResourcePackExport.STAGING));
+        Files.writeString(outside.resolve(ResourcePackExport.STAGING).resolve("keep.txt"), "keep");
+        Files.createDirectories(outside.resolve(ResourcePackExport.PREVIOUS).resolve("assets"));
+        Files.writeString(outside.resolve(ResourcePackExport.PREVIOUS).resolve("assets/theirs.txt"), "theirs");
+        Map<String, String> before = snapshot(outside);
+        link(plugin.resolve(ResourcePackExport.WORK), outside);
+
+        assertEquals(Outcome.EXPORTED, run("jar-1", OLD_NAMES));
+
+        assertEquals(before, snapshot(outside), "what the link points at is as it was");
+        assertEquals(expected("jar-1", OLD_NAMES), snapshot(live()), "the pack is the jar's, not what lay behind the link");
+        assertFalse(Files.exists(plugin.resolve(ResourcePackExport.WORK), LinkOption.NOFOLLOW_LINKS));
+    }
+
+    /**
+     * A leftover of an earlier version leaves resource_pack in one rename, before anything in it is deleted. When the
+     * deleting then fails, what remains is beside resource_pack, where ResourcePackManager does not look.
+     */
+    @Test
+    void anEarlierVersionsLeftoverLeavesResourcePackBeforeItIsDeleted() throws Exception {
+        run("jar-1", OLD_NAMES);
+        Map<String, String> before = snapshot(live());
+        jar("half").copyInto(exports().resolve(ResourcePackExport.OLD_STAGING));
+        jar("old").copyInto(exports().resolve(ResourcePackExport.OLD_PREVIOUS));
+
+        assertThrows(IOException.class, () -> run("jar-2", NEW_NAMES, EnumSet.of(Step.CLEAR_WORK)));
+
+        assertEquals(List.of(ResourcePackExport.PACK), folders(exports()), "both leftovers are out of resource_pack");
+        assertEquals(List.of(ResourcePackExport.OLD_PREVIOUS, ResourcePackExport.OLD_STAGING),
+                folders(plugin.resolve(ResourcePackExport.WORK)), "whole, beside resource_pack");
+        assertEquals(before, snapshot(live()));
+        assertNextStartsEndRight("jar-2", NEW_NAMES);
+    }
+
+    /**
+     * A leftover that can be neither moved out nor deleted: the export goes on, the leftover is reported, and the
+     * next start removes it.
+     */
+    @Test
+    void anEarlierVersionsLeftoverThatCannotBeRemovedIsReportedAndTheExportGoesOn() throws Exception {
+        run("jar-1", OLD_NAMES);
+        Path leftover = exports().resolve(ResourcePackExport.OLD_STAGING).toAbsolutePath();
+        jar("half").copyInto(leftover);
+
+        ResourcePackExport export = export("jar-2", NEW_NAMES, EnumSet.of(Step.TAKE_OUT, Step.DELETE_IN_PLACE));
+        assertEquals(Outcome.EXPORTED, export.run());
+
+        assertEquals(List.of(leftover), export.leftInside());
+        assertEquals(expected("jar-2", NEW_NAMES), snapshot(live()), "the new pack is in place all the same");
+        ResourcePackExport next = export("jar-2", NEW_NAMES, Set.of());
+        assertEquals(Outcome.UNCHANGED, next.run(), "the next start only removes the leftover");
+        assertEquals(List.of(), next.leftInside());
+        assertEquals(List.of(ResourcePackExport.PACK), folders(exports()));
+        assertFalse(Files.exists(plugin.resolve(ResourcePackExport.WORK)));
+    }
+
+    /**
+     * Windows refuses to rename a folder, or delete a file, while something holds one of its files open, as a virus
+     * scanner does. Everything else in the leftover goes, the held file is reported, and it goes once it is free.
+     */
+    @Test
+    void anEarlierVersionsLeftoverWithAFileHeldOpenKeepsOnlyThatFile() throws Exception {
+        assumeTrue(System.getProperty("os.name").startsWith("Windows"));
+        run("jar-1", OLD_NAMES);
+        Path leftover = exports().resolve(ResourcePackExport.OLD_STAGING).toAbsolutePath();
+        jar("half").copyInto(leftover);
+        Path held = leftover.resolve("assets/elitemobs/models/sword.json");
+
+        ResourcePackExport export = export("jar-1", OLD_NAMES, Set.of());
+        try (InputStream open = new java.io.FileInputStream(held.toFile())) {
+            assertEquals(Outcome.UNCHANGED, export.run());
+            assertEquals(List.of(leftover), export.leftInside());
+            try (Stream<Path> walk = Files.walk(leftover)) {
+                assertEquals(List.of(held), walk.filter(Files::isRegularFile).toList(), "everything else is gone");
+            }
+        }
+
+        assertEquals(Outcome.UNCHANGED, run("jar-1", OLD_NAMES));
+        assertEquals(List.of(ResourcePackExport.PACK), folders(exports()));
+        assertFalse(Files.exists(plugin.resolve(ResourcePackExport.WORK)));
     }
 
     /** A symbolic link, or on Windows without the right to make one, a junction, which needs none. */
