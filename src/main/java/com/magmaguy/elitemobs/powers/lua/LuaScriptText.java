@@ -34,7 +34,10 @@ public final class LuaScriptText {
     // Dynamic dialogue selected by game logic may be beyond the conservative flow analysis.
     // Authors mark a display-only literal with a trailing Lua block comment, e.g. "Hello"--[[translate]].
     private static final String MARKER = "--[[translate]]";
-    private static final java.util.regex.Pattern FORMAT = java.util.regex.Pattern.compile("%[-+ #0-9.]*[a-zA-Z%]|%");
+    // A string.format placeholder or %%. The space flag is left out, and so is a percent sign with no conversion
+    // after it: "10% harder" and "50%" are text, and a translation need not keep them.
+    private static final java.util.regex.Pattern FORMAT =
+            java.util.regex.Pattern.compile("%%|%[-+#0]*[0-9]*(?:\\.[0-9]*)?[cdiouxXeEfgGqsaA]");
 
     private static final Map<String, Integer> TEXT_ARGUMENTS = Map.of(
             "send_message", 1,
@@ -150,7 +153,7 @@ public final class LuaScriptText {
         return literals;
     }
 
-    private static boolean compatibleFormat(String english, String translated) {
+    static boolean compatibleFormat(String english, String translated) {
         for (String token : List.of("{g}", "{p}"))
             if (english.split(java.util.regex.Pattern.quote(token), -1).length
                     != translated.split(java.util.regex.Pattern.quote(token), -1).length) return false;
