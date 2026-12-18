@@ -314,4 +314,31 @@ class LegacyChatTest {
         assertEquals(1, page.getExtra().size());
         assertSame(child, page.getExtra().get(0));
     }
+
+    /**
+     * The status book pages now build their lines and hovers with {@link LegacyChat#component}. Once BookMaker has expanded the page, the book is the same JSON as with the raw line and
+     * the ComponentBuilder hover the pages used to make, gradient and all.
+     */
+    @Test
+    void aStatusPageLineBuiltWithLegacyChatIsTheBookPageItWas() {
+        String text = "\u00a7x\u00a71\u00a72\u00a73\u00a74\u00a75\u00a76Gra\u00a7x\u00a7a\u00a7b\u00a7c\u00a7d\u00a7e\u00a7fdient \u00a7lbold\u00a7r plain\n";
+        String hover = "\u00a76Click \u00a7x\u00a70\u00a70\u00a7f\u00a7f\u00a70\u00a70here";
+
+        net.md_5.bungee.api.chat.TextComponent oldPage = new net.md_5.bungee.api.chat.TextComponent();
+        net.md_5.bungee.api.chat.TextComponent oldLine = new net.md_5.bungee.api.chat.TextComponent(text);
+        oldLine.setHoverEvent(new net.md_5.bungee.api.chat.HoverEvent(net.md_5.bungee.api.chat.HoverEvent.Action.SHOW_TEXT,
+                new net.md_5.bungee.api.chat.ComponentBuilder(hover).create()));
+        oldLine.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(net.md_5.bungee.api.chat.ClickEvent.Action.CHANGE_PAGE, "2"));
+        oldPage.addExtra(oldLine);
+
+        net.md_5.bungee.api.chat.TextComponent newPage = new net.md_5.bungee.api.chat.TextComponent();
+        net.md_5.bungee.api.chat.TextComponent newLine = LegacyChat.component(text);
+        newLine.setHoverEvent(new net.md_5.bungee.api.chat.HoverEvent(net.md_5.bungee.api.chat.HoverEvent.Action.SHOW_TEXT,
+                new net.md_5.bungee.api.chat.BaseComponent[]{LegacyChat.component(hover)}));
+        newLine.setClickEvent(new net.md_5.bungee.api.chat.ClickEvent(net.md_5.bungee.api.chat.ClickEvent.Action.CHANGE_PAGE, "2"));
+        newPage.addExtra(newLine);
+
+        assertEquals(net.md_5.bungee.chat.ComponentSerializer.toString(LegacyChat.expand(oldPage)),
+                net.md_5.bungee.chat.ComponentSerializer.toString(LegacyChat.expand(newPage)));
+    }
 }

@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.playerdata.statusscreen;
 
+import com.magmaguy.elitemobs.utils.LegacyChat;
 import com.magmaguy.elitemobs.menus.EliteMenu;
 import com.magmaguy.elitemobs.config.menus.premade.PlayerStatusMenuConfig;
 import com.magmaguy.elitemobs.economy.EconomyHandler;
@@ -33,7 +34,7 @@ public class StatsPage {
         for (int i = 0; i < 13; i++) {
             if (PlayerStatusMenuConfig.getStatsTextLines()[i] == null) continue;
             if (PlayerStatusMenuConfig.getStatsTextLines()[i].contains("$guildtier")) continue;
-            TextComponent line = new TextComponent(snapshot.replacePlaceholders(
+            TextComponent line = LegacyChat.component(snapshot.replacePlaceholders(
                     PlayerStatusMenuConfig.getStatsTextLines()[i]) + "\n");
 
             if (PlayerStatusMenuConfig.getStatsHoverLines() != null &&

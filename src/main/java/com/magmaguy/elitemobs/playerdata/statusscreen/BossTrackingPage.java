@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.playerdata.statusscreen;
 
+import com.magmaguy.elitemobs.utils.LegacyChat;
 import com.magmaguy.elitemobs.menus.EliteMenu;
 import com.magmaguy.elitemobs.config.DefaultConfig;
 import com.magmaguy.elitemobs.config.MobCombatSettingsConfig;
@@ -34,7 +35,7 @@ public class BossTrackingPage {
 
             if (PlayerStatusMenuConfig.getBossTrackerHoverLines()[i] == null) continue;
 
-            TextComponent line = new TextComponent(PlayerStatusMenuConfig.getBossTrackerTextLines()[i] + "\n");
+            TextComponent line = LegacyChat.component(PlayerStatusMenuConfig.getBossTrackerTextLines()[i] + "\n");
 
             if (!PlayerStatusMenuConfig.getBossTrackerHoverLines()[i].isEmpty())
                 PlayerStatusScreen.setHoverText(line, PlayerStatusMenuConfig.getBossTrackerHoverLines()[i]);

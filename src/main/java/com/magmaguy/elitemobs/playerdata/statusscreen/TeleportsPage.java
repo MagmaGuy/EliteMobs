@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.playerdata.statusscreen;
 
+import com.magmaguy.elitemobs.utils.LegacyChat;
 import com.magmaguy.elitemobs.menus.EliteMenu;
 import com.magmaguy.elitemobs.commands.DungeonCommands;
 import com.magmaguy.elitemobs.config.menus.premade.PlayerStatusMenuConfig;
@@ -7,7 +8,7 @@ import com.magmaguy.elitemobs.dungeons.CombatContent;
 import com.magmaguy.elitemobs.dungeons.EMPackage;
 import com.magmaguy.magmacore.util.ItemStackGenerator;
 import net.md_5.bungee.api.chat.ClickEvent;
-import net.md_5.bungee.api.chat.ComponentBuilder;
+import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.chat.HoverEvent;
 import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.Bukkit;
@@ -31,7 +32,7 @@ public class TeleportsPage {
             String string = PlayerStatusMenuConfig.getTeleportTextLines()[textLineCounter];
             if (string == null || string.equals("null"))
                 continue;
-            TextComponent line = new TextComponent(string + "\n");
+            TextComponent line = LegacyChat.component(string + "\n");
             if (PlayerStatusMenuConfig.getTeleportHoverLines()[textLineCounter] != null && !PlayerStatusMenuConfig.getTeleportHoverLines()[textLineCounter].isEmpty())
                 PlayerStatusScreen.setHoverText(line, PlayerStatusMenuConfig.getTeleportHoverLines()[textLineCounter]);
 
@@ -48,18 +49,18 @@ public class TeleportsPage {
 
         for (TeleportGroups.Group<EMPackage> group : groups) {
             if (groups.size() > 1) {
-                textComponents.add(new TextComponent(PlayerStatusScreen.convertLightColorsToBlack(group.name() + "\n")));
+                textComponents.add(LegacyChat.component(PlayerStatusScreen.convertLightColorsToBlack(group.name() + "\n")));
                 counter++;
             }
             for (EMPackage emPackage : group.dungeons()) {
-                TextComponent message = new TextComponent(PlayerStatusScreen.convertLightColorsToBlack(emPackage.getContentPackagesConfigFields().getName() + "\n"));
+                TextComponent message = LegacyChat.component(PlayerStatusScreen.convertLightColorsToBlack(emPackage.getContentPackagesConfigFields().getName() + "\n"));
                 String playerInfo = emPackage.getContentPackagesConfigFields().getPlayerInfo();
                 String hoverMessage = PlayerStatusMenuConfig.getOnTeleportHover() +
                         (playerInfo != null ? "\n" + playerInfo
                                 .replace("$bossCount", emPackage.getCustomBossEntityList().size() + "")
                                 .replace("$lowestTier", ((CombatContent) emPackage).getLowestLevel() + "")
                                 .replace("$highestTier", ((CombatContent) emPackage).getHighestLevel() + "") : "");
-                message.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new ComponentBuilder(hoverMessage).create()));
+                message.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new BaseComponent[]{LegacyChat.component(hoverMessage)}));
                 message.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/elitemobs dungeontp " + emPackage.getContentPackagesConfigFields().getFilename()));
                 textComponents.add(message);
                 counter++;

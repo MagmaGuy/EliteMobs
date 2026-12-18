@@ -134,11 +134,24 @@ dependencies {
     testImplementation 'org.mockbukkit.mockbukkit:mockbukkit-v26.2:4.116.1'
     testImplementation 'io.papermc.paper:paper-api:26.2.build.111-stable'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    // RawChatComponentGuardTest reads the compiled classes for text handed to chat components.
+    testImplementation 'org.ow2.asm:asm:9.9.1'
+    testImplementation 'org.ow2.asm:asm-tree:9.9.1'
+    testImplementation 'org.ow2.asm:asm-analysis:9.9.1'
     testRuntimeOnly 'org.xerial:sqlite-jdbc:3.32.3'
 }
 
 tasks.named('test') {
     useJUnitPlatform()
+    // RawChatComponentGuardTest: the classes it reads, and the chat API jar they compile against.
+    def mainClassDirs = sourceSets.main.output.classesDirs
+    def chatApi = configurations.compileClasspath.incoming.artifactView { lenient = false }.files
+            .filter { it.name.startsWith('bungeecord-chat-') }
+    inputs.files(chatApi).withPropertyName('chatApi')
+    doFirst {
+        systemProperty 'elitemobs.mainClasses', mainClassDirs.files.findAll { it.exists() }.join(File.pathSeparator)
+        systemProperty 'elitemobs.chatApi', chatApi.singleFile.absolutePath
+    }
     javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(25) }
     def skippedTests = 0
     afterSuite { descriptor, result ->

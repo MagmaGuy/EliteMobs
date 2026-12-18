@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.playerdata.statusscreen;
 
+import com.magmaguy.elitemobs.utils.LegacyChat;
 import com.magmaguy.elitemobs.menus.EliteMenu;
 import com.magmaguy.elitemobs.config.menus.premade.PlayerStatusMenuConfig;
 import com.magmaguy.elitemobs.items.ShareItem;
@@ -31,17 +32,17 @@ public class GearPage {
             TextComponent line;
             if (PlayerStatusMenuConfig.getGearTextLines()[i] == null) continue;
             if (!PlayerStatusMenuConfig.getGearTextLines()[i].contains("{")) {
-                line = new TextComponent(parseGearPlaceholders(PlayerStatusMenuConfig.getGearTextLines()[i], targetPlayer, gearProfile) + "\n");
+                line = LegacyChat.component(parseGearPlaceholders(PlayerStatusMenuConfig.getGearTextLines()[i], targetPlayer, gearProfile) + "\n");
                 gearMultiComponentLine(textComponent, line, i, targetPlayer, gearProfile, false, 0);
             } else {
-                TextComponent prePlaceholderElements = new TextComponent(parseGearPlaceholders(PlayerStatusMenuConfig.getGearTextLines()[i].split("\\{")[0], targetPlayer, gearProfile));
+                TextComponent prePlaceholderElements = LegacyChat.component(parseGearPlaceholders(PlayerStatusMenuConfig.getGearTextLines()[i].split("\\{")[0], targetPlayer, gearProfile));
                 gearMultiComponentLine(textComponent, prePlaceholderElements, i, targetPlayer, gearProfile, false, 0);
                 for (int j = 0; j < PlayerStatusMenuConfig.getGearTextLines()[i].split("\\{").length; j++) {
-                    TextComponent placeholderString = new TextComponent(parseGearPlaceholders(PlayerStatusMenuConfig.getGearTextLines()[i].split("\\{")[j].split("}")[0], targetPlayer, gearProfile));
+                    TextComponent placeholderString = LegacyChat.component(parseGearPlaceholders(PlayerStatusMenuConfig.getGearTextLines()[i].split("\\{")[j].split("}")[0], targetPlayer, gearProfile));
                     gearMultiComponentLine(textComponent, placeholderString, i, targetPlayer, gearProfile, true, j);
                     if (PlayerStatusMenuConfig.getGearTextLines()[i].split("}").length > j
                             && PlayerStatusMenuConfig.getGearTextLines()[i].split("}")[j].contains("{")) {
-                        TextComponent spaceBetweenPlaceholders = new TextComponent(parseGearPlaceholders(PlayerStatusMenuConfig.getGearTextLines()[i].split("}")[j].split("\\{")[0], targetPlayer, gearProfile));
+                        TextComponent spaceBetweenPlaceholders = LegacyChat.component(parseGearPlaceholders(PlayerStatusMenuConfig.getGearTextLines()[i].split("}")[j].split("\\{")[0], targetPlayer, gearProfile));
                         gearMultiComponentLine(textComponent, spaceBetweenPlaceholders, i, targetPlayer, gearProfile, false, 0);
                     }
                 }

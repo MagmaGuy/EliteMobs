@@ -52,7 +52,7 @@ public final class CombatHud {
         return new Frame(line.append(spacing(CONTENT_WIDTH + PANEL_MARGIN)).toString(), className);
     }
 
-    public TextComponent component(String text) {
+    private TextComponent component(String text) {
         TextComponent component = new TextComponent(text);
         component.setFont(FONT);
         component.setColor(net.md_5.bungee.api.ChatColor.WHITE);

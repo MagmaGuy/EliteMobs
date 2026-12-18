@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.playerdata.statusscreen;
 
+import com.magmaguy.elitemobs.utils.LegacyChat;
 import com.magmaguy.elitemobs.menus.EliteMenu;
 import com.magmaguy.elitemobs.config.menus.premade.PlayerStatusMenuConfig;
 import net.md_5.bungee.api.chat.ClickEvent;
@@ -28,7 +29,7 @@ public class CommandsPage {
 
             if (PlayerStatusMenuConfig.getCommandsTextLines()[i] == null) continue;
 
-            TextComponent line = new TextComponent(PlayerStatusMenuConfig.getCommandsTextLines()[i] + "\n");
+            TextComponent line = LegacyChat.component(PlayerStatusMenuConfig.getCommandsTextLines()[i] + "\n");
 
             if (PlayerStatusMenuConfig.getCommandsHoverLines()[i] != null &&
                     !PlayerStatusMenuConfig.getCommandsHoverLines()[i].isEmpty())

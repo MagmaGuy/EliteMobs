@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.playerdata.statusscreen;
 
+import com.magmaguy.elitemobs.utils.LegacyChat;
 import com.magmaguy.elitemobs.menus.EliteMenu;
 import com.magmaguy.elitemobs.commands.guild.AdventurersGuildCommand;
 import com.magmaguy.elitemobs.config.AdvancedCombatSystemConfig;
@@ -44,7 +45,7 @@ public class CoverPage {
                     commandsPage, questsPage, bossTrackingPage, skillsPage)) continue;
             if (configuredCommand.equalsIgnoreCase("/em party menu")
                     && (!PartyConfig.isEnabled() || !requestingPlayer.hasPermission("elitemobs.party"))) continue;
-            TextComponent line = new TextComponent(
+            TextComponent line = LegacyChat.component(
                     configuredText
                             .replace("$statsPage", statsPage + "")
                             .replace("$gearPage", gearPage + "")

@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.playerdata.statusscreen;
 
+import com.magmaguy.elitemobs.utils.LegacyChat;
 import com.magmaguy.elitemobs.menus.EliteMenu;
 import com.magmaguy.elitemobs.config.SkillsConfig;
 import com.magmaguy.elitemobs.config.menus.premade.PlayerStatusMenuConfig;
@@ -45,7 +46,7 @@ public class SkillsPage {
         TextComponent textComponent = new TextComponent();
 
         // Header
-        TextComponent header = new TextComponent(PlayerStatusMenuConfig.getSkillsPageHeader() + "\n\n");
+        TextComponent header = LegacyChat.component(PlayerStatusMenuConfig.getSkillsPageHeader() + "\n\n");
         textComponent.addExtra(header);
 
         // Add each skill
@@ -67,7 +68,7 @@ public class SkillsPage {
                     .replace("$currentXp", formatNumber(xpInLevel))
                     .replace("$nextXp", formatNumber(xpForNext));
 
-            TextComponent line = new TextComponent(levelLine + "\n" + xpLine + "\n\n");
+            TextComponent line = LegacyChat.component(levelLine + "\n" + xpLine + "\n\n");
             textComponent.addExtra(line);
         }
 

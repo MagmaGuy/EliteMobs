@@ -1,19 +1,31 @@
 package com.magmaguy.elitemobs.utils;
 
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodNode;
 
+import javax.tools.JavaCompiler;
+import javax.tools.ToolProvider;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
-import java.util.stream.Stream;
+import java.util.TreeSet;
+import java.util.jar.JarEntry;
+import java.util.jar.JarFile;
+import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -21,234 +33,269 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Keeps text with colour codes out of chat components.
  *
- * <p>The client does not read hex colours in a component's text, so a gradient put there shows as
- * letters in the wrong colours ({@link LegacyChat} has the details). It has happened more than once,
- * each time because new code handed a name or message straight to a component. This test reads the
- * plugin's sources and fails on every construction that may hand a component a string: {@code new
- * TextComponent(...)}, {@code new ComponentBuilder(...)}, {@code new Text(...)}, {@code setText(...)},
- * {@code addExtra(...)} and {@code append(...)} on a component builder. Only the files and lines listed
- * below are let through, each with the reason it cannot show a broken colour.
- *
- * <p>It reads source text, not types: an argument passes when it is a literal without codes, comes from
- * {@link LegacyChat}, or is a variable this file declares with a component type.
+ * <p>The client does not read hex colours in a component's text, so a gradient put there shows as letters in the
+ * wrong colours ({@link LegacyChat} has the details). It has happened more than once, each time because new code handed
+ * a name or message straight to a component. This test reads the plugin's compiled classes ({@link ChatTextCalls}) and
+ * fails on every call that hands the chat API a string as component text, unless the string is a constant without a
+ * section sign, the call is inside {@link LegacyChat}, or the call is listed below, per method and callee, with how many
+ * times it occurs and why what it hands over cannot show a broken colour.
  */
 class RawChatComponentGuardTest {
-    private static final Path SOURCES = Path.of("src", "main", "java");
-    private static final String PACKAGE = "com/magmaguy/elitemobs/";
+    private static final Set<String> EXEMPT = Set.of("com/magmaguy/elitemobs/utils/LegacyChat");
 
-    private static final String BOOK = "builds status book pages and their hovers, which BookMaker expands with"
-            + " LegacyChat before the book opens";
-    private static final String QUEST = "builds quest text, which reaches players as a book page (expanded by"
-            + " BookMaker), as item lore from its plain text (converted by the server), or as dialog text from its"
-            + " legacy text (DialogMaker, QuestCheckCommand), which MagmaCore's dialog parser reads hex colours in";
+    private static final String QUEST_CARRIER = "a quest text component used as a carrier of legacy text: its text is"
+            + " read back (getText, toPlainText, toLegacyText) for the quest book, which BookMaker expands with"
+            + " LegacyChat, for item lore and boss bar titles, which the server converts, and for dialogs, which"
+            + " MagmaCore's dialog parser reads hex colours in. Built with LegacyChat its own text would be empty and"
+            + " the lore and dialogs would lose their colours";
+    private static final String HUD_SPACING = "HUD spacing from halfPixelSpacing: private-use glyphs, no colour codes";
 
-    /** Files where every component built from a string ends up somewhere that reads the codes. */
-    private static final Map<String, String> ALLOWED_FILES = new TreeMap<>(Map.ofEntries(
-            Map.entry("playerdata/statusscreen/BossTrackingPage.java", BOOK),
-            Map.entry("playerdata/statusscreen/CommandsPage.java", BOOK),
-            Map.entry("playerdata/statusscreen/CoverPage.java", BOOK),
-            Map.entry("playerdata/statusscreen/GearPage.java", BOOK),
-            Map.entry("playerdata/statusscreen/PlayerStatusScreen.java", BOOK),
-            Map.entry("playerdata/statusscreen/SkillsPage.java", BOOK),
-            Map.entry("playerdata/statusscreen/StatsPage.java", BOOK),
-            Map.entry("playerdata/statusscreen/TeleportsPage.java", BOOK),
-            Map.entry("config/menus/premade/CustomQuestMenuConfig.java", QUEST),
-            Map.entry("config/menus/premade/DynamicQuestMenuConfig.java", QUEST),
-            Map.entry("quests/menus/QuestBookMenu.java", QUEST),
-            Map.entry("quests/menus/QuestMenu.java", QUEST)));
+    /** Allowed calls by {@code site -> callee}: how many, and why. A count that changes fails the test. */
+    private static final Map<String, Allowance> ALLOWED = new TreeMap<>(Map.ofEntries(
+            Map.entry("config/menus/premade/CustomQuestMenuConfig#getRewardsDefaultSummaryLine -> TextComponent(String)",
+                    new Allowance(3, QUEST_CARRIER)),
+            Map.entry("config/menus/premade/DynamicQuestMenuConfig#getRewardsDefaultSummaryLine -> TextComponent(String)",
+                    new Allowance(2, QUEST_CARRIER)),
+            Map.entry("quests/menus/QuestMenu#describeRewardPreview -> TextComponent(String)", new Allowance(1, QUEST_CARRIER)),
+            Map.entry("quests/menus/QuestMenu#generateBody -> TextComponent(String)", new Allowance(2, QUEST_CARRIER)),
+            Map.entry("quests/menus/QuestMenu#generateFixedRewards -> TextComponent.setText(String)", new Allowance(2, QUEST_CARRIER)),
+            Map.entry("quests/menus/QuestMenu#generateFixedSummary -> TextComponent.setText(String)", new Allowance(2, QUEST_CARRIER)),
+            Map.entry("quests/menus/QuestBookMenu#generateQuestEntry -> TextComponent.setText(String)", new Allowance(1,
+                    "recolours a quest text carrier (see QuestMenu) for a book page, which BookMaker expands with LegacyChat")),
+            Map.entry("presentation/actionbar/CombatHud#component -> TextComponent(String)", new Allowance(1,
+                    "the HUD frame: component(String) is private and only takes CombatHud.frame's text, private-use"
+                            + " glyphs, spacing and digits in the HUD font, no colour codes")),
+            Map.entry("presentation/actionbar/CombatHud#component -> BaseComponent.addExtra(String)", new Allowance(3,
+                    HUD_SPACING + ", and the badge border, also private-use glyphs")),
+            Map.entry("presentation/actionbar/CombatHud#appendText -> BaseComponent.addExtra(String)", new Allowance(2, HUD_SPACING)),
+            Map.entry("presentation/actionbar/CombatHudFeedback#className -> TextComponent(String)", new Allowance(1,
+                    "the class name after plainClassName stripped every colour code from it"))));
 
-    private static final String SPACING = "HUD spacing glyphs from the private-use area, no colour codes";
-
-    /** Single constructions, as they read in the source, and why the string in them holds no codes. */
-    private static final Map<String, String> ALLOWED_LINES = new TreeMap<>(Map.ofEntries(
-            Map.entry("presentation/actionbar/CombatHud.java  new TextComponent(text)",
-                    "the HUD frame from CombatHud.frame: private-use glyphs, spacing and digits in the HUD font, no colour codes"),
-            Map.entry("presentation/actionbar/CombatHud.java  .addExtra(halfPixelSpacing(left * 2 - END_TO_ORIGIN))", SPACING),
-            Map.entry("presentation/actionbar/CombatHud.java  .addExtra(halfPixelSpacing(END_TO_ORIGIN - (left + badgeWidth) * 2))", SPACING),
-            Map.entry("presentation/actionbar/CombatHud.java  .addExtra(halfPixelSpacing(start - END_TO_ORIGIN))", SPACING),
-            Map.entry("presentation/actionbar/CombatHud.java  .addExtra(halfPixelSpacing(END_TO_ORIGIN - start - width))", SPACING),
-            Map.entry("presentation/actionbar/CombatHud.java  .addExtra(border)", "the badge border: private-use glyphs, no colour codes"),
-            Map.entry("presentation/actionbar/CombatHud.java  .addExtra(part)",
-                    "part is a BaseComponent from CombatHudFeedback, which reads feedback text with fromLegacyText"),
-            Map.entry("presentation/actionbar/CombatHudFeedback.java  new TextComponent(plain)",
-                    "the class name after plainClassName stripped every colour code from it")));
-
-    private static final Pattern CONSTRUCTION = Pattern.compile("new TextComponent\\(|new ComponentBuilder\\(|new Text\\(|\\.setText\\(|\\.addExtra\\(");
-    private static final Pattern PLAIN_LITERAL = Pattern.compile("\"(?:[^\"\\\\&§]|\\\\[nt\"])*\"");
-    private static final String COMPONENT_TYPES = "TextComponent|BaseComponent|TranslatableComponent|KeybindComponent|ScoreComponent|SelectorComponent";
-    private static final Pattern COMPONENT_DECLARATION = Pattern.compile("\\b(?:" + COMPONENT_TYPES + ")(?:\\[\\])?\\s+(\\w+)\\s*[=;:,)]");
-    private static final Pattern BUILDER_DECLARATION = Pattern.compile("\\bComponentBuilder\\s+(\\w+)\\s*[=;:,)]");
-    private static final Pattern CALL = Pattern.compile("\\G\\s*\\.(\\w+)\\(");
-
-    record Finding(String file, int line, String code) {
-        String key() {
-            return file + "  " + code;
-        }
-
-        @Override
-        public String toString() {
-            return file + ":" + line + "  " + code;
-        }
+    record Allowance(int count, String reason) {
     }
 
-    private static List<Finding> findings() throws IOException {
-        List<Finding> findings = new ArrayList<>();
-        try (Stream<Path> files = Files.walk(SOURCES)) {
-            for (Path file : files.filter(path -> path.toString().endsWith(".java")).sorted().toList()) {
-                String source = Files.readString(file);
-                if (!source.contains("net.md_5.bungee.api.chat")) continue;
-                String name = SOURCES.relativize(file).toString().replace('\\', '/').substring(PACKAGE.length());
-                // The one place that reads the codes and makes the pieces.
-                if (name.equals("utils/LegacyChat.java")) continue;
-                findings.addAll(findings(name, source));
+    private static Map<String, ClassNode> main;
+
+    @BeforeAll
+    static void readMainClasses() throws IOException {
+        String folders = System.getProperty("elitemobs.mainClasses");
+        assertTrue(folders != null && !folders.isBlank(), "build.gradle passes the main class folders");
+        main = ChatTextCalls.read(Arrays.stream(folders.split(java.io.File.pathSeparator)).map(Path::of).toList());
+        assertTrue(main.containsKey("com/magmaguy/elitemobs/utils/LegacyChat"), "the main classes were read");
+    }
+
+    private static Map<String, Integer> unsafeCounts(List<ChatTextCalls.Call> calls) {
+        Map<String, Integer> counts = new TreeMap<>();
+        for (ChatTextCalls.Call call : calls)
+            if (!call.safe()) counts.merge(call.site() + " -> " + call.callee(), 1, Integer::sum);
+        return counts;
+    }
+
+    @Test
+    void noComponentIsBuiltFromTextOutsideTheList() {
+        List<ChatTextCalls.Call> calls = new ChatTextCalls(main).calls(EXEMPT);
+        Map<String, Integer> counts = unsafeCounts(calls);
+
+        List<String> wrong = new ArrayList<>();
+        for (Map.Entry<String, Integer> entry : counts.entrySet()) {
+            Allowance allowance = ALLOWED.get(entry.getKey());
+            if (allowance == null || allowance.count() != entry.getValue())
+                wrong.add(entry.getKey() + " x" + entry.getValue() + (allowance == null ? "" : ", listed x" + allowance.count())
+                        + "\n      at " + calls.stream().filter(call -> !call.safe()
+                        && (call.site() + " -> " + call.callee()).equals(entry.getKey())).map(call -> "line " + call.line())
+                        .collect(Collectors.joining(", ")));
+        }
+        for (String listed : ALLOWED.keySet())
+            if (!counts.containsKey(listed)) wrong.add(listed + " is listed but no longer occurs; take it off the list");
+
+        assertTrue(wrong.isEmpty(), () -> "These calls hand text to a chat component directly. A hex colour or gradient"
+                + " in it shows as letters in the wrong colours on the client. Build the component with"
+                + " LegacyChat.component(text) or LegacyChat.components(text), a hover text with LegacyChat.hoverText(text),"
+                + " or, where the text can hold no codes, list the call here with its count and the reason:\n  "
+                + String.join("\n  ", wrong));
+    }
+
+    /** Every method of the chat API that takes a string or an object is either an entry point or known not to be one. */
+    @Test
+    void theEntryPointsCoverTheWholeChatApi() throws IOException {
+        String jar = System.getProperty("elitemobs.chatApi");
+        assertTrue(jar != null && Files.isRegularFile(Path.of(jar)), "build.gradle passes the chat API jar: " + jar);
+        Set<String> found = new TreeSet<>();
+        try (JarFile file = new JarFile(jar)) {
+            for (JarEntry entry : file.stream().toList()) {
+                if (!entry.getName().startsWith(ChatTextCalls.CHAT) || !entry.getName().endsWith(".class")) continue;
+                ClassNode node = new ClassNode();
+                try (InputStream in = file.getInputStream(entry)) {
+                    new ClassReader(in).accept(node, ClassReader.SKIP_CODE);
+                }
+                if ((node.access & Opcodes.ACC_PUBLIC) == 0) continue;
+                for (MethodNode method : node.methods) {
+                    if ((method.access & (Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED)) == 0) continue;
+                    if ((method.access & Opcodes.ACC_SYNTHETIC) != 0) continue;
+                    String parameters = method.desc.substring(0, method.desc.indexOf(')') + 1);
+                    if (!parameters.contains("Ljava/lang/String;") && !parameters.contains("Ljava/lang/Object;")) continue;
+                    if (method.name.equals("equals") || method.name.equals("canEqual")) continue;
+                    // An enum constant's name.
+                    if (method.name.equals("valueOf") && "java/lang/Enum".equals(node.superName)) continue;
+                    found.add(node.name + "." + method.name + parameters);
+                }
             }
         }
-        return findings;
+        Set<String> listed = new TreeSet<>(ChatTextCalls.NOT_TEXT.keySet());
+        for (String entry : ChatTextCalls.TEXT.keySet()) listed.add(entry.substring(0, entry.indexOf(')') + 1));
+
+        assertEquals(found, listed, "every string- or object-taking method of " + jar + ", classified");
     }
 
-    /** Every construction in {@code source} that may hand a component a string with codes. */
-    static List<Finding> findings(String name, String source) {
-        Set<String> components = declared(COMPONENT_DECLARATION, source);
-        List<Finding> findings = new ArrayList<>();
-        Matcher matcher = CONSTRUCTION.matcher(source);
-        while (matcher.find()) {
-            String argument = argument(source, matcher.end());
-            if (!isSafe(matcher.group(), argument, components))
-                findings.add(finding(name, source, matcher.start(), matcher.group() + argument + ")"));
-            // append(String) on a builder made here: new ComponentBuilder(...).append(text)
-            if (matcher.group().equals("new ComponentBuilder("))
-                appends(name, source, end(source, matcher.end()), components, findings);
-        }
-        for (String builder : declared(BUILDER_DECLARATION, source)) {
-            Matcher use = Pattern.compile("\\b" + builder + "\\b").matcher(source);
-            while (use.find()) appends(name, source, use.end(), components, findings);
-        }
-        findings.sort((a, b) -> a.line() != b.line() ? Integer.compare(a.line(), b.line()) : a.code().compareTo(b.code()));
-        return findings;
-    }
-
-    /** Follows the call chain starting at {@code from} and records each {@code append} that may take a string. */
-    private static void appends(String name, String source, int from, Set<String> components, List<Finding> findings) {
-        Matcher call = CALL.matcher(source);
-        int at = from;
-        while (call.find(at) && call.start() == at) {
-            String argument = argument(source, call.end());
-            if (call.group(1).equals("append") && !isSafe(".append(", argument, components))
-                findings.add(finding(name, source, call.start(1) - 1, ".append(" + argument + ")"));
-            at = end(source, call.end());
-        }
-    }
-
-    private static Finding finding(String name, String source, int at, String code) {
-        int line = (int) source.substring(0, at).chars().filter(c -> c == '\n').count() + 1;
-        return new Finding(name, line, code);
-    }
-
-    private static Set<String> declared(Pattern declaration, String source) {
-        Set<String> names = new HashSet<>();
-        Matcher matcher = declaration.matcher(source);
-        while (matcher.find()) names.add(matcher.group(1));
-        return names;
-    }
-
-    /** The index just past the parenthesis that closes the one opened before {@code from}. */
-    private static int end(String source, int from) {
-        int depth = 1, end = from;
-        while (end < source.length() && depth > 0) {
-            char character = source.charAt(end++);
-            if (character == '(') depth++;
-            else if (character == ')') depth--;
-        }
-        return end;
-    }
-
-    /** The text between the parenthesis at {@code from} and the one that closes it, on one line. */
-    private static String argument(String source, int from) {
-        return source.substring(from, end(source, from) - 1).replaceAll("\\s+", " ").trim();
-    }
-
-    private static boolean isSafe(String construction, String argument, Set<String> components) {
-        if (argument.isEmpty() || PLAIN_LITERAL.matcher(argument).matches()) return true;
-        // A hover sent as a list reads its first piece as the parent of the rest: LegacyChat.hoverText wraps them.
-        if (construction.equals("new Text(")) return false;
-        // Already components, built by the one place that reads the codes.
-        if (argument.startsWith("LegacyChat.components(") || argument.startsWith("LegacyChat.component(")) return true;
-        if (construction.equals(".addExtra(") || construction.equals(".append(")) {
-            // These take a component as well as a string. A component this file declares is not a string;
-            // a component built in place is checked where it is built.
-            String first = argument.split(",", 2)[0].trim();
-            return components.contains(first) || first.matches("new (?:" + COMPONENT_TYPES + ")\\(.*");
-        }
-        return false;
-    }
-
-    private static boolean isAllowed(Finding finding) {
-        return ALLOWED_FILES.containsKey(finding.file()) || ALLOWED_LINES.containsKey(finding.key());
-    }
-
+    /**
+     * The guard itself, on classes compiled here: the three ways round the source-reading guard it replaced, a method
+     * reference, a subclass, and each entry point once, all fail; constants without codes and components pass.
+     */
     @Test
-    void noComponentIsBuiltFromCodedTextOutsideTheListedFiles() throws IOException {
-        List<Finding> strays = findings().stream().filter(finding -> !isAllowed(finding)).toList();
-
-        assertTrue(strays.isEmpty(), () -> "These lines hand text to a chat component directly. A hex colour or"
-                + " gradient in it shows as letters in the wrong colours on the client. Build the component with"
-                + " LegacyChat.component(text) or LegacyChat.components(text), a hover text with LegacyChat.hoverText(text),"
-                + " or use MagmaCore's SpigotMessage:\n  "
-                + String.join("\n  ", strays.stream().map(Finding::toString).toList()));
-    }
-
-    /** A listed file or line that no longer needs its place comes off the list, so the list keeps meaning something. */
-    @Test
-    void everyListedFileStillNeedsItsPlace() throws IOException {
-        List<Finding> findings = findings();
-        Set<String> files = new HashSet<>(), lines = new HashSet<>();
-        for (Finding finding : findings) {
-            files.add(finding.file());
-            lines.add(finding.key());
-        }
-
-        for (String file : ALLOWED_FILES.keySet())
-            assertTrue(files.contains(file), file + " no longer builds a component from a string; remove it from the list");
-        for (String line : ALLOWED_LINES.keySet())
-            assertTrue(lines.contains(line), line + " is no longer in the source; remove it from the list");
-    }
-
-    /** The scanner itself: each way a string can reach a component is seen, and a component argument is not. */
-    @Test
-    void theScannerSeesEveryWayInAndLetsComponentsThrough() {
+    void theGuardCatchesEveryWayIn(@TempDir Path folder) throws IOException {
         String source = """
+                package fixture;
+
+                import com.magmaguy.elitemobs.utils.LegacyChat;
                 import net.md_5.bungee.api.chat.*;
-                class Sample {
-                    void build(String name, TextComponent page, BaseComponent[] parts) {
-                        page.addExtra(name);
-                        page.addExtra(page);
-                        page.addExtra("plain");
-                        page.addExtra("§cred");
-                        page.addExtra(LegacyChat.component(name));
-                        ComponentBuilder builder = new ComponentBuilder();
+                import net.md_5.bungee.api.chat.hover.content.Text;
+                import java.util.stream.Stream;
+
+                public class Sample {
+                    void reviewerOne(String name) {
+                        var builder = new ComponentBuilder();
                         builder.append(name);
-                        builder.append(parts).append(name, ComponentBuilder.FormatRetention.NONE);
-                        new ComponentBuilder().append(parts).append(name).create();
-                        new ComponentBuilder(name).create();
-                        new StringBuilder().append(name);
+                    }
+                    void reviewerTwo(String name) {
+                        new TextComponent (name);
+                    }
+                    void reviewerThree(String name) {
+                        new TextComponent(LegacyChat.component(name).toLegacyText());
+                    }
+                    void methodReference(String name) {
+                        Stream.of(name).map(TextComponent::new).toList();
+                    }
+                    void inALambda(String name) {
+                        Runnable later = () -> new TextComponent().addExtra(name);
+                    }
+                    void viaALocal() {
+                        String coded = "\\u00a7x\\u00a71\\u00a72\\u00a73\\u00a74\\u00a75\\u00a76green";
+                        new TextComponent(coded);
+                    }
+                    void eachEntryPoint(String text, TextComponent component, TranslatableComponent translatable,
+                                        KeybindComponent keybind, ScoreComponent score, TranslationProvider provider) {
+                        new TextComponent(text);
+                        component.setText(text);
+                        component.addExtra(text);
+                        new ComponentBuilder(text);
+                        new ComponentBuilder().append(text);
+                        new ComponentBuilder().append(text, ComponentBuilder.FormatRetention.NONE);
+                        new Text(text);
+                        new TranslatableComponent(text);
+                        new TranslatableComponent(provider, text);
+                        translatable.addWith(text);
+                        translatable.setTranslate(text);
+                        translatable.setFallback(text);
+                        new KeybindComponent(text);
+                        keybind.setKeybind(text);
+                        new ScoreComponent("holder", "objective", text);
+                        score.setValue(text);
+                        provider.asTranslatableComponent(text);
+                    }
+                    void viaAnImplementation(String text) {
+                        new Provider().asTranslatableComponent(text);
+                    }
+                    void codedConstant() {
+                        new TextComponent("\\u00a7cred");
+                    }
+                    void safe(String name, BaseComponent[] parts) {
+                        new TextComponent("plain");
+                        new TextComponent().addExtra("plain");
+                        new TextComponent((String) null);
+                        new TextComponent(LegacyChat.component(name));
+                        new TextComponent().addExtra(LegacyChat.component(name));
+                        new ComponentBuilder().append(parts).append(LegacyChat.components(name));
+                        new Text(new BaseComponent[]{LegacyChat.component(name)});
+                        TextComponent.fromLegacy(name);
+                        new ComponentBuilder().appendLegacy(name);
+                        new TranslatableComponent("chat.type.text");
                     }
                 }
-                """;
 
-        assertEquals(List.of(
-                "Sample.java:4  .addExtra(name)",
-                "Sample.java:7  .addExtra(\"§cred\")",
-                "Sample.java:10  .append(name)",
-                "Sample.java:11  .append(name, ComponentBuilder.FormatRetention.NONE)",
-                "Sample.java:12  .append(name)",
-                "Sample.java:13  new ComponentBuilder(name)"),
-                findings("Sample.java", source).stream().map(Finding::toString).toList());
+                class Provider implements TranslationProvider {
+                    @Override public String getTranslationKey() { return "key"; }
+                }
+
+                class Own extends BaseComponent {
+                    Own(String name) {
+                        addExtra(name);
+                    }
+                    @Override public BaseComponent duplicate() { return this; }
+                }
+                """;
+        Map<String, ClassNode> compiled = compile(folder, "fixture/Sample.java", source);
+
+        Map<String, Integer> counts = unsafeCounts(new ChatTextCalls(compiled).calls(EXEMPT));
+
+        Map<String, Integer> expected = new TreeMap<>(Map.ofEntries(
+                Map.entry("fixture/Sample#reviewerOne -> ComponentBuilder.append(String)", 1),
+                Map.entry("fixture/Sample#reviewerTwo -> TextComponent(String)", 1),
+                Map.entry("fixture/Sample#reviewerThree -> TextComponent(String)", 1),
+                Map.entry("fixture/Sample#methodReference -> TextComponent(String) as a method reference", 1),
+                Map.entry("fixture/Sample#inALambda (lambda) -> BaseComponent.addExtra(String)", 1),
+                Map.entry("fixture/Sample#viaALocal -> TextComponent(String)", 1),
+                Map.entry("fixture/Sample#codedConstant -> TextComponent(String)", 1),
+                Map.entry("fixture/Own#<init> -> BaseComponent.addExtra(String)", 1),
+                Map.entry("fixture/Sample#eachEntryPoint -> TextComponent(String)", 1),
+                Map.entry("fixture/Sample#eachEntryPoint -> TextComponent.setText(String)", 1),
+                Map.entry("fixture/Sample#eachEntryPoint -> BaseComponent.addExtra(String)", 1),
+                Map.entry("fixture/Sample#eachEntryPoint -> ComponentBuilder(String)", 1),
+                Map.entry("fixture/Sample#eachEntryPoint -> ComponentBuilder.append(String)", 1),
+                Map.entry("fixture/Sample#eachEntryPoint -> ComponentBuilder.append(String, FormatRetention)", 1),
+                Map.entry("fixture/Sample#eachEntryPoint -> Text(String)", 1),
+                Map.entry("fixture/Sample#eachEntryPoint -> TranslatableComponent(String, Object[])", 1),
+                Map.entry("fixture/Sample#eachEntryPoint -> TranslatableComponent(TranslationProvider, Object[])", 1),
+                Map.entry("fixture/Sample#eachEntryPoint -> TranslatableComponent.addWith(String)", 1),
+                Map.entry("fixture/Sample#eachEntryPoint -> TranslatableComponent.setTranslate(String)", 1),
+                Map.entry("fixture/Sample#eachEntryPoint -> TranslatableComponent.setFallback(String)", 1),
+                Map.entry("fixture/Sample#eachEntryPoint -> KeybindComponent(String)", 1),
+                Map.entry("fixture/Sample#eachEntryPoint -> KeybindComponent.setKeybind(String)", 1),
+                Map.entry("fixture/Sample#eachEntryPoint -> ScoreComponent(String, String, String)", 1),
+                Map.entry("fixture/Sample#eachEntryPoint -> ScoreComponent.setValue(String)", 1),
+                Map.entry("fixture/Sample#eachEntryPoint -> TranslationProvider.asTranslatableComponent(Object[])", 1),
+                Map.entry("fixture/Sample#viaAnImplementation -> TranslationProvider.asTranslatableComponent(Object[])", 1)));
+        assertEquals(expected, counts);
+        assertEquals(ChatTextCalls.TEXT.size(), expected.keySet().stream().filter(key -> key.contains("#eachEntryPoint"))
+                .count(), "each entry point once");
     }
 
-    /** The book and quest files are only safe while the book maker expands what they build. */
+    /** The same calls inside LegacyChat, the one place that reads the codes, are not findings. */
+    @Test
+    void legacyChatItselfIsExempt() {
+        List<ChatTextCalls.Call> inside = new ChatTextCalls(Map.of("com/magmaguy/elitemobs/utils/LegacyChat",
+                main.get("com/magmaguy/elitemobs/utils/LegacyChat"))).calls(Set.of());
+        assertTrue(inside.stream().anyMatch(call -> !call.safe()), "LegacyChat builds pieces from text");
+        assertTrue(new ChatTextCalls(Map.of("com/magmaguy/elitemobs/utils/LegacyChat",
+                main.get("com/magmaguy/elitemobs/utils/LegacyChat"))).calls(EXEMPT).isEmpty());
+    }
+
+    private static Map<String, ClassNode> compile(Path folder, String name, String source) throws IOException {
+        Path file = folder.resolve("src").resolve(name);
+        Files.createDirectories(file.getParent());
+        Files.writeString(file, source);
+        Path out = Files.createDirectories(folder.resolve("classes"));
+        JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
+        ByteArrayOutputStream errors = new ByteArrayOutputStream();
+        int result = compiler.run(null, errors, errors, "-encoding", "UTF-8", "-proc:none", "-g", "-d", out.toString(),
+                "-cp", System.getProperty("java.class.path"), file.toString());
+        assertEquals(0, result, errors.toString(StandardCharsets.UTF_8));
+        return ChatTextCalls.read(List.of(out));
+    }
+
+    /** The book files are only safe while the book maker expands what they build. */
     @Test
     void theBookMakerExpandsEveryPage() throws IOException {
-        String bookMaker = Files.readString(SOURCES.resolve(PACKAGE + "utils/BookMaker.java"));
+        String bookMaker = Files.readString(Path.of("src", "main", "java", "com", "magmaguy", "elitemobs", "utils", "BookMaker.java"));
 
         assertEquals(1, bookMaker.split("addPage\\(", -1).length - 1, "the one place a component page is added");
         assertTrue(bookMaker.contains("LegacyChat.expand(textComponent)"), "book pages go through LegacyChat.expand");
