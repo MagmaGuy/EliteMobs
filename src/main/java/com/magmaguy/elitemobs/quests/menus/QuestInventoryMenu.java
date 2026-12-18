@@ -7,6 +7,7 @@ import com.magmaguy.elitemobs.npcs.NPCEntity;
 import com.magmaguy.elitemobs.playerdata.statusscreen.CoverPage;
 import com.magmaguy.elitemobs.quests.CustomQuest;
 import com.magmaguy.elitemobs.quests.Quest;
+import com.magmaguy.elitemobs.utils.ColorCodeRemap;
 import com.magmaguy.magmacore.util.ChatColorConverter;
 import com.magmaguy.magmacore.util.ItemStackGenerator;
 import net.md_5.bungee.api.chat.TextComponent;
@@ -28,6 +29,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class QuestInventoryMenu {
     private static final int trackEntry = 8;
@@ -198,7 +200,7 @@ public class QuestInventoryMenu {
     public static List<ItemStack> generateItemStackEntry(TextComponent title, List<TextComponent> textComponents, Material material) {
         List<String> list = new ArrayList<>();
         textComponents.forEach(component -> list.add(ChatColor.WHITE
-                + ChatColorConverter.convert(component.toPlainText().replace(ChatColor.BLACK + "", ChatColor.WHITE + ""))));
+                + ChatColorConverter.convert(ColorCodeRemap.remap(component.toPlainText(), '§', Map.of('0', 'f')))));
         return generateParsedItemStackEntry(title.toPlainText(), list, material);
     }
 
@@ -207,14 +209,14 @@ public class QuestInventoryMenu {
     }
 
     public static List<ItemStack> generateParsedItemStackEntry(String title, List<String> rawLore, Material material) {
-        title = title.replace(ChatColor.BLACK.toString(), ChatColor.WHITE.toString());
+        title = ColorCodeRemap.remap(title, '§', Map.of('0', 'f'));
         int characterLimit = Math.max(1, QuestsConfig.getItemEntryCharacterLimitBedrockMenu());
         int lineLimit = Math.max(1, Math.min(characterLimit, QuestsConfig.getHorizontalCharacterLimitBedrockMenu()));
         List<ItemStack> items = new ArrayList<>();
         List<String> card = new ArrayList<>();
         int used = 0;
         for (String raw : rawLore) {
-            for (String line : wrapLore(raw.replace(ChatColor.BLACK.toString(), ChatColor.WHITE.toString()), lineLimit)) {
+            for (String line : wrapLore(ColorCodeRemap.remap(raw, '§', Map.of('0', 'f')), lineLimit)) {
                 String plain = ChatColor.stripColor(line);
                 int size = plain.codePointCount(0, plain.length());
                 if (!card.isEmpty() && used + size > characterLimit) {

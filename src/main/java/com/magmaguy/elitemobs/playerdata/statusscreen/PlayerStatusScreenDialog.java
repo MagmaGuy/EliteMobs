@@ -16,12 +16,14 @@ import com.magmaguy.elitemobs.parties.PartyManager;
 import com.magmaguy.elitemobs.quests.Quest;
 import com.magmaguy.elitemobs.skills.SkillType;
 import com.magmaguy.elitemobs.skills.SkillXPCalculator;
+import com.magmaguy.elitemobs.utils.ColorCodeRemap;
 import com.magmaguy.magmacore.dialog.DialogManager;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 
 public class PlayerStatusScreenDialog {
     private static final int DIALOG_WIDTH = 300;
@@ -678,6 +680,7 @@ public class PlayerStatusScreenDialog {
      */
     private static String processText(String text) {
         if (text == null) return null;
-        return text.replace("§0", "§f").replace("&0", "&f");
+        Map<Character, Character> blackToWhite = Map.of('0', 'f');
+        return ColorCodeRemap.remap(ColorCodeRemap.remap(text, '§', blackToWhite), '&', blackToWhite);
     }
 }

@@ -6,6 +6,7 @@ import com.magmaguy.elitemobs.config.menus.premade.PlayerStatusMenuConfig;
 import com.magmaguy.elitemobs.playerdata.database.PlayerData;
 import com.magmaguy.elitemobs.menus.MenuPresentation;
 import com.magmaguy.elitemobs.utils.BookMaker;
+import com.magmaguy.elitemobs.utils.ColorCodeRemap;
 import com.magmaguy.magmacore.util.ChatColorConverter;
 import com.magmaguy.magmacore.util.VersionChecker;
 import net.md_5.bungee.api.chat.ComponentBuilder;
@@ -14,6 +15,8 @@ import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
+
+import java.util.Map;
 
 public class PlayerStatusScreen implements Listener {
 
@@ -39,10 +42,8 @@ public class PlayerStatusScreen implements Listener {
 
     public static String convertLightColorsToBlack(String string) {
         string = ChatColorConverter.convert(string);
-        string = string.replace("§f", "§0").replace("§e", "§0")
-                .replace("§a", "§0").replace("§b", "§0")
-                .replace("§d", "§0").replace("§6", "§0")
-                .replace("§9", "§0");
+        string = ColorCodeRemap.remap(string, '§',
+                Map.of('f', '0', 'e', '0', 'a', '0', 'b', '0', 'd', '0', '6', '0', '9', '0'));
         if (!string.startsWith("§"))
             string = "§0" + string;
         return string;

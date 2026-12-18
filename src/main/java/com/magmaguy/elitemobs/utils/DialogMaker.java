@@ -16,10 +16,12 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
+import java.util.Map;
 
 
 public class DialogMaker {
     private static final int questDialogWidth = 300;
+    private static final Map<Character, Character> BLACK_TO_WHITE = Map.of('0', 'f');
 
     private DialogMaker() {
     }
@@ -30,8 +32,7 @@ public class DialogMaker {
      */
     private static String processText(String text) {
         if (text == null) return null;
-        return text.replace("§0", "§f")
-                .replace("&0", "&f")
+        return ColorCodeRemap.remap(ColorCodeRemap.remap(text, '§', BLACK_TO_WHITE), '&', BLACK_TO_WHITE)
                 .replace("\r", "");
     }
 

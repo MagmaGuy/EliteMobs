@@ -4,12 +4,14 @@ import com.magmaguy.elitemobs.config.DefaultConfig;
 import com.magmaguy.elitemobs.npcs.NPCEntity;
 import com.magmaguy.elitemobs.quests.CustomQuest;
 import com.magmaguy.elitemobs.quests.Quest;
+import com.magmaguy.elitemobs.utils.ColorCodeRemap;
 import net.md_5.bungee.api.chat.TextComponent;
 import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class QuestBookMenu {
     private QuestBookMenu() {
@@ -39,9 +41,8 @@ public class QuestBookMenu {
         int characterLimit = DefaultConfig.getCharacterLimitForBookMenuPages();
         for (TextComponent textComponent : elements) {
             characterCount += ChatColor.stripColor(textComponent.getText()).length();
-            textComponent.setText(ChatColor.BLACK + textComponent.getText()
-                    .replace(ChatColor.WHITE + "", ChatColor.BLACK + "")
-                    .replace(ChatColor.YELLOW + "", ChatColor.GOLD + ""));
+            // White to black, yellow to gold.
+            textComponent.setText(ChatColor.BLACK + ColorCodeRemap.remap(textComponent.getText(), '§', Map.of('f', '0', 'e', '6')));
             if (pagesList.isEmpty()) {
                 textComponent.addExtra("\n");
                 pagesList.add(textComponent);
