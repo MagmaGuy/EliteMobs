@@ -95,6 +95,8 @@ class RawChatComponentGuardTest {
 
     private static boolean isSafe(String construction, String argument) {
         if (argument.isEmpty() || PLAIN_LITERAL.matcher(argument).matches()) return true;
+        // A hover sent as a list reads its first piece as the parent of the rest: LegacyChat.hoverText wraps them.
+        if (construction.equals("new Text(")) return false;
         // Already components, built by the one place that reads the codes.
         return argument.startsWith("LegacyChat.components(") || argument.startsWith("LegacyChat.component(");
     }
@@ -105,7 +107,8 @@ class RawChatComponentGuardTest {
 
         assertTrue(strays.isEmpty(), () -> "These lines hand text to a chat component directly. A hex colour or"
                 + " gradient in it shows as letters in the wrong colours on the client. Build the component with"
-                + " LegacyChat.component(text) or LegacyChat.components(text), or MagmaCore's SpigotMessage:\n  "
+                + " LegacyChat.component(text) or LegacyChat.components(text), a hover text with LegacyChat.hoverText(text),"
+                + " or use MagmaCore's SpigotMessage:\n  "
                 + String.join("\n  ", strays.stream().map(Finding::toString).toList()));
     }
 

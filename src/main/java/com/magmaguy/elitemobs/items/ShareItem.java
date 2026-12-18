@@ -4,7 +4,6 @@ import com.magmaguy.elitemobs.api.utils.EliteItemManager;
 import com.magmaguy.elitemobs.utils.LegacyChat;
 import net.md_5.bungee.api.chat.HoverEvent;
 import net.md_5.bungee.api.chat.TextComponent;
-import net.md_5.bungee.api.chat.hover.content.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Material;
@@ -37,7 +36,7 @@ public class ShareItem {
         if (itemStack.getItemMeta().hasLore())
             for (String loreString : itemStack.getItemMeta().getLore())
                 stringList += "\n" + ChatColor.DARK_PURPLE + ChatColor.ITALIC + loreString;
-        textComponent.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new Text(LegacyChat.components(stringList))));
+        textComponent.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, LegacyChat.hoverText(stringList)));
     }
 
     public static TextComponent hoverableItemTextComponent(ItemStack itemStack) {
@@ -46,7 +45,7 @@ public class ShareItem {
         if (itemStack.getItemMeta().hasLore())
             for (String loreString : itemStack.getItemMeta().getLore())
                 stringList += "\n" + ChatColor.DARK_PURPLE + ChatColor.ITALIC + loreString;
-        textComponent.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new Text(LegacyChat.components(stringList))));
+        textComponent.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, LegacyChat.hoverText(stringList)));
         return textComponent;
     }
 

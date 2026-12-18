@@ -170,6 +170,67 @@ class LegacyChatTest {
         }
     }
 
+    /**
+     * How vanilla reads a hover text that arrives as a list: the first element is the parent of the rest, so
+     * the rest inherit its style.
+     */
+    private static BaseComponent readAsVanilla(Text hover) {
+        BaseComponent[] list = (BaseComponent[]) hover.getValue();
+        BaseComponent root = list[0].duplicate();
+        for (int i = 1; i < list.length; i++) root.addExtra(list[i].duplicate());
+        return root;
+    }
+
+    private static TextComponent piece(BaseComponent root, String text) {
+        if (root instanceof TextComponent component && component.getText().equals(text)) return component;
+        if (root.getExtra() != null)
+            for (BaseComponent child : root.getExtra()) {
+                TextComponent found = piece(child, text);
+                if (found != null) return found;
+            }
+        return null;
+    }
+
+    /** A reset in a hover goes back to the hover's own plain style, not to the first piece's colour. */
+    @Test
+    void aResetInAHoverDoesNotInheritTheFirstPiece() {
+        BaseComponent read = readAsVanilla(LegacyChat.hoverText(RED + BOLD + "Red" + RESET + "Plain"));
+
+        assertEquals(ChatColor.RED, piece(read, "Red").getColor());
+        assertTrue(piece(read, "Red").isBold());
+        assertEquals(ChatColor.WHITE, piece(read, "Plain").getColor(), "the reset piece took the first piece's colour");
+        assertFalse(piece(read, "Plain").isBold());
+    }
+
+    @Test
+    void expandingAHoverStringGivesTheSameHoverText() {
+        TextComponent component = new TextComponent("item");
+        component.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new Text(RED + BOLD + "Red" + RESET + "Plain")));
+
+        LegacyChat.expand(component);
+
+        BaseComponent read = readAsVanilla((Text) component.getHoverEvent().getContents().get(0));
+        assertEquals(ChatColor.RED, piece(read, "Red").getColor());
+        assertEquals(ChatColor.WHITE, piece(read, "Plain").getColor());
+        assertFalse(piece(read, "Plain").isBold());
+    }
+
+    /** A hover already given as several components reads them side by side, as the plugin meant them. */
+    @Test
+    void expandingAHoverListPutsItsPiecesSideBySide() {
+        TextComponent red = new TextComponent("Red");
+        red.setColor(ChatColor.RED);
+        TextComponent component = new TextComponent("item");
+        component.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                new Text(new BaseComponent[]{red, new TextComponent("Plain")})));
+
+        LegacyChat.expand(component);
+
+        BaseComponent read = readAsVanilla((Text) component.getHoverEvent().getContents().get(0));
+        assertEquals(ChatColor.RED, piece(read, "Red").getColor());
+        assertEquals(ChatColor.WHITE, piece(read, "Plain").getColor());
+    }
+
     /** Components that are already right must come out untouched, whatever they hold. */
     @Test
     void expandingLeavesTextWithoutCodesAlone() {

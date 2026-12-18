@@ -39,6 +39,15 @@ public final class LegacyChat {
         return wrapper;
     }
 
+    /**
+     * A hover text showing {@code legacy}. It holds one neutral component with the pieces inside: a hover
+     * sent as a list of pieces is read with the first piece as the parent of the rest, so a reset after a
+     * coloured first piece would take that piece's colour.
+     */
+    public static Text hoverText(String legacy) {
+        return new Text(new BaseComponent[]{component(legacy)});
+    }
+
     /** {@code legacy} cut where its codes change the style. Always at least one component. */
     public static BaseComponent[] components(String legacy) {
         List<BaseComponent> parts = new ArrayList<>();
@@ -92,13 +101,18 @@ public final class LegacyChat {
             boolean changed = false;
             for (Content content : hover.getContents()) {
                 if (content instanceof Text shown && shown.getValue() instanceof String string && hasCodes(string)) {
-                    contents.add(new Text(components(string)));
+                    contents.add(hoverText(string));
                     changed = true;
-                } else {
-                    if (content instanceof Text shown && shown.getValue() instanceof BaseComponent[] shownComponents)
-                        for (BaseComponent shownComponent : shownComponents) expand(shownComponent);
-                    contents.add(content);
-                }
+                } else if (content instanceof Text shown && shown.getValue() instanceof BaseComponent[] shownComponents) {
+                    for (BaseComponent shownComponent : shownComponents) expand(shownComponent);
+                    if (shownComponents.length > 1) {
+                        // Side by side in one neutral component, as hoverText makes it, not the first as the parent.
+                        TextComponent wrapper = new TextComponent();
+                        for (BaseComponent shownComponent : shownComponents) wrapper.addExtra(shownComponent);
+                        contents.add(new Text(new BaseComponent[]{wrapper}));
+                        changed = true;
+                    } else contents.add(content);
+                } else contents.add(content);
             }
             if (changed) component.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, contents));
         }

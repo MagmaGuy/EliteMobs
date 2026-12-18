@@ -87,6 +87,18 @@ class BossTrackingPromptTest {
         assertEquals(ChatColor.of("#76EFC4"), leaf(leaves, "G").getColorRaw());
     }
 
+    /** Sent as a list, a hover's first piece would be the parent of the rest and lend them its colour. */
+    @Test
+    void theHoverIsOneNeutralComponent() {
+        TextComponent prompt = BossTrackingBar.trackingPrompt(MESSAGE, "§c§lTrack§r the " + NAME, BOSS);
+
+        BaseComponent[] hover = (BaseComponent[]) ((Text) prompt.getHoverEvent().getContents().get(0)).getValue();
+        assertEquals(1, hover.length);
+        assertNull(hover[0].getColorRaw());
+        assertNull(hover[0].isBoldRaw());
+        assertEquals("Track the Gob", BaseComponent.toPlainText(hover));
+    }
+
     @Test
     void clickingTracksThatBoss() {
         TextComponent prompt = BossTrackingBar.trackingPrompt(MESSAGE, "Track the " + NAME, BOSS);

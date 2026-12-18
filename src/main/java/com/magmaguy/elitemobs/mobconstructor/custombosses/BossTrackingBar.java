@@ -9,7 +9,6 @@ import com.magmaguy.elitemobs.wormhole.WormholeNavigation;
 import net.md_5.bungee.api.chat.ClickEvent;
 import net.md_5.bungee.api.chat.HoverEvent;
 import net.md_5.bungee.api.chat.TextComponent;
-import net.md_5.bungee.api.chat.hover.content.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.boss.BarColor;
@@ -74,7 +73,7 @@ public class BossTrackingBar implements BossTrackingLifecycle.Handle {
     static TextComponent trackingPrompt(String message, String hover, UUID bossId) {
         TextComponent prompt = LegacyChat.component(message);
         prompt.setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/elitemobs track boss " + bossId));
-        prompt.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new Text(LegacyChat.components(hover))));
+        prompt.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, LegacyChat.hoverText(hover)));
         return prompt;
     }
 
