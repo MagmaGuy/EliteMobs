@@ -231,6 +231,75 @@ class LegacyChatTest {
         assertEquals(ChatColor.WHITE, piece(read, "Plain").getColor());
     }
 
+    /**
+     * A component reached through two parents is rewritten once. Thirty levels of two references to the same
+     * child are a billion paths, but only thirty components.
+     */
+    @Test
+    void aSharedComponentIsVisitedOnce() {
+        TextComponent bottom = new TextComponent(RED + "deep");
+        TextComponent top = bottom;
+        for (int i = 0; i < 30; i++) {
+            TextComponent parent = new TextComponent(GRAY + "level");
+            parent.setExtra(new ArrayList<>(List.of(top, top)));
+            top = parent;
+        }
+        TextComponent root = top;
+
+        assertTimeoutPreemptively(java.time.Duration.ofSeconds(5), () -> LegacyChat.expand(root));
+
+        assertEquals(List.of("", "deep"), texts(bottom));
+        assertEquals(ChatColor.RED, bottom.getExtra().get(0).getColorRaw());
+    }
+
+    @Test
+    void aCycleEnds() {
+        TextComponent first = new TextComponent(RED + "first");
+        TextComponent second = new TextComponent(GRAY + "second");
+        first.setExtra(new ArrayList<>(List.of(second)));
+        second.setExtra(new ArrayList<>(List.of(first)));
+
+        assertTimeoutPreemptively(java.time.Duration.ofSeconds(5), () -> LegacyChat.expand(first));
+
+        assertEquals("", first.getText());
+        assertEquals("", second.getText());
+        assertEquals(ChatColor.RED, first.getExtra().get(0).getColorRaw());
+        assertSame(second, first.getExtra().get(1));
+        assertEquals(ChatColor.GRAY, second.getExtra().get(0).getColorRaw());
+        assertSame(first, second.getExtra().get(1));
+    }
+
+    @Test
+    void aVeryDeepChainDoesNotOverflowTheStack() {
+        TextComponent root = new TextComponent(RED + "top");
+        TextComponent last = root;
+        for (int i = 0; i < 100_000; i++) {
+            TextComponent child = new TextComponent(GRAY + "x");
+            last.setExtra(new ArrayList<>(List.of(child)));
+            last = child;
+        }
+
+        LegacyChat.expand(root);
+
+        assertEquals(ChatColor.GRAY, last.getExtra().get(0).getColorRaw());
+        assertEquals("", last.getText());
+    }
+
+    /** The arguments of a translated message are drawn as text too. */
+    @Test
+    void expandingReachesTranslationArguments() {
+        TextComponent argument = new TextComponent(hex("76EFC4") + "Gold Tooth Goblin");
+        net.md_5.bungee.api.chat.TranslatableComponent death =
+                new net.md_5.bungee.api.chat.TranslatableComponent("death.attack.mob", "Steve", argument);
+        TextComponent message = new TextComponent();
+        message.addExtra(death);
+
+        LegacyChat.expand(message);
+
+        assertNoCodeIsLeftForTheClient(argument);
+        assertEquals(ChatColor.of("#76EFC4"), argument.getExtra().get(0).getColorRaw());
+    }
+
     /** Components that are already right must come out untouched, whatever they hold. */
     @Test
     void expandingLeavesTextWithoutCodesAlone() {

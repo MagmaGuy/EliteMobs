@@ -4,11 +4,17 @@ import net.md_5.bungee.api.ChatColor;
 import net.md_5.bungee.api.chat.BaseComponent;
 import net.md_5.bungee.api.chat.HoverEvent;
 import net.md_5.bungee.api.chat.TextComponent;
+import net.md_5.bungee.api.chat.TranslatableComponent;
 import net.md_5.bungee.api.chat.hover.content.Content;
 import net.md_5.bungee.api.chat.hover.content.Text;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Turns text carrying colour codes into chat components.
@@ -78,15 +84,34 @@ public final class LegacyChat {
     }
 
     /**
-     * Rewrites every text in the tree that still carries codes, hover texts included, so none is left for
-     * the client to read. A text without codes is not touched.
+     * Rewrites every text in the tree that still carries codes so none is left for the client to read. It
+     * reaches the children, the arguments of translated messages and show-text hovers, at any depth. A text
+     * without codes is not touched. Each component is rewritten once, however many parents share it, and a
+     * tree that loops back on itself ends.
+     *
+     * <p>Not reached: the translation key and fallback of a translated message, the separator of a selector,
+     * and the item and entity hovers (an entity hover's name included).
      *
      * @return {@code component}, changed in place
      */
     public static <T extends BaseComponent> T expand(T component) {
         if (component == null) return null;
+        Set<BaseComponent> seen = Collections.newSetFromMap(new IdentityHashMap<>());
+        Deque<BaseComponent> pending = new ArrayDeque<>();
+        pending.push(component);
+        while (!pending.isEmpty()) {
+            BaseComponent next = pending.pop();
+            if (seen.add(next)) expandOne(next, pending);
+        }
+        return component;
+    }
+
+    /** Rewrites {@code component}'s own text and hover, and queues what it holds for the same. */
+    private static void expandOne(BaseComponent component, Deque<BaseComponent> pending) {
         List<BaseComponent> children = component.getExtra() == null ? new ArrayList<>() : new ArrayList<>(component.getExtra());
-        for (BaseComponent child : children) expand(child);
+        children.forEach(pending::push);
+        if (component instanceof TranslatableComponent translatable && translatable.getWith() != null)
+            translatable.getWith().forEach(pending::push);
         if (component instanceof TextComponent text && hasCodes(text.getText())) {
             // The pieces go ahead of the children it had, where the text was read. They inherit the
             // component's own style, as its text did.
@@ -104,7 +129,7 @@ public final class LegacyChat {
                     contents.add(hoverText(string));
                     changed = true;
                 } else if (content instanceof Text shown && shown.getValue() instanceof BaseComponent[] shownComponents) {
-                    for (BaseComponent shownComponent : shownComponents) expand(shownComponent);
+                    for (BaseComponent shownComponent : shownComponents) pending.push(shownComponent);
                     if (shownComponents.length > 1) {
                         // Side by side in one neutral component, as hoverText makes it, not the first as the parent.
                         TextComponent wrapper = new TextComponent();
@@ -116,7 +141,6 @@ public final class LegacyChat {
             }
             if (changed) component.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, contents));
         }
-        return component;
     }
 
     private static boolean hasCodes(String text) {
