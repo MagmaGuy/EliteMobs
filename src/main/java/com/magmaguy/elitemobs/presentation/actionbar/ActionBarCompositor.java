@@ -39,12 +39,12 @@ public final class ActionBarCompositor implements Listener {
 
     /**
      * A source owns its arbitration priority, normal lifetime, and the component encoding used by
-     * the producer it replaces. Lockout subtitles historically used a raw {@link TextComponent};
-     * the other action bars historically parsed legacy color codes.
+     * the producer it replaces. Every source's text is read for colour codes, hex colours included:
+     * text handed to a component as it is would show a configured gradient as the wrong colours.
      */
     public enum Source {
         CRITICAL_WARNING(500, 60, Encoding.LEGACY),
-        LOCKOUT(500, 60, Encoding.RAW),
+        LOCKOUT(500, 60, Encoding.LEGACY),
         SCRIPT(400, 60, Encoding.LEGACY),
         LUA(400, 60, Encoding.LEGACY),
         ABILITY_INPUT(310, 40, Encoding.LEGACY),
@@ -90,7 +90,6 @@ public final class ActionBarCompositor implements Listener {
 
     private enum Encoding {
         LEGACY,
-        RAW,
         COMBAT_HUD
     }
 
@@ -273,8 +272,7 @@ public final class ActionBarCompositor implements Listener {
                     || feedbackEncoding != state.lastFeedbackEncoding
                     || !frame.equals(state.lastHudFrame)
                     || currentTick - state.lastSentAtTick >= KEEPALIVE_INTERVAL_TICKS) {
-                player.spigot().sendMessage(ChatMessageType.ACTION_BAR, COMBAT_HUD.component(
-                        frame, feedbackText, feedbackEncoding == Encoding.LEGACY));
+                player.spigot().sendMessage(ChatMessageType.ACTION_BAR, COMBAT_HUD.component(frame, feedbackText));
                 state.hasRenderedMessage = true;
                 state.lastMessage = frame.text();
                 state.lastHudFrame = frame;
@@ -305,14 +303,7 @@ public final class ActionBarCompositor implements Listener {
         boolean keepaliveDue = currentTick - state.lastSentAtTick >= KEEPALIVE_INTERVAL_TICKS;
         if (!payloadChanged && !keepaliveDue) return;
 
-        if (winner.source.encoding == Encoding.LEGACY)
-            player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(message));
-        else {
-            TextComponent payload = new TextComponent(winner.message);
-            if (!suffix.isEmpty())
-                for (var component : TextComponent.fromLegacyText(suffix)) payload.addExtra(component);
-            player.spigot().sendMessage(ChatMessageType.ACTION_BAR, payload);
-        }
+        player.spigot().sendMessage(ChatMessageType.ACTION_BAR, TextComponent.fromLegacyText(message));
 
         state.hasRenderedMessage = true;
         state.lastMessage = message;

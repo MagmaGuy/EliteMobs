@@ -30,10 +30,9 @@ final class CombatHudFeedback {
         if (CUSTOM_SHADOW_SUPPORTED) component.setShadowColor(color);
     }
 
-    static BaseComponent[] components(String message, boolean legacy) {
+    static BaseComponent[] components(String message) {
         String singleLine = message.replace('\n', ' ').replace('\r', ' ');
-        BaseComponent[] components = legacy ? TextComponent.fromLegacyText(singleLine)
-                : new BaseComponent[]{new TextComponent(singleLine)};
+        BaseComponent[] components = TextComponent.fromLegacyText(singleLine);
         for (BaseComponent component : components) {
             component.setFont("elitemobs:combat_hud_feedback");
             shadow(component, new Color(0, 0, 0, 190));

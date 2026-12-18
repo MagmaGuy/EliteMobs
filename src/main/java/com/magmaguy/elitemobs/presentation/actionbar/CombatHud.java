@@ -60,7 +60,7 @@ public final class CombatHud {
         return component;
     }
 
-    public TextComponent component(Frame frame, String feedback, boolean legacy) {
+    public TextComponent component(Frame frame, String feedback) {
         TextComponent component = component(frame.text());
         if (!frame.className().isBlank()) {
             var label = CombatHudFeedback.className(frame.className());
@@ -75,7 +75,7 @@ public final class CombatHud {
             appendText(component, label, left * 2 + (badgeWidth * 2 - width) / 2, width);
         }
         if (feedback == null || feedback.isBlank()) return component;
-        var message = CombatHudFeedback.components(feedback, legacy);
+        var message = CombatHudFeedback.components(feedback);
         int width = CombatHudFeedback.widthInHalfPixels(message);
         // The text overlay must have zero net advance or Minecraft recenters the entire
         // action bar when feedback changes length.
