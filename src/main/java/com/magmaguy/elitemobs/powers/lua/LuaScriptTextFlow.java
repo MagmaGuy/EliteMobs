@@ -229,7 +229,7 @@ final class LuaScriptTextFlow {
         if (exp instanceof Exp.NameExp name) {
             Variable variable = name.name.variable;
             if (variable == null || !variable.isLocal() || opaque.contains(variable)) return null;
-            // A local nothing in the script assigns, such as the implicit arg of a vararg function, holds unknown values.
+            // A local the script never assigns, such as the implicit arg LuaJ's parser gives a vararg function.
             if (definitions.getOrDefault(variable, List.of()).isEmpty() && elements.getOrDefault(variable, List.of()).isEmpty()
                     && !tableWrites.containsKey(variable)) return null;
             if (!visiting.add(new Requirement(variable, Access.VALUE))) return found;
@@ -298,7 +298,8 @@ final class LuaScriptTextFlow {
         if (!(table instanceof Exp.NameExp name)) return null;
         Variable variable = name.name.variable;
         if (variable == null || !variable.isLocal() || opaque.contains(variable)) return null;
-        if (definitions.getOrDefault(variable, List.of()).isEmpty() && !tableWrites.containsKey(variable)) return null;
+        // A loop variable holds a table inside a table, which is not followed, and a local never given a table has none.
+        if (elements.containsKey(variable) || definitions.getOrDefault(variable, List.of()).isEmpty()) return null;
         for (Exp.NameExp use : uses.getOrDefault(variable, List.of()))
             if (!useAccess.containsKey(use) && !harmlessUses.contains(use)
                     && !(argumentOf.get(use) instanceof Exp.FuncCall call && pickedFrom(call) == use)) return null;

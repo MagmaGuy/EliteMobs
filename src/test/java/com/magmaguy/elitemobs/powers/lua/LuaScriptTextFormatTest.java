@@ -222,6 +222,38 @@ class LuaScriptTextFormatTest {
             assertTrue(translated.contains("\"%s倒下了\""), translated);
             assertTrue(translate(source, Map.of("%s falls", "倒下了")).contains("\"%s falls\""),
                     "an entry of the formatted table is still a format string: " + source);
+            assertTrue(translate(source, Map.of("%s is down", "倒地")).contains("\"%s is down\""),
+                    "so is the entry it is swapped with: " + source);
+        }
+    }
+
+    /** Two tables that write into each other: a literal reachable only through the other table is still found. */
+    @Test
+    void tablesWrittenFromEachOtherAreBothFollowed() {
+        String source = """
+                local A = {"%s a1"--[[translate]]}
+                local B = {"%s b1"--[[translate]]}
+                A[1], B[1] = B[1], A[1]
+                context.player:send_message(string.format(A[1], "Bob"))
+                context.player:send_message("I take 50% damage")
+                """;
+        String translated = translate(source, Map.of("I take 50% damage", "我受到50%伤害", "%s b1", "b1"));
+        assertTrue(translated.contains("我受到50%伤害"), translated);
+        assertTrue(translated.contains("\"%s b1\""), "a literal from the other table is a format string: " + translated);
+    }
+
+    /** Review of 2026-12-18: a loop variable written to or reassigned still holds the inner table's entries. */
+    @Test
+    void aLoopVariableHoldingAnInnerTableIsUnknown() {
+        for (String change : List.of("row[2] = \"x\"", "if not row then row = {\"y\"} end")) {
+            String source = """
+                    local ROWS = {{"%s falls"--[[translate]]}}
+                    for _, row in ipairs(ROWS) do
+                      CHANGE
+                      context.player:send_message(string.format(row[1], "Bob"))
+                    end
+                    """.replace("CHANGE", change);
+            assertTrue(translate(source, Map.of("%s falls", "%d 倒下了")).contains("\"%s falls\""), change);
         }
     }
 
