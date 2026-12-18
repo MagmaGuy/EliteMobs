@@ -1,5 +1,8 @@
 package com.magmaguy.elitemobs.config;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.magmaguy.elitemobs.config.ResourcePackExport.Outcome;
 import com.magmaguy.elitemobs.config.ResourcePackExport.Step;
 import com.magmaguy.elitemobs.presentation.actionbar.ClassNameFontExport;
@@ -355,51 +358,95 @@ final class ResourcePackExportTest {
     }
 
     /**
-     * A leftover that can be neither moved out nor deleted: the export goes on, the leftover is reported, and the
-     * next start removes it.
+     * A leftover that cannot be moved out stays whole and is reported, and the export goes on with the whole font.
+     * ResourcePackManager merges the leftover's font definition with the new pack's, so every sheet either one names
+     * must be there, and the same sheet in both folders.
      */
     @Test
-    void anEarlierVersionsLeftoverThatCannotBeRemovedIsReportedAndTheExportGoesOn() throws Exception {
+    void anEarlierVersionsLeftoverThatCannotBeMovedOutStaysWholeWithTheWholeFontBesideIt() throws Exception {
         run("jar-1", OLD_NAMES);
-        Path leftover = exports().resolve(ResourcePackExport.OLD_STAGING).toAbsolutePath();
-        jar("half").copyInto(leftover);
+        Path leftover = earlierVersionsPack(ResourcePackExport.OLD_PREVIOUS);
+        Map<String, String> whole = snapshot(leftover);
 
-        ResourcePackExport export = export("jar-2", NEW_NAMES, EnumSet.of(Step.TAKE_OUT, Step.DELETE_IN_PLACE));
-        assertEquals(Outcome.EXPORTED, export.run());
+        ResourcePackExport export = export("jar-2", NEW_NAMES, EnumSet.of(Step.TAKE_OUT));
+        assertEquals(Outcome.EXPORTED_WITH_FULL_FONT, export.run());
 
-        assertEquals(List.of(leftover), export.leftInside());
-        assertEquals(expected("jar-2", NEW_NAMES), snapshot(live()), "the new pack is in place all the same");
-        ResourcePackExport next = export("jar-2", NEW_NAMES, Set.of());
-        assertEquals(Outcome.UNCHANGED, next.run(), "the next start only removes the leftover");
-        assertEquals(List.of(), next.leftInside());
-        assertEquals(List.of(ResourcePackExport.PACK), folders(exports()));
-        assertFalse(Files.exists(plugin.resolve(ResourcePackExport.WORK)));
+        assertEquals(List.of(leftover), export.leftInside().stream().map(ResourcePackExport.Leftover::folder).toList());
+        assertTrue(export.leftInside().get(0).why().getMessage().contains("TAKE_OUT"), "the cause, for the log");
+        assertEquals(whole, snapshot(leftover), "not a file of it is deleted");
+        assertEquals("{\"jar\":\"jar-2\"}", Files.readString(live().resolve("assets/elitemobs/models/sword.json")));
+        assertMergedFontResolves(live(), leftover);
+        assertFalse(Files.exists(exports().resolve(ResourcePackExport.FONT_KEY_FILE)), "no key: the font is cut later");
+
+        assertNextStartsEndRight("jar-2", NEW_NAMES);
     }
 
     /**
-     * Windows refuses to rename a folder, or delete a file, while something holds one of its files open, as a virus
-     * scanner does. Everything else in the leftover goes, the held file is reported, and it goes once it is free.
+     * Windows refuses to rename a folder while something holds one of its files open, as a virus scanner does. Here
+     * it is the earlier version's font definition, which names all 447 sheets: the folder stays whole.
      */
     @Test
-    void anEarlierVersionsLeftoverWithAFileHeldOpenKeepsOnlyThatFile() throws Exception {
+    void anEarlierVersionsLeftoverWithItsFontDefinitionHeldOpenStaysWhole() throws Exception {
         assumeTrue(System.getProperty("os.name").startsWith("Windows"));
         run("jar-1", OLD_NAMES);
-        Path leftover = exports().resolve(ResourcePackExport.OLD_STAGING).toAbsolutePath();
-        jar("half").copyInto(leftover);
-        Path held = leftover.resolve("assets/elitemobs/models/sword.json");
+        Path leftover = earlierVersionsPack(ResourcePackExport.OLD_PREVIOUS);
+        Map<String, String> whole = snapshot(leftover);
 
-        ResourcePackExport export = export("jar-1", OLD_NAMES, Set.of());
-        try (InputStream open = new java.io.FileInputStream(held.toFile())) {
-            assertEquals(Outcome.UNCHANGED, export.run());
-            assertEquals(List.of(leftover), export.leftInside());
-            try (Stream<Path> walk = Files.walk(leftover)) {
-                assertEquals(List.of(held), walk.filter(Files::isRegularFile).toList(), "everything else is gone");
-            }
+        ResourcePackExport export = export("jar-2", NEW_NAMES, Set.of());
+        try (InputStream open = new java.io.FileInputStream(leftover.resolve(FONT).toFile())) {
+            assertEquals(Outcome.EXPORTED_WITH_FULL_FONT, export.run());
+
+            assertEquals(List.of(leftover), export.leftInside().stream().map(ResourcePackExport.Leftover::folder).toList());
+            assertEquals(whole, snapshot(leftover), "every sheet its definition names is still there");
+            assertMergedFontResolves(live(), leftover);
         }
 
-        assertEquals(Outcome.UNCHANGED, run("jar-1", OLD_NAMES));
-        assertEquals(List.of(ResourcePackExport.PACK), folders(exports()));
-        assertFalse(Files.exists(plugin.resolve(ResourcePackExport.WORK)));
+        assertNextStartsEndRight("jar-2", NEW_NAMES);
+    }
+
+    /** The caller reports a leftover whatever the export does next. */
+    @Test
+    void aLeftoverIsKnownEvenWhenTheExportThenFails() throws Exception {
+        run("jar-1", OLD_NAMES);
+        Path leftover = earlierVersionsPack(ResourcePackExport.OLD_STAGING);
+        ResourcePackExport export = export("jar-2", NEW_NAMES, EnumSet.of(Step.TAKE_OUT, Step.STAGE));
+
+        assertThrows(IOException.class, export::run);
+
+        assertEquals(List.of(leftover), export.leftInside().stream().map(ResourcePackExport.Leftover::folder).toList());
+    }
+
+    /** A complete pack as 10.9.27 exported it, the whole font included, left inside resource_pack. */
+    private Path earlierVersionsPack(String name) throws IOException {
+        Path leftover = exports().resolve(name).toAbsolutePath();
+        jar("old").copyInto(leftover);
+        ClassNameFontExport.writeFull(leftover, SHIPPED);
+        return leftover;
+    }
+
+    /**
+     * What ResourcePackManager's merge needs of the fonts in these packs: it joins their definitions' providers and
+     * puts their files in one tree, so every sheet a definition names must be in some pack, and a sheet two packs
+     * hold must be the same sheet.
+     */
+    private static void assertMergedFontResolves(Path... packs) throws Exception {
+        String prefix = "elitemobs:font/combat_hud_unicode/";
+        Map<String, String> sheets = new TreeMap<>();
+        Set<String> named = new TreeSet<>();
+        for (Path pack : packs) {
+            JsonObject font = JsonParser.parseString(Files.readString(pack.resolve(FONT))).getAsJsonObject();
+            for (JsonElement provider : font.getAsJsonArray("providers")) {
+                JsonElement file = provider.getAsJsonObject().get("file");
+                if (file != null && file.getAsString().startsWith(prefix)) named.add(file.getAsString().substring(prefix.length()));
+            }
+            for (Map.Entry<String, String> sheet : snapshot(pack.resolve(SHEETS)).entrySet()) {
+                if (!sheet.getKey().endsWith(".png")) continue;
+                String other = sheets.putIfAbsent(sheet.getKey(), sheet.getValue());
+                assertTrue(other == null || other.equals(sheet.getValue()), "one sheet name, two different sheets: " + sheet.getKey());
+            }
+        }
+        assertTrue(named.size() > 400, "the whole font's sheets are named: " + named.size());
+        for (String sheet : named) assertTrue(sheets.containsKey(sheet), "a definition names a sheet no pack holds: " + sheet);
     }
 
     /** A symbolic link, or on Windows without the right to make one, a junction, which needs none. */

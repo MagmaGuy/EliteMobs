@@ -76,18 +76,24 @@ public class ConfigurationExporter {
         }
         ResourcePackExport export = new ResourcePackExport(exportsPath, jarChecksum, codePoints,
                 folder -> copyResourceFolder(RSP_RESOURCE_PATH, folder), ConfigurationExporter::openShippedPackFile);
-        ResourcePackExport.Outcome outcome = export.run();
+        ResourcePackExport.Outcome outcome;
+        try {
+            outcome = export.run();
+        } finally {
+            // Reported even when the export stops later: the folder is in the merge either way.
+            for (ResourcePackExport.Leftover leftover : export.leftInside())
+                Logger.warn("Could not move " + leftover.folder() + ", left by an earlier EliteMobs version, out of"
+                        + " resource_pack (" + leftover.why() + "). ResourcePackManager merges every folder in"
+                        + " resource_pack, so outdated files from it can end up in the server's resource pack, and the"
+                        + " class name font is exported whole until it is gone. EliteMobs tries again at every start;"
+                        + " if this message keeps coming back, stop the server and delete that folder.");
+        }
         if (export.cutFailure() != null)
-            Logger.warn("Could not cut the class name font down to this server's class names (" + export.cutFailure()
+            Logger.warn("The class name font was not cut down to this server's class names (" + export.cutFailure()
                     + "). Exported the whole font instead; the next start tries again.");
         if (export.droppedPreviousFailure() != null)
             Logger.warn("Could not remove the replaced resource pack (" + export.droppedPreviousFailure()
                     + "); the next start removes it.");
-        for (Path leftover : export.leftInside())
-            Logger.warn("Could not remove " + leftover + ", left by an earlier EliteMobs version: one of its files is"
-                    + " in use by another program. ResourcePackManager merges every folder in resource_pack, so an"
-                    + " outdated file from it can end up in the server's resource pack. EliteMobs removes it at the"
-                    + " next start; if this message keeps coming back, stop the server and delete that folder.");
         if (outcome != ResourcePackExport.Outcome.UNCHANGED)
             Logger.info("Resource pack exported to resource_pack folder.");
     }

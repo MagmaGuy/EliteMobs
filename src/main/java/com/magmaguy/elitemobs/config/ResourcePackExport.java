@@ -47,7 +47,7 @@ public final class ResourcePackExport {
 
     /** The steps of an export, so a test can make each one fail. */
     enum Step {
-        RECOVER, TAKE_OUT, DELETE_IN_PLACE, CLEAR_WORK, STAGE, COPY, CUT_FONT, CLEAR_CUT_FONT, FULL_FONT, FORGET_MARKERS,
+        RECOVER, TAKE_OUT, CLEAR_WORK, STAGE, COPY, CUT_FONT, CLEAR_CUT_FONT, FULL_FONT, FORGET_MARKERS,
         SET_ASIDE, MOVE_IN, PUT_BACK, DROP_PREVIOUS, WRITE_CHECKSUM, WRITE_FONT_KEY, CLEAN_UP
     }
 
@@ -71,7 +71,7 @@ public final class ResourcePackExport {
     private String fontKey;
     private Throwable cutFailure;
     private Throwable droppedPreviousFailure;
-    private final List<Path> leftInside = new ArrayList<>();
+    private final List<Leftover> leftInside = new ArrayList<>();
 
     /**
      * @param exports    the {@code resource_pack} folder
@@ -104,11 +104,16 @@ public final class ResourcePackExport {
         return droppedPreviousFailure;
     }
 
+    /** A folder 10.9.27 or earlier left inside {@code resource_pack}, and why it could not be moved out. */
+    public record Leftover(Path folder, Throwable why) {
+    }
+
     /**
-     * Leftovers of 10.9.27 and earlier that are still inside {@code resource_pack}, because something held their
-     * files open. ResourcePackManager merges what is in them; every start tries to remove them again.
+     * Leftovers of 10.9.27 and earlier that are still inside {@code resource_pack}, whole, because they could not
+     * be moved out. ResourcePackManager merges what is in them; every start tries to move them out again. Filled
+     * in whether or not {@link #run} goes on to succeed.
      */
-    public List<Path> leftInside() {
+    public List<Leftover> leftInside() {
         return List.copyOf(leftInside);
     }
 
@@ -174,8 +179,9 @@ public final class ResourcePackExport {
      * folder. It leaves in one rename, which moves the whole folder or none of it, and is deleted beside
      * {@code resource_pack} with the rest of the work folder, so a delete that stops half way never leaves part of
      * it in the merge. Windows refuses the rename while something, such as a virus scanner, holds one of its files
-     * open; then every file that can be deleted is, which leaves the merge with the held files only, and the folder
-     * is reported and tried again at the next start.
+     * open. The folder then stays as it is: a file in it can need the others, as its font definition needs every
+     * sheet it names, so deleting what can be deleted would break what remains. It is reported, the new pack is
+     * built to go with it (see {@link #writeFont}), and the next start tries again.
      */
     private void takeOut(Path leftover) throws IOException {
         if (!Files.exists(leftover, LinkOption.NOFOLLOW_LINKS)) return;
@@ -189,16 +195,9 @@ public final class ResourcePackExport {
             Files.createDirectories(work);
             Files.move(leftover, work.resolve(leftover.getFileName().toString()));
             return;
-        } catch (IOException | RuntimeException held) {
-            // Deleted in place below, as far as that goes.
+        } catch (IOException | RuntimeException refused) {
+            leftInside.add(new Leftover(leftover, refused));
         }
-        try {
-            faults.before(Step.DELETE_IN_PLACE);
-            deleteWhatCanBeDeleted(leftover);
-        } catch (IOException | RuntimeException held) {
-            // Reported below.
-        }
-        if (Files.exists(leftover, LinkOption.NOFOLLOW_LINKS)) leftInside.add(leftover);
     }
 
     private boolean upToDate(Path live) throws IOException {
@@ -211,10 +210,17 @@ public final class ResourcePackExport {
     /**
      * Writes the font cut to this server's characters into the new pack, or the whole font when that fails.
      *
+     * <p>The whole font is also what goes in while a leftover of an earlier version is still inside
+     * {@code resource_pack}. That leftover holds the whole font, ResourcePackManager merges the two definitions, and
+     * the cut font keeps the shipped sheets' file names for sheets with other glyphs in them: merged, one
+     * definition would read the other's sheets. Two whole fonts merge into the same font.
+     *
      * @return whether the cut font was written; when it was not, no font key is kept, so the next start tries again
      */
     private boolean writeFont(Path staging) throws IOException {
         try {
+            if (!leftInside.isEmpty())
+                throw new IOException("a leftover of an earlier version, with the whole font, is still in resource_pack");
             if (codePoints == null) throw new IOException("the class names' characters could not be listed");
             faults.before(Step.CUT_FONT);
             ClassNameFontExport.writeCut(staging, codePoints, shipped);
@@ -325,48 +331,6 @@ public final class ResourcePackExport {
             return attributes.isDirectory() && !attributes.isSymbolicLink() && !attributes.isOther();
         } catch (IOException missing) {
             return false;
-        }
-    }
-
-    /**
-     * {@link #deleteTree} that goes on past what cannot be deleted: every file and folder that can go does, and what
-     * is held open stays, with the folders above it. Links are removed themselves and never followed.
-     */
-    private static void deleteWhatCanBeDeleted(Path folder) throws IOException {
-        Files.walkFileTree(folder, new SimpleFileVisitor<>() {
-            @Override
-            public FileVisitResult preVisitDirectory(Path directory, BasicFileAttributes attributes) {
-                if (!directory.equals(folder) && (attributes.isSymbolicLink() || attributes.isOther())) {
-                    deleteIfPossible(directory);
-                    return FileVisitResult.SKIP_SUBTREE;
-                }
-                return FileVisitResult.CONTINUE;
-            }
-
-            @Override
-            public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) {
-                deleteIfPossible(file);
-                return FileVisitResult.CONTINUE;
-            }
-
-            @Override
-            public FileVisitResult visitFileFailed(Path file, IOException failure) {
-                return FileVisitResult.CONTINUE;
-            }
-
-            @Override
-            public FileVisitResult postVisitDirectory(Path directory, IOException failure) {
-                deleteIfPossible(directory);
-                return FileVisitResult.CONTINUE;
-            }
-        });
-    }
-
-    private static void deleteIfPossible(Path path) {
-        try {
-            Files.delete(path);
-        } catch (IOException | RuntimeException held) {
-            // Held open, or a folder that still holds such a file.
         }
     }
 
