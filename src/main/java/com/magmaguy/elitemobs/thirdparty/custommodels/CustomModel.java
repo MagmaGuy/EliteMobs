@@ -269,6 +269,9 @@ public class CustomModel implements CustomModelInterface {
 
         @EventHandler
         public void onDeathEvent(EliteMobDeathEvent event) {
+            // FMM handles EntityDeathEvent itself. Requesting death first makes FMM remove the
+            // model immediately when it rejects the duplicate. Dragons can die without that event.
+            if (getModelPlugin() == ModelPlugin.FREE_MINECRAFT_MODELS && event.getEntityDeathEvent() != null) return;
             if (event.getEliteEntity() instanceof CustomBossEntity customBossEntity && customBossEntity.getCustomModel() != null)
                 customBossEntity.getCustomModel().playAnimationByName("death");
         }
