@@ -38,6 +38,10 @@ final class LuaScriptTextFlow {
     private final Set<Exp.NameExp> harmlessUses = identitySet();
     private final Set<Exp.NameExp> callUses = identitySet();
     private final Set<Exp.NameExp> statementCallUses = identitySet();
+    // Locals that can take a value this chunk does not show: parameters, loop variables and the names a call fills.
+    private final Set<Variable> opaque = identitySet();
+    // The call each local read is a direct argument of.
+    private final Map<Exp.NameExp, Exp.FuncCall> argumentOf = new IdentityHashMap<>();
 
     private final Set<Requirement> blocked = new HashSet<>();
 
@@ -191,6 +195,126 @@ final class LuaScriptTextFlow {
         return (Exp) call.args.exps.get(position);
     }
 
+    /**
+     * The string literals this expression's value can be, or null when it can also hold a string made elsewhere: a
+     * call's result, a parameter, a global, a joined string, or an entry of a table the script hands on. Unlike the
+     * text this class finds, which may miss a literal and leave it English, this must find every literal. It follows
+     * locals, {@code and}/{@code or}, and the entries of a table constructor or of a local table whose every read is
+     * an index, a length, a condition or an {@code ipairs}/{@code pairs} loop. A table inside a table is not followed.
+     */
+    Set<Exp.Constant> possibleLiterals(Exp exp) {
+        return possibleLiterals(exp, new HashSet<>());
+    }
+
+    private Set<Exp.Constant> possibleLiterals(Exp exp, Set<Requirement> visiting) {
+        while (exp instanceof Exp.ParensExp parens) exp = parens.exp;
+        Set<Exp.Constant> found = identitySet();
+        if (exp instanceof Exp.Constant constant) {
+            if (constant.value instanceof LuaString) found.add(constant);
+            return found;
+        }
+        // A table or a function is never a string.
+        if (exp instanceof TableConstructor || exp instanceof Exp.AnonFuncDef) return found;
+        if (exp instanceof Exp.UnopExp unop) return unop.op == Lua.OP_NOT ? found : null;
+        if (exp instanceof Exp.BinopExp binop) {
+            return switch (binop.op) {
+                case Lua.OP_EQ, Lua.OP_NEQ, Lua.OP_LT, Lua.OP_LE, Lua.OP_GT, Lua.OP_GE -> found;
+                // The left of "and" is its value only when it is nil or false.
+                case Lua.OP_AND -> possibleLiterals(binop.rhs, visiting);
+                case Lua.OP_OR -> union(possibleLiterals(binop.lhs, visiting), possibleLiterals(binop.rhs, visiting));
+                // A joined string, or arithmetic, which a metatable can make return anything.
+                default -> null;
+            };
+        }
+        if (exp instanceof Exp.NameExp name) {
+            Variable variable = name.name.variable;
+            if (variable == null || !variable.isLocal() || opaque.contains(variable)) return null;
+            if (!visiting.add(new Requirement(variable, Access.VALUE))) return found;
+            for (Exp definition : definitions.getOrDefault(variable, List.of()))
+                if ((found = union(found, possibleLiterals(definition, visiting))) == null) return null;
+            for (Element element : elements.getOrDefault(variable, List.of()))
+                if ((found = union(found, entryLiterals(element.table(), visiting))) == null) return null;
+            return found;
+        }
+        if (exp instanceof Exp.IndexExp index) return entryLiterals(index.lhs, visiting);
+        if (exp instanceof Exp.FieldExp field) return entryLiterals(field.lhs, visiting);
+        // pick(LINES): a helper that only returns an element of its argument.
+        if (exp instanceof Exp.FuncCall call && !(exp instanceof Exp.MethodCall)) {
+            Exp selected = pickedFrom(call);
+            return selected == null ? null : entryLiterals(selected, visiting);
+        }
+        return null;
+    }
+
+    /**
+     * The argument this call returns an element of, as {@link #selectedArgument} finds it, when the function also
+     * never writes into that argument, or null.
+     */
+    private Exp pickedFrom(Exp.FuncCall call) {
+        FuncBody body = calledLocalFunction(call);
+        Exp selected = body == null ? null : selectedArgument(call, body);
+        if (selected == null) return null;
+        int position = call.args.exps.indexOf(selected);
+        Variable parameter = ((Name) body.parlist.names.get(position)).variable;
+        return tableWrites.containsKey(parameter) ? null : selected;
+    }
+
+    private Set<Exp.Constant> entryLiterals(Exp table, Set<Requirement> visiting) {
+        List<Exp> entries = entries(table);
+        if (entries == null) return null;
+        Set<Exp.Constant> found = identitySet();
+        for (Exp entry : entries)
+            if ((found = union(found, possibleLiterals(entry, visiting))) == null) return null;
+        return found;
+    }
+
+    /**
+     * Every value the table can hold, whatever its key, or null when the script can put others in: a table it passes
+     * on, stores elsewhere or calls a method on can be changed out of sight.
+     */
+    private List<Exp> entries(Exp table) {
+        while (table instanceof Exp.ParensExp parens) table = parens.exp;
+        List<Exp> found = new ArrayList<>();
+        if (table instanceof TableConstructor constructor) {
+            if (constructor.fields == null) return found;
+            for (int i = 0; i < constructor.fields.size(); i++) {
+                TableField field = (TableField) constructor.fields.get(i);
+                // A last positional f() or ... spreads all of its values into the table.
+                if (field.name == null && field.index == null && i == constructor.fields.size() - 1
+                        && isMultiple(field.rhs)) return null;
+                found.add(field.rhs);
+            }
+            return found;
+        }
+        if (!(table instanceof Exp.NameExp name)) return null;
+        Variable variable = name.name.variable;
+        if (variable == null || !variable.isLocal() || opaque.contains(variable)) return null;
+        for (Exp.NameExp use : uses.getOrDefault(variable, List.of()))
+            if (!useAccess.containsKey(use) && !harmlessUses.contains(use)
+                    && !(argumentOf.get(use) instanceof Exp.FuncCall call && pickedFrom(call) == use)) return null;
+        for (Exp definition : definitions.getOrDefault(variable, List.of())) {
+            while (definition instanceof Exp.ParensExp parens) definition = parens.exp;
+            if (definition instanceof Exp.Constant constant && constant.value.isnil()) continue;
+            if (!(definition instanceof TableConstructor)) return null;
+            List<Exp> inner = entries(definition);
+            if (inner == null) return null;
+            found.addAll(inner);
+        }
+        for (Write write : tableWrites.getOrDefault(variable, List.of())) found.add(write.value());
+        return found;
+    }
+
+    private static Set<Exp.Constant> union(Set<Exp.Constant> found, Set<Exp.Constant> more) {
+        if (found == null || more == null) return null;
+        found.addAll(more);
+        return found;
+    }
+
+    /** An expression that gives all its values when it ends a list: a call or {@code ...}. */
+    private static boolean isMultiple(Object exp) {
+        return exp instanceof Exp.FuncCall || exp instanceof Exp.VarargsExp;
+    }
+
     private void through(Exp.NameExp use, Variable variable, Access access, Runnable expand) {
         Requirement requirement = new Requirement(variable, access);
         if (blocked.contains(requirement)) return;
@@ -289,7 +413,21 @@ final class LuaScriptTextFlow {
             if (stat.values != null)
                 for (int i = 0; i < Math.min(stat.names.size(), stat.values.size()); i++)
                     define(((Name) stat.names.get(i)).variable, (Exp) stat.values.get(i));
+            for (int i = 0; i < stat.names.size(); i++)
+                if (filledByCall(stat.values, i)) opaque.add(((Name) stat.names.get(i)).variable);
             super.visit(stat);
+        }
+
+        /** Whether the name at this position takes one of the extra values of the list's last call or {@code ...}. */
+        private static boolean filledByCall(List<?> values, int position) {
+            return values != null && !values.isEmpty() && position >= values.size() && isMultiple(values.getLast());
+        }
+
+        @Override
+        public void visit(FuncBody body) {
+            if (body.parlist.names != null)
+                for (Object parameter : body.parlist.names) opaque.add(((Name) parameter).variable);
+            super.visit(body);
         }
 
         @Override
@@ -300,6 +438,7 @@ final class LuaScriptTextFlow {
                 if (target instanceof Exp.NameExp name) {
                     assignmentTargets.add(name);
                     if (name.name.variable != null && name.name.variable.isLocal()) define(name.name.variable, value);
+                    if (name.name.variable != null && filledByCall(stat.exps, i)) opaque.add(name.name.variable);
                 } else if (target instanceof Exp.FieldExp field && field.lhs instanceof Exp.NameExp table) {
                     write(table, Access.field(field.name.name), value);
                 } else if (target instanceof Exp.IndexExp index && index.lhs instanceof Exp.NameExp table) {
@@ -335,6 +474,11 @@ final class LuaScriptTextFlow {
                     if (table instanceof Exp.NameExp name) useAccess.put(name, access);
                 }
             }
+            // Loop variables take what the iterator returns; only an ipairs or pairs value is followed, as an element.
+            for (int i = 0; i < stat.names.size(); i++) {
+                Variable variable = ((Name) stat.names.get(i)).variable;
+                if (variable != null && (i != 1 || !elements.containsKey(variable))) opaque.add(variable);
+            }
             super.visit(stat);
         }
 
@@ -347,6 +491,9 @@ final class LuaScriptTextFlow {
                     define(((Name) parameters.get(i)).variable, (Exp) call.args.exps.get(i));
             }
             if (call.lhs instanceof Exp.NameExp name) callUses.add(name);
+            if (call.args.exps != null)
+                for (Object argument : call.args.exps)
+                    if (argument instanceof Exp.NameExp name) argumentOf.put(name, call);
             super.visit(call);
         }
 

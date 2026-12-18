@@ -37,6 +37,8 @@ public final class LuaScriptText {
     /** The conversions LuaJ's string.format accepts; any other letter after a percent sign is an error there. */
     private static final String LUA_CONVERSIONS = "cdiouxXeEfgGqs";
     private static final String LUA_FLAGS = "-+ #0";
+    /** What LuaJ reads after a percent sign before the conversion letter: flags, width, a dot and precision. */
+    private static final String CONTINUES_CONVERSION = LUA_FLAGS + "0123456789.";
 
     private static final Map<String, Integer> TEXT_ARGUMENTS = Map.of(
             "send_message", 1,
@@ -67,8 +69,9 @@ public final class LuaScriptText {
         try {
             Chunk chunk = new LuaParser(new StringReader(source)).Chunk();
             chunk.accept(new NameResolver());
-            literals = findTextLiterals(source, chunk);
-            formats = new FormatUses();
+            LuaScriptTextFlow flow = new LuaScriptTextFlow(chunk, TEXT_ARGUMENTS);
+            literals = findTextLiterals(source, chunk, flow);
+            formats = new FormatUses(flow);
             chunk.accept(formats);
         } catch (ParseException | TokenMgrError | RuntimeException unreadable) {
             Logger.warn("Could not read the text of Lua script " + fileName + " for translation (" + unreadable.getMessage()
@@ -142,8 +145,8 @@ public final class LuaScriptText {
         return index < (end < 0 ? source.length() : end) ? index : -1;
     }
 
-    private static Collection<Exp.Constant> findTextLiterals(String source, Chunk chunk) {
-        Collection<Exp.Constant> literals = new LuaScriptTextFlow(chunk, TEXT_ARGUMENTS).literals();
+    private static Collection<Exp.Constant> findTextLiterals(String source, Chunk chunk, LuaScriptTextFlow flow) {
+        Collection<Exp.Constant> literals = flow.literals();
         if (!source.contains(MARKER)) return literals;
         List<Integer> starts = new ArrayList<>();
         starts.add(0);
@@ -165,13 +168,31 @@ public final class LuaScriptText {
      * literal that is, or may be, the format string of {@code string.format} must also keep its conversions, the
      * way LuaJ reads them: a conversion LuaJ finds in the translation and not in the English asks for an argument the
      * script does not pass, and throws. Anywhere else a percent sign is text ("10% harder", "50 % de dégâts") and
-     * is not checked.
+     * is not checked, and so is English that LuaJ cannot use as a format string ({@link #canBeFormatString}).
      */
     static boolean compatibleText(String english, String translated, boolean formatString) {
         for (String token : List.of("{g}", "{p}"))
             if (english.split(java.util.regex.Pattern.quote(token), -1).length
                     != translated.split(java.util.regex.Pattern.quote(token), -1).length) return false;
-        return !formatString || luaFormatConversions(english).equals(luaFormatConversions(translated));
+        return !formatString || !canBeFormatString(english)
+                || luaFormatConversions(english).equals(luaFormatConversions(translated));
+    }
+
+    /**
+     * Whether LuaJ can format with this text, whole or as a piece of a joined format string, without throwing. A
+     * conversion LuaJ rejects ("25% less damage" reads as {@code % l}) throws whatever the arguments, so such text
+     * never works as a format string and its percent signs are text. A piece can end in the middle of a conversion
+     * ({@code "%5" .. "d"}), and its first characters can end the conversion of the piece before it, moving every
+     * percent sign after them ({@code "50%" .. "% less"}). So only a rejected conversion past the text's first
+     * character that cannot continue a conversion counts, and one cut off by the end does not.
+     */
+    static boolean canBeFormatString(String text) {
+        int first = text.indexOf('%');
+        if (first < 0) return true;
+        if (text.substring(0, first).chars().allMatch(character -> CONTINUES_CONVERSION.indexOf(character) >= 0))
+            return true;
+        // Any conversion still open at the end closes on the "s"; one already rejected stays rejected.
+        return luaFormatConversions(text + "s").stream().noneMatch(conversion -> conversion.endsWith("!"));
     }
 
     /**
@@ -236,16 +257,23 @@ public final class LuaScriptText {
     /**
      * Which literals a script uses as a {@code string.format} format string. A literal is one when it is the first
      * argument of a call to a field named {@code format} ({@code string.format("%s wins", name)}) or the receiver of a
-     * {@code :format} call ({@code ("%s wins"):format(name)}). When a format call takes its format string from
-     * anything else (a local, a table, a helper's result, a concatenation), or the format function or the string
-     * library is handled as a value, any literal in the script may end up as that format string, so every literal
-     * is treated as one.
+     * {@code :format} call ({@code ("%s wins"):format(name)}), or when it is one of the literals that the local, table
+     * entry or table field there can hold ({@code string.format(TAUNTS[i], name)}), as
+     * {@link LuaScriptTextFlow#possibleLiterals} finds them. When a format call takes its format string from anything
+     * that cannot be followed (a parameter, a helper's result, a concatenation, a table the script hands on), or the
+     * format function or the string library is handled as a value, any literal in the script may end up as that
+     * format string, so every literal is treated as one.
      */
     static final class FormatUses extends Visitor {
+        private final LuaScriptTextFlow flow;
         private final Set<Exp.Constant> formatLiterals = Collections.newSetFromMap(new IdentityHashMap<>());
         private final Set<Object> callees = Collections.newSetFromMap(new IdentityHashMap<>());
         private final Set<Object> qualified = Collections.newSetFromMap(new IdentityHashMap<>());
         private boolean unknownFormatString;
+
+        FormatUses(LuaScriptTextFlow flow) {
+            this.flow = flow;
+        }
 
         boolean mayBeFormatString(Exp.Constant literal) {
             return unknownFormatString || formatLiterals.contains(literal);
@@ -303,9 +331,13 @@ public final class LuaScriptText {
         private void formatString(Exp exp) {
             while (exp instanceof Exp.ParensExp parens) exp = parens.exp;
             if (exp == null) return;
-            if (exp instanceof Exp.Constant constant && constant.value.isstring() && !constant.value.isnumber())
+            if (exp instanceof Exp.Constant constant && constant.value.isstring() && !constant.value.isnumber()) {
                 formatLiterals.add(constant);
-            else unknownFormatString = true;
+                return;
+            }
+            Set<Exp.Constant> sources = flow.possibleLiterals(exp);
+            if (sources == null) unknownFormatString = true;
+            else formatLiterals.addAll(sources);
         }
 
         private static boolean isFormatFunction(Exp.PrimaryExp callee) {
