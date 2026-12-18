@@ -47,7 +47,7 @@ public final class ResourcePackExport {
     /** The steps of an export, so a test can make each one fail. */
     enum Step {
         RECOVER, STAGE, COPY, CUT_FONT, CLEAR_CUT_FONT, FULL_FONT, FORGET_MARKERS, SET_ASIDE, MOVE_IN, PUT_BACK,
-        DROP_PREVIOUS, WRITE_CHECKSUM, WRITE_FONT_KEY
+        DROP_PREVIOUS, WRITE_CHECKSUM, WRITE_FONT_KEY, CLEAN_UP
     }
 
     interface Faults {
@@ -250,8 +250,10 @@ public final class ResourcePackExport {
         }
     }
 
+    /** Removes what a failed step left beside resource_pack. If that fails too, the next start removes it. */
     private void removeQuietly(Path path, Throwable failure) {
         try {
+            faults.before(Step.CLEAN_UP);
             deleteTree(path);
             if (isEmptyDirectory(work)) Files.delete(work);
         } catch (IOException | RuntimeException cleanup) {

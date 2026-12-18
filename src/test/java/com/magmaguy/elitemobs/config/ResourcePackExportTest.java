@@ -149,6 +149,26 @@ final class ResourcePackExportTest {
         assertNextStartsEndRight("jar-2", NEW_NAMES);
     }
 
+    /**
+     * A failed build whose staging cannot be removed either: the staging stays beside resource_pack, never inside it,
+     * the first failure is the one reported, and the next start removes it.
+     */
+    @Test
+    void stagingThatCannotBeRemovedStaysOutsideAndGoesNextStart() throws Exception {
+        run("jar-1", OLD_NAMES);
+        Map<String, String> before = snapshot(live());
+
+        IOException failure = assertThrows(IOException.class,
+                () -> run("jar-2", NEW_NAMES, EnumSet.of(Step.COPY, Step.CLEAN_UP)));
+
+        assertTrue(failure.getMessage().contains("COPY"), failure.getMessage());
+        assertEquals(1, failure.getSuppressed().length, "the clean-up failure rides along");
+        assertEquals(before, snapshot(live()));
+        assertEquals(List.of(ResourcePackExport.PACK), folders(exports()));
+        assertTrue(Files.isDirectory(plugin.resolve(ResourcePackExport.WORK).resolve(ResourcePackExport.STAGING)));
+        assertNextStartsEndRight("jar-2", NEW_NAMES);
+    }
+
     /** A cut that fails gives the whole font and no key, so the next start cuts it again. */
     @Test
     void aCutThatFailsShipsTheWholeFontAndTriesAgainNextStart() throws Exception {
