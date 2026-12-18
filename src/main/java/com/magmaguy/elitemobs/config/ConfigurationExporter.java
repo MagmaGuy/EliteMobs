@@ -2,7 +2,6 @@ package com.magmaguy.elitemobs.config;
 
 import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.elitemobs.presentation.actionbar.ClassNameFontExport;
-import com.magmaguy.magmacore.util.FileUtils;
 import com.magmaguy.magmacore.util.Logger;
 
 import java.io.File;
@@ -11,7 +10,6 @@ import java.io.InputStream;
 import java.net.JarURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -23,14 +21,13 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.Enumeration;
 import java.util.List;
+import java.util.Set;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
 import java.util.stream.Stream;
 
 public class ConfigurationExporter {
-    private static final String RSP_RESOURCE_PATH = "em_rsp_defaults";
-    private static final String CHECKSUM_FILE = ".rsp_checksum";
-    private static final String CLASS_NAME_FONT_KEY_FILE = ".class_name_font";
+    private static final String RSP_RESOURCE_PATH = ResourcePackExport.PACK;
 
     private ConfigurationExporter() {
     }
@@ -60,108 +57,34 @@ public class ConfigurationExporter {
     }
 
     /**
-     * Exports the em_rsp_defaults folder from jar resources to the exports folder.
-     * Uses checksum comparison to avoid unnecessary copying.
+     * Exports the em_rsp_defaults folder from jar resources to the exports folder, through {@link ResourcePackExport}:
+     * nothing is written when the pack is current, and a new pack is built outside the folder ResourcePackManager
+     * merges and swapped in whole.
      */
     private static void exportResourcePack(Path exportsPath) throws IOException {
-        Path targetPath = exportsPath.resolve(RSP_RESOURCE_PATH);
-        Path checksumFile = exportsPath.resolve(CHECKSUM_FILE);
-
-        // Calculate checksum of resources in jar
         String jarChecksum = calculateJarResourceChecksum();
         if (jarChecksum == null) {
             Logger.warn("Could not calculate resource pack checksum from jar!");
             return;
         }
-
-        // Check if we need to copy (checksum mismatch or folder doesn't exist)
-        boolean needsCopy = true;
-        if (Files.exists(checksumFile) && Files.isDirectory(targetPath)) {
-            try {
-                String existingChecksum = Files.readString(checksumFile).trim();
-                if (existingChecksum.equals(jarChecksum)) {
-                    needsCopy = false;
-                }
-            } catch (IOException e) {
-                // If we can't read the checksum, we'll recopy
-            }
-        }
-
-        if (!needsCopy) {
-            // The pack is up to date with the jar; its class-name font still follows the server's language.
-            exportClassNameFont(targetPath, exportsPath, jarChecksum);
-            return;
-        }
-
-        // Stage into a sibling tmp directory first, then swap it in, so a crash mid-copy never
-        // leaves a half-written resource pack at the final path.
-        Path stagingPath = exportsPath.resolve(RSP_RESOURCE_PATH + ".tmp");
-        Path backupPath = exportsPath.resolve(RSP_RESOURCE_PATH + ".backup");
-
-        // Recover the only complete copy if the previous process stopped between moving the live
-        // directory aside and installing its staged replacement. If the live directory exists,
-        // any leftover backup is merely from a completed swap and can be discarded.
-        if (!Files.exists(targetPath) && Files.isDirectory(backupPath))
-            Files.move(backupPath, targetPath);
-        else
-            FileUtils.deleteDirectory(backupPath);
-
-        FileUtils.deleteDirectory(stagingPath);
-        Files.createDirectories(stagingPath);
-
-        // Copy resources from jar into the staging directory
-        copyResourceFolder(RSP_RESOURCE_PATH, stagingPath);
-        exportClassNameFont(stagingPath, exportsPath, jarChecksum);
-
-        // Swap the staged copy into place while retaining the old complete tree until the new one
-        // is live. A direct delete-then-move leaves no resource pack if the process stops between
-        // those operations.
-        boolean movedExistingPack = false;
-        if (Files.exists(targetPath)) {
-            Files.move(targetPath, backupPath);
-            movedExistingPack = true;
-        }
+        Set<Integer> codePoints;
         try {
-            Files.move(stagingPath, targetPath);
-        } catch (IOException exception) {
-            if (movedExistingPack && !Files.exists(targetPath) && Files.exists(backupPath))
-                Files.move(backupPath, targetPath);
-            throw exception;
+            codePoints = ClassNameFontExport.classNameCodePoints();
+        } catch (RuntimeException | LinkageError failure) {
+            Logger.warn("Could not list the characters of this server's class names (" + failure + ").");
+            codePoints = null;
         }
-        FileUtils.deleteDirectory(backupPath);
-
-        // Write checksum file via a tmp file so a partial write never masquerades as a valid checksum
-        Path checksumStaging = exportsPath.resolve(CHECKSUM_FILE + ".tmp");
-        Files.writeString(checksumStaging, jarChecksum);
-        try {
-            Files.move(checksumStaging, checksumFile, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException e) {
-            Files.move(checksumStaging, checksumFile, StandardCopyOption.REPLACE_EXISTING);
-        }
-        Logger.info("Resource pack exported to resource_pack folder.");
-    }
-
-    /**
-     * The class-name font is not copied from the jar: it is cut down to the characters this server's class names
-     * use. If that fails, the whole font is exported as it used to be, so the HUD label always has its font.
-     * If that fails as well, the export stops: a pack without the font must not replace the one in use.
-     */
-    private static void exportClassNameFont(Path packPath, Path exportsPath, String jarChecksum) throws IOException {
-        Path keyFile = exportsPath.resolve(CLASS_NAME_FONT_KEY_FILE);
-        try {
-            ClassNameFontExport.write(packPath, keyFile, jarChecksum, ClassNameFontExport.classNameCodePoints(),
-                    ConfigurationExporter::openShippedPackFile);
-        } catch (IOException | RuntimeException | LinkageError failure) {
-            Logger.warn("Could not cut the class name font down to this server's class names (" + failure
-                    + "). Exporting the whole font instead.");
-            try {
-                ClassNameFontExport.writeFull(packPath, keyFile, ConfigurationExporter::openShippedPackFile);
-            } catch (IOException | RuntimeException fallbackFailure) {
-                IOException stopped = new IOException("Could not export the class name font, cut or whole", fallbackFailure);
-                stopped.addSuppressed(failure);
-                throw stopped;
-            }
-        }
+        ResourcePackExport export = new ResourcePackExport(exportsPath, jarChecksum, codePoints,
+                folder -> copyResourceFolder(RSP_RESOURCE_PATH, folder), ConfigurationExporter::openShippedPackFile);
+        ResourcePackExport.Outcome outcome = export.run();
+        if (export.cutFailure() != null)
+            Logger.warn("Could not cut the class name font down to this server's class names (" + export.cutFailure()
+                    + "). Exported the whole font instead; the next start tries again.");
+        if (export.droppedPreviousFailure() != null)
+            Logger.warn("Could not remove the replaced resource pack (" + export.droppedPreviousFailure()
+                    + "); the next start removes it.");
+        if (outcome != ResourcePackExport.Outcome.UNCHANGED)
+            Logger.info("Resource pack exported to resource_pack folder.");
     }
 
     private static InputStream openShippedPackFile(String packPath) throws IOException {
