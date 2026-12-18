@@ -34,10 +34,9 @@ public final class LuaScriptText {
     // Dynamic dialogue selected by game logic may be beyond the conservative flow analysis.
     // Authors mark a display-only literal with a trailing Lua block comment, e.g. "Hello"--[[translate]].
     private static final String MARKER = "--[[translate]]";
-    // A string.format placeholder or %%. The space flag is left out, and so is a percent sign with no conversion
-    // after it: "10% harder" and "50%" are text, and a translation need not keep them.
-    private static final java.util.regex.Pattern FORMAT =
-            java.util.regex.Pattern.compile("%%|%[-+#0]*[0-9]*(?:\\.[0-9]*)?[cdiouxXeEfgGqsaA]");
+    /** The conversions LuaJ's string.format accepts; any other letter after a percent sign is an error there. */
+    private static final String LUA_CONVERSIONS = "cdiouxXeEfgGqs";
+    private static final String LUA_FLAGS = "-+ #0";
 
     private static final Map<String, Integer> TEXT_ARGUMENTS = Map.of(
             "send_message", 1,
@@ -50,6 +49,11 @@ public final class LuaScriptText {
 
     public static String translate(String source, String fileName) {
         if (TranslationsConfig.isEnglish()) return source;
+        return translate(source, fileName, TranslationsConfig::translateText);
+    }
+
+    /** {@link #translate(String, String)} with the lookup given, for tests. */
+    static String translate(String source, String fileName, java.util.function.UnaryOperator<String> translator) {
         List<Integer> lineStarts = new ArrayList<>();
         for (int start = 0; ; start = source.indexOf('\n', start) + 1) {
             lineStarts.add(start);
@@ -59,8 +63,13 @@ public final class LuaScriptText {
             if (end < 0) break;
         }
         Collection<Exp.Constant> literals;
+        FormatUses formats;
         try {
-            literals = findTextLiterals(source);
+            Chunk chunk = new LuaParser(new StringReader(source)).Chunk();
+            chunk.accept(new NameResolver());
+            literals = findTextLiterals(source, chunk);
+            formats = new FormatUses();
+            chunk.accept(formats);
         } catch (ParseException | TokenMgrError | RuntimeException unreadable) {
             Logger.warn("Could not read the text of Lua script " + fileName + " for translation (" + unreadable.getMessage()
                     + "); it stays in English.");
@@ -72,10 +81,10 @@ public final class LuaScriptText {
         for (Exp.Constant literal : literals) {
             Placement placement = place(source, lineStarts, literal);
             String english = placement != null ? placement.english() : literal.value.tojstring();
-            String translated = translations.computeIfAbsent(english, TranslationsConfig::translateText);
+            String translated = translations.computeIfAbsent(english, translator);
             // A literal passed without parentheses, f"text", carries no position and stays English.
             if (translated.equals(english) || literal.beginLine <= 0) continue;
-            if (!compatibleFormat(english, translated)) {
+            if (!compatibleText(english, translated, formats.mayBeFormatString(literal))) {
                 Logger.warn("Skipping translated Lua text with changed placeholders in " + fileName + ".");
                 continue;
             }
@@ -133,9 +142,7 @@ public final class LuaScriptText {
         return index < (end < 0 ? source.length() : end) ? index : -1;
     }
 
-    private static Collection<Exp.Constant> findTextLiterals(String source) throws ParseException {
-        Chunk chunk = new LuaParser(new StringReader(source)).Chunk();
-        chunk.accept(new NameResolver());
+    private static Collection<Exp.Constant> findTextLiterals(String source, Chunk chunk) {
         Collection<Exp.Constant> literals = new LuaScriptTextFlow(chunk, TEXT_ARGUMENTS).literals();
         if (!source.contains(MARKER)) return literals;
         List<Integer> starts = new ArrayList<>();
@@ -153,13 +160,163 @@ public final class LuaScriptText {
         return literals;
     }
 
-    static boolean compatibleFormat(String english, String translated) {
+    /**
+     * Whether a translation can stand in for the English. The {@code {g}} and {@code {p}} tokens must be kept. A
+     * literal that is, or may be, the format string of {@code string.format} must also keep its conversions, the
+     * way LuaJ reads them: a conversion LuaJ finds in the translation and not in the English asks for an argument the
+     * script does not pass, and throws. Anywhere else a percent sign is text ("10% harder", "50 % de dégâts") and
+     * is not checked.
+     */
+    static boolean compatibleText(String english, String translated, boolean formatString) {
         for (String token : List.of("{g}", "{p}"))
             if (english.split(java.util.regex.Pattern.quote(token), -1).length
                     != translated.split(java.util.regex.Pattern.quote(token), -1).length) return false;
-        if (!english.contains("%") && !translated.contains("%")) return true;
-        return FORMAT.matcher(english).results().map(java.util.regex.MatchResult::group).toList()
-                .equals(FORMAT.matcher(translated).results().map(java.util.regex.MatchResult::group).toList());
+        return !formatString || luaFormatConversions(english).equals(luaFormatConversions(translated));
+    }
+
+    /**
+     * The conversions LuaJ's {@code string.format} reads in {@code format}, in order, each as written ({@code %%} and
+     * {@code %-5.2f} alike). It follows {@code StringLib.format} and {@code StringLib.FormatDesc}: after a percent
+     * sign, {@code %} is a literal percent; otherwise any of the flags {@code - + space # 0}, at most two width
+     * digits, a dot and at most two precision digits, then the conversion. A letter LuaJ does not accept, a third
+     * digit or a fifth flag is an error there, and is listed with a trailing {@code !} so it never matches a valid
+     * one. A percent sign that ends the text is dropped by LuaJ and is not listed. LuaJ reads bytes, so a character
+     * outside ASCII is never a flag, digit or conversion.
+     */
+    static List<String> luaFormatConversions(String format) {
+        List<String> conversions = new ArrayList<>();
+        int length = format.length();
+        int i = 0;
+        while (i < length) {
+            if (format.charAt(i++) != '%') continue;
+            if (i >= length) break;
+            if (format.charAt(i) == '%') {
+                conversions.add("%%");
+                i++;
+                continue;
+            }
+            int start = i;
+            int[] at = {i};
+            int character;
+            do character = next(format, at); while (character != 0 && LUA_FLAGS.indexOf(character) >= 0);
+            boolean valid = at[0] - start <= 5;
+            if (isAsciiDigit(character)) {
+                character = next(format, at);
+                if (isAsciiDigit(character)) character = next(format, at);
+            }
+            if (character == '.') {
+                character = next(format, at);
+                if (isAsciiDigit(character)) {
+                    character = next(format, at);
+                    if (isAsciiDigit(character)) character = next(format, at);
+                }
+            }
+            if (isAsciiDigit(character)) valid = false;
+            if (character == 0 || character > 0x7f || LUA_CONVERSIONS.indexOf(character) < 0) valid = false;
+            i = at[0];
+            conversions.add(format.substring(start - 1, i) + (valid ? "" : "!"));
+        }
+        return conversions;
+    }
+
+    /** The next character, or 0 past the end, as LuaJ reads it. */
+    private static int next(String text, int[] at) {
+        return at[0] < text.length() ? text.charAt(at[0]++) : 0;
+    }
+
+    private static boolean isAsciiDigit(int character) {
+        return character >= '0' && character <= '9';
+    }
+
+    /**
+     * Which literals a script uses as a {@code string.format} format string. A literal is one when it is the first
+     * argument of a call to a field named {@code format} ({@code string.format("%s wins", name)}) or the receiver of a
+     * {@code :format} call ({@code ("%s wins"):format(name)}). When a format call takes its format string from
+     * anything else (a local, a table, a helper's result, a concatenation), or the format function or the string
+     * library is handled as a value, any literal in the script may end up as that format string, so every literal
+     * is treated as one.
+     */
+    static final class FormatUses extends Visitor {
+        private final Set<Exp.Constant> formatLiterals = Collections.newSetFromMap(new IdentityHashMap<>());
+        private final Set<Object> callees = Collections.newSetFromMap(new IdentityHashMap<>());
+        private final Set<Object> qualified = Collections.newSetFromMap(new IdentityHashMap<>());
+        private boolean unknownFormatString;
+
+        boolean mayBeFormatString(Exp.Constant literal) {
+            return unknownFormatString || formatLiterals.contains(literal);
+        }
+
+        @Override
+        public void visit(Exp.FuncCall call) {
+            if (isFormatFunction(call.lhs)) {
+                callees.add(call.lhs);
+                formatString(call.args.exps == null || call.args.exps.isEmpty() ? null : (Exp) call.args.exps.getFirst());
+            }
+            super.visit(call);
+        }
+
+        @Override
+        public void visit(Exp.MethodCall call) {
+            if ("format".equals(call.name)) formatString(call.lhs);
+            super.visit(call);
+        }
+
+        @Override
+        public void visit(Exp.FieldExp field) {
+            if ("format".equals(field.name.name) && !callees.contains(field)) unknownFormatString = true;
+            qualified.add(field.lhs);
+            super.visit(field);
+        }
+
+        @Override
+        public void visit(Exp.IndexExp index) {
+            boolean constantKey = index.exp instanceof Exp.Constant;
+            if (isFormatKey(index.exp) && !callees.contains(index)) unknownFormatString = true;
+            // string[k]: k may be "format".
+            if (!constantKey && isStringLibrary(index.lhs)) unknownFormatString = true;
+            if (constantKey) {
+                qualified.add(index.lhs);
+                callees.add(index.exp);
+            }
+            super.visit(index);
+        }
+
+        @Override
+        public void visit(Exp.NameExp name) {
+            // The string library passed or stored as a value: its format may be called under another name.
+            if (isStringLibrary(name) && !qualified.contains(name)) unknownFormatString = true;
+            super.visit(name);
+        }
+
+        @Override
+        public void visit(Exp.Constant constant) {
+            // "format" anywhere but as the key of string["format"]: a computed or passed name for the function.
+            if (isFormatKey(constant) && !callees.contains(constant)) unknownFormatString = true;
+            super.visit(constant);
+        }
+
+        private void formatString(Exp exp) {
+            while (exp instanceof Exp.ParensExp parens) exp = parens.exp;
+            if (exp == null) return;
+            if (exp instanceof Exp.Constant constant && constant.value.isstring() && !constant.value.isnumber())
+                formatLiterals.add(constant);
+            else unknownFormatString = true;
+        }
+
+        private static boolean isFormatFunction(Exp.PrimaryExp callee) {
+            return callee instanceof Exp.FieldExp field && "format".equals(field.name.name)
+                    || callee instanceof Exp.IndexExp index && isFormatKey(index.exp);
+        }
+
+        private static boolean isFormatKey(Exp key) {
+            return key instanceof Exp.Constant constant && constant.value.isstring() && !constant.value.isnumber()
+                    && "format".equals(constant.value.tojstring());
+        }
+
+        private static boolean isStringLibrary(Exp exp) {
+            return exp instanceof Exp.NameExp name && "string".equals(name.name.name)
+                    && (name.name.variable == null || !name.name.variable.isLocal());
+        }
     }
 
     private static String quote(String text) {
