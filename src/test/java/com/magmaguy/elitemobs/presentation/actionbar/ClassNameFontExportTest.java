@@ -87,6 +87,51 @@ final class ClassNameFontExportTest {
         assertTrue(ClassNameFontExport.write(pack, key, "jar-2", points("광전사"), SHIPPED), "a pack without the font");
     }
 
+    /** A full disk or an unreadable sheet half way must not leave the pack with a font that names missing sheets. */
+    @Test
+    void aFontThatCannotBeWrittenLeavesTheOneInUseAlone() throws Exception {
+        Path pack = folder.resolve("pack");
+        Path key = folder.resolve("key");
+        ClassNameFontExport.write(pack, key, "jar-1", points("聖騎士 광전사"), SHIPPED);
+        String font = Files.readString(pack.resolve(FONT));
+        Set<String> sheets = sheetsIn(pack);
+        String keyBefore = Files.readString(key);
+        assertFalse(sheets.isEmpty());
+        int[] opened = {0};
+        ClassNameFontExport.Source failsOnItsThirdSheet = path -> {
+            if (path.startsWith(SHEETS) && ++opened[0] == 3) throw new IOException("disk full");
+            return SHIPPED.open(path);
+        };
+
+        org.junit.jupiter.api.Assertions.assertThrows(IOException.class,
+                () -> ClassNameFontExport.writeFull(pack, key, failsOnItsThirdSheet));
+
+        assertEquals(font, Files.readString(pack.resolve(FONT)));
+        assertEquals(sheets, sheetsIn(pack));
+        assertEquals(keyBefore, Files.readString(key));
+        assertFalse(Files.exists(pack.resolve(SHEETS).resolveSibling("combat_hud_unicode.tmp")), "no staging folder is left in the pack");
+    }
+
+    @Test
+    void aCutThatCannotBeMadeLeavesTheOneInUseAlone() throws Exception {
+        Path pack = folder.resolve("pack");
+        Path key = folder.resolve("key");
+        ClassNameFontExport.write(pack, key, "jar-1", points("聖騎士"), SHIPPED);
+        String font = Files.readString(pack.resolve(FONT));
+        Set<String> sheets = sheetsIn(pack);
+        ClassNameFontExport.Source noSheets = path -> {
+            if (path.startsWith(SHEETS)) throw new IOException("unreadable");
+            return SHIPPED.open(path);
+        };
+
+        org.junit.jupiter.api.Assertions.assertThrows(IOException.class,
+                () -> ClassNameFontExport.write(pack, key, "jar-1", points("광전사"), noSheets));
+
+        assertEquals(font, Files.readString(pack.resolve(FONT)));
+        assertEquals(sheets, sheetsIn(pack));
+        assertTrue(Files.isRegularFile(key));
+    }
+
     @Test
     void fullFontIsTheShippedOneFileForFile() throws Exception {
         Path pack = folder.resolve("pack");

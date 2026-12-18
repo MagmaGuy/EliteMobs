@@ -144,8 +144,9 @@ public class ConfigurationExporter {
     /**
      * The class-name font is not copied from the jar: it is cut down to the characters this server's class names
      * use. If that fails, the whole font is exported as it used to be, so the HUD label always has its font.
+     * If that fails as well, the export stops: a pack without the font must not replace the one in use.
      */
-    private static void exportClassNameFont(Path packPath, Path exportsPath, String jarChecksum) {
+    private static void exportClassNameFont(Path packPath, Path exportsPath, String jarChecksum) throws IOException {
         Path keyFile = exportsPath.resolve(CLASS_NAME_FONT_KEY_FILE);
         try {
             ClassNameFontExport.write(packPath, keyFile, jarChecksum, ClassNameFontExport.classNameCodePoints(),
@@ -156,8 +157,9 @@ public class ConfigurationExporter {
             try {
                 ClassNameFontExport.writeFull(packPath, keyFile, ConfigurationExporter::openShippedPackFile);
             } catch (IOException | RuntimeException fallbackFailure) {
-                Logger.warn("Failed to export the class name font! Tell the dev!");
-                fallbackFailure.printStackTrace();
+                IOException stopped = new IOException("Could not export the class name font, cut or whole", fallbackFailure);
+                stopped.addSuppressed(failure);
+                throw stopped;
             }
         }
     }

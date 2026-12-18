@@ -85,37 +85,82 @@ public final class ClassNameFontExport {
             }
         }, codePoints);
 
-        // The key goes first and comes back last: a stop in between leaves no key, so the next start writes again.
-        Files.deleteIfExists(keyFile);
-        deleteSheets(pack);
-        Files.createDirectories(pack.resolve(SHEETS));
-        for (Map.Entry<String, byte[]> sheet : cut.sheets().entrySet())
-            Files.write(pack.resolve(SHEETS + sheet.getKey()), sheet.getValue());
-        replace(font, cut.fontJson().getBytes(StandardCharsets.UTF_8));
-        replace(keyFile, key.getBytes(StandardCharsets.UTF_8));
+        install(pack, keyFile, directory -> {
+            for (Map.Entry<String, byte[]> sheet : cut.sheets().entrySet())
+                Files.write(directory.resolve(sheet.getKey()), sheet.getValue());
+        }, cut.fontJson().getBytes(StandardCharsets.UTF_8), key.getBytes(StandardCharsets.UTF_8));
         return true;
     }
 
     /** Writes the font as the jar ships it, every sheet included. The way out when cutting it fails. */
     public static void writeFull(Path pack, Path keyFile, Source shipped) throws IOException {
-        Files.deleteIfExists(keyFile);
         byte[] definition;
         try (InputStream in = shipped.open(FONT)) {
             definition = in.readAllBytes();
         }
-        deleteSheets(pack);
-        Files.createDirectories(pack.resolve(SHEETS));
         JsonObject fullFont = JsonParser.parseString(new String(definition, StandardCharsets.UTF_8)).getAsJsonObject();
-        for (JsonElement element : fullFont.getAsJsonArray("providers")) {
-            JsonObject provider = element.getAsJsonObject();
-            if (!provider.has("file") || !provider.get("file").getAsString().startsWith(ClassNameFontSubset.UNICODE_SHEETS))
-                continue;
-            String name = provider.get("file").getAsString().substring(ClassNameFontSubset.UNICODE_SHEETS.length());
-            try (InputStream in = shipped.open(SHEETS + name)) {
-                Files.copy(in, pack.resolve(SHEETS + name), StandardCopyOption.REPLACE_EXISTING);
+        // No key is written: the next start tries the cut font again.
+        install(pack, keyFile, directory -> {
+            for (JsonElement element : fullFont.getAsJsonArray("providers")) {
+                JsonObject provider = element.getAsJsonObject();
+                if (!provider.has("file") || !provider.get("file").getAsString().startsWith(ClassNameFontSubset.UNICODE_SHEETS))
+                    continue;
+                String name = provider.get("file").getAsString().substring(ClassNameFontSubset.UNICODE_SHEETS.length());
+                try (InputStream in = shipped.open(SHEETS + name)) {
+                    Files.copy(in, directory.resolve(name), StandardCopyOption.REPLACE_EXISTING);
+                }
             }
+        }, definition, null);
+    }
+
+    /** Writes one complete set of sheets into the folder it is given. */
+    private interface SheetWriter {
+        void writeInto(Path directory) throws IOException;
+    }
+
+    /**
+     * Puts a complete font in place of the one the pack holds. Every new sheet is first written to a folder
+     * beside the live one, so a full disk or a sheet that cannot be read leaves the pack's font as it was. Only
+     * then are the old sheets removed and the new ones moved in.
+     *
+     * @param key what to leave in {@code keyFile}, or null to leave none
+     */
+    private static void install(Path pack, Path keyFile, SheetWriter sheets, byte[] definition, byte[] key) throws IOException {
+        Path live = pack.resolve(SHEETS);
+        Path staged = live.resolveSibling(live.getFileName() + ".tmp");
+        deleteTree(staged);
+        Files.createDirectories(staged);
+        try {
+            sheets.writeInto(staged);
+            // From here the pack is between two fonts. The key goes first and comes back last: a stop in between
+            // leaves no key, so the next start writes again.
+            Files.deleteIfExists(keyFile);
+            deleteSheets(pack);
+            Files.createDirectories(live);
+            List<Path> written;
+            try (Stream<Path> files = Files.list(staged)) {
+                written = files.toList();
+            }
+            for (Path sheet : written)
+                Files.move(sheet, live.resolve(sheet.getFileName().toString()), StandardCopyOption.REPLACE_EXISTING);
+            replace(pack.resolve(FONT), definition);
+            if (key != null) replace(keyFile, key);
+        } finally {
+            deleteTree(staged);
         }
-        replace(pack.resolve(FONT), definition);
+    }
+
+    private static void deleteTree(Path directory) throws IOException {
+        if (!Files.isDirectory(directory)) {
+            Files.deleteIfExists(directory);
+            return;
+        }
+        List<Path> files;
+        try (Stream<Path> listed = Files.list(directory)) {
+            files = listed.toList();
+        }
+        for (Path file : files) Files.delete(file);
+        Files.delete(directory);
     }
 
     private static void deleteSheets(Path pack) throws IOException {
