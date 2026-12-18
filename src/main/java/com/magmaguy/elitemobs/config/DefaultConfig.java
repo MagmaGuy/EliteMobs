@@ -71,6 +71,10 @@ public class DefaultConfig extends ConfigurationFile {
     @Getter
     private static String treasureChestNoDropMessage;
     @Getter
+    private static String treasureChestClaimFailedMessage;
+    @Getter
+    private static String bookTitle;
+    @Getter
     private static String bossAlreadyGoneMessage;
     @Getter
     private static boolean resetPlayerScaleOnLogin;
@@ -240,6 +244,13 @@ public class DefaultConfig extends ConfigurationFile {
         treasureChestNoDropMessage = ConfigurationEngine.setString(
                 List.of("Sets the message that appears when a player opens a treasure chest but gets nothing"),
                 file, fileConfiguration, "treasureChestNoDropMessage", "&8[EliteMobs] &cYou didn't get anything! Better luck next time!", true);
+        treasureChestClaimFailedMessage = ConfigurationEngine.setString(
+                List.of("Sets the message that appears when a treasure chest could not save a player's claim, so it does not open."),
+                file, fileConfiguration, "treasureChestClaimFailedMessage", "This chest could not save your claim. Please try again later.", true);
+        bookTitle = ConfigurationEngine.setString(
+                List.of("Sets the title of the books EliteMobs opens, such as the status book and quest books.",
+                        "Minecraft limits book titles to 32 characters."),
+                file, fileConfiguration, "bookTitle", "EliteMobs Book", true);
         bossAlreadyGoneMessage = ConfigurationEngine.setString(
                 List.of("Sets the message that appears when a player tries to track a boss that is no longer valid"),
                 file, fileConfiguration, "bossAlreadyGoneMessage", "&c[EliteMobs] Sorry, this boss is already gone!", true);

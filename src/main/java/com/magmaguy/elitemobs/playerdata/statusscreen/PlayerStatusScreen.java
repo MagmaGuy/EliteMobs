@@ -65,7 +65,7 @@ public class PlayerStatusScreen implements Listener {
         int bossTrackingPage = PlayerStatusMenuConfig.isDoBossTrackingPage() ? appendPages(pages, BossTrackingPage.bossTrackingPage(targetPlayer)) : -1;
         int skillsPage = SkillsConfig.isSkillSystemEnabled() ? appendPages(pages, SkillsPage.skillsPage(targetPlayer)) : -1;
         if (pages.size() > 100) {
-            requestingPlayer.sendMessage("[EliteMobs] This status book exceeds Minecraft's 100-page limit. Use the inventory status menu.");
+            requestingPlayer.sendMessage(PlayerStatusMenuConfig.getBookPageLimitMessage());
             if (requestingPlayer == targetPlayer) generateChestMenu(requestingPlayer, targetPlayer);
             return null;
         }

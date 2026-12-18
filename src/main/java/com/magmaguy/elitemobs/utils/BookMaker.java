@@ -13,10 +13,16 @@ public class BookMaker {
     private BookMaker() {
     }
 
+    /** config.yml's bookTitle, or the English default before the configuration has loaded. */
+    static String title() {
+        String title = com.magmaguy.elitemobs.config.DefaultConfig.getBookTitle();
+        return title == null || title.isEmpty() ? "EliteMobs Book" : title;
+    }
+
     public static ItemStack generateBook(Player player, List<String> pages) {
         ItemStack writtenBook = new ItemStack(Material.WRITTEN_BOOK);
         BookMeta bookMeta = (BookMeta) writtenBook.getItemMeta();
-        bookMeta.setTitle("EliteMobs Book");
+        bookMeta.setTitle(title());
         bookMeta.setAuthor("MagmaGuy");
         bookMeta.setPages(pages);
         writtenBook.setItemMeta(bookMeta);
@@ -27,7 +33,7 @@ public class BookMaker {
     public static ItemStack generateBook(Player player, TextComponent[] pages) {
         ItemStack writtenBook = new ItemStack(Material.WRITTEN_BOOK);
         BookMeta bookMeta = (BookMeta) writtenBook.getItemMeta();
-        bookMeta.setTitle("EliteMobs Book");
+        bookMeta.setTitle(title());
         bookMeta.setAuthor("MagmaGuy");
 
         /*

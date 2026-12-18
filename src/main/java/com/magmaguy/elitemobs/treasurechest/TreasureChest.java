@@ -270,7 +270,7 @@ public class TreasureChest implements PersistentObject {
                 } catch (RuntimeException failure) {
                     Logger.warn("Could not reserve treasure chest " + customTreasureChestConfigFields.getFilename()
                             + ": " + failure.getMessage());
-                    player.sendMessage("This chest could not save your claim. Please try again later.");
+                    player.sendMessage(com.magmaguy.elitemobs.config.DefaultConfig.getTreasureChestClaimFailedMessage());
                     return;
                 }
             }

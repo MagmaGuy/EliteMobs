@@ -276,6 +276,8 @@ public class PlayerStatusMenuConfig extends MenusConfigFields {
     private static String dialogTeleportGroupButton;
     @Getter
     private static String dialogTeleportGroupBackButton;
+    @Getter
+    private static String bookPageLimitMessage;
 
 
     public PlayerStatusMenuConfig() {
@@ -1140,6 +1142,10 @@ public class PlayerStatusMenuConfig extends MenusConfigFields {
         dialogTeleportGroupBackButton = ConfigurationEngine.setString(
                 List.of("Back button on a teleport group, returning to the full teleport list."),
                 file, fileConfiguration, "dialog.teleportGroupBackButton", "← Back to Teleports", true);
+        bookPageLimitMessage = ConfigurationEngine.setString(
+                List.of("Sent when the status book would exceed Minecraft's 100-page limit; the inventory menu opens instead."),
+                file, fileConfiguration, "bookPageLimitMessage",
+                "[EliteMobs] This status book exceeds Minecraft's 100-page limit. Use the inventory status menu.", true);
 
         dialogTitleCommands = ConfigurationEngine.setString(
                 List.of("Title for the Quick Actions dialog section."),

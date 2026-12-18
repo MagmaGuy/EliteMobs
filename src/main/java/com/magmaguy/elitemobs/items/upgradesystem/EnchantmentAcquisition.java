@@ -157,7 +157,14 @@ public final class EnchantmentAcquisition {
             MetadataHandler.PLUGIN.getLogger().severe("Could not persist enchantment recovery " + id + ": " + failed
                     + "\n" + yaml.saveToString());
         }
-        if (player.isOnline()) player.sendMessage("§cThis enchantment transaction needs administrator recovery. Reference: " + id);
+        if (player.isOnline()) player.sendMessage(recoveryMessage(id));
+    }
+
+    /** The recovery notice from item_enchantment_menu.yml, or its English before the menu configuration has loaded. */
+    static String recoveryMessage(Object reference) {
+        String message = com.magmaguy.elitemobs.config.menus.premade.ItemEnchantmentMenuConfig.getRecoveryNeededMessage();
+        if (message == null) message = "§cThis enchantment transaction needs administrator recovery. Reference: $reference";
+        return message.replace("$reference", String.valueOf(reference));
     }
 
     private static void remainder(List<ItemStack> items, ItemStack stack) {

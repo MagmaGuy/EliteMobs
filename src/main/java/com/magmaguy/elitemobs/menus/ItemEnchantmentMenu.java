@@ -141,7 +141,7 @@ public class ItemEnchantmentMenu extends EliteMenu {
                         .replace("$challengeChance", Double.toString(Round.twoDecimalPlaces(quote.challenge() * 100)))
                         .replace("$failureChance", Double.toString(Round.twoDecimalPlaces(quote.failure() * 100))));
         } catch (RuntimeException invalid) {
-            newLore.add(ChatColor.RED + "This item or the enchantment settings are invalid.");
+            newLore.add(ItemEnchantmentMenuConfig.getInvalidSettingsLore());
         }
         itemMeta.setLore(newLore);
         newButton.setItemMeta(itemMeta);
@@ -290,7 +290,7 @@ public class ItemEnchantmentMenu extends EliteMenu {
                 attempt = new EnchantmentAcquisition(player, input, book, inventory.getItem(luckyTicketSlot()));
                 if (!attempt.purchase(inventory, itemSlot(), enchantedBookSlot(), luckyTicketSlot(),
                         () -> menus.contains(inventory) && player.getOpenInventory().getTopInventory() == inventory)) {
-                    player.sendMessage(ChatColor.RED + "The enchantment purchase was not completed.");
+                    player.sendMessage(ItemEnchantmentMenuConfig.getPurchaseNotCompletedMessage());
                     return;
                 }
                 // Inputs are now exclusively owned by the attempt; close events cannot return them twice.
@@ -327,7 +327,7 @@ public class ItemEnchantmentMenu extends EliteMenu {
                 player.sendMessage(ItemEnchantmentMenuConfig.getEnchantmentLimitMessage());
             } catch (RuntimeException invalid) {
                 if (attempt != null) attempt.abort("enchantment operation failed: " + invalid);
-                player.sendMessage(ChatColor.RED + "The enchantment attempt could not be completed.");
+                player.sendMessage(ItemEnchantmentMenuConfig.getAttemptNotCompletedMessage());
                 com.magmaguy.elitemobs.MetadataHandler.PLUGIN.getLogger().warning("Enchantment attempt failed: " + invalid);
             } finally {
                 processing.remove(inventory);
