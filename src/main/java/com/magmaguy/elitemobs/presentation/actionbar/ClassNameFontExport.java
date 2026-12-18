@@ -19,6 +19,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
@@ -68,6 +69,12 @@ public final class ClassNameFontExport {
      */
     public static boolean write(Path pack, Path keyFile, String jarChecksum, Set<Integer> codePoints, Source shipped)
             throws IOException {
+        return write(pack, keyFile, jarChecksum, codePoints, shipped, ClassNameFontExport::moveOver);
+    }
+
+    /** {@link #write}, with the move that puts the new definition in place of the old one given. */
+    static boolean write(Path pack, Path keyFile, String jarChecksum, Set<Integer> codePoints, Source shipped,
+                         Move replaceDefinition) throws IOException {
         String key = key(jarChecksum, codePoints);
         Path font = pack.resolve(FONT);
         if (Files.isRegularFile(font) && Files.isRegularFile(keyFile) && key.equals(Files.readString(keyFile).trim()))
@@ -88,7 +95,7 @@ public final class ClassNameFontExport {
         install(pack, keyFile, directory -> {
             for (Map.Entry<String, byte[]> sheet : cut.sheets().entrySet())
                 Files.write(directory.resolve(sheet.getKey()), sheet.getValue());
-        }, cut.fontJson().getBytes(StandardCharsets.UTF_8), key.getBytes(StandardCharsets.UTF_8));
+        }, cut.fontJson().getBytes(StandardCharsets.UTF_8), key.getBytes(StandardCharsets.UTF_8), replaceDefinition);
         return true;
     }
 
@@ -110,7 +117,21 @@ public final class ClassNameFontExport {
                     Files.copy(in, directory.resolve(name), StandardCopyOption.REPLACE_EXISTING);
                 }
             }
-        }, definition, null);
+        }, definition, null, ClassNameFontExport::moveOver);
+    }
+
+    /** Moves a file over another. */
+    interface Move {
+        void move(Path from, Path to) throws IOException;
+    }
+
+    /** Moves {@code from} over {@code to} in one step where the file system can, so a reader never sees half a file. */
+    private static void moveOver(Path from, Path to) throws IOException {
+        try {
+            Files.move(from, to, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException unsupported) {
+            Files.move(from, to, StandardCopyOption.REPLACE_EXISTING);
+        }
     }
 
     /** Writes one complete set of sheets into the folder it is given. */
@@ -119,34 +140,77 @@ public final class ClassNameFontExport {
     }
 
     /**
-     * Puts a complete font in place of the one the pack holds. Every new sheet is first written to a folder
-     * beside the live one, so a full disk or a sheet that cannot be read leaves the pack's font as it was. Only
-     * then are the old sheets removed and the new ones moved in.
+     * Puts a complete font in place of the one the pack holds. The new sheets and the new definition are both written
+     * beside the live ones first, so a full disk or a sheet that cannot be read leaves the pack's font as it was. Then
+     * the old sheets move aside, the new ones move in, and the definition is replaced last, in one move. When any step
+     * of that swap fails, the new sheets go and the old ones come back, so the definition still in place names sheets
+     * that are there. Nothing staged or set aside stays in the pack.
      *
      * @param key what to leave in {@code keyFile}, or null to leave none
      */
-    private static void install(Path pack, Path keyFile, SheetWriter sheets, byte[] definition, byte[] key) throws IOException {
+    private static void install(Path pack, Path keyFile, SheetWriter sheets, byte[] definition, byte[] key,
+                                Move replaceDefinition) throws IOException {
         Path live = pack.resolve(SHEETS);
         Path staged = live.resolveSibling(live.getFileName() + ".tmp");
-        deleteTree(staged);
-        Files.createDirectories(staged);
+        Path backup = live.resolveSibling(live.getFileName() + ".old");
+        Path font = pack.resolve(FONT);
+        Path stagedFont = font.resolveSibling(font.getFileName() + ".tmp");
+        Throwable failure = null;
         try {
+            // Left by a run that stopped part way. That run took the key away first, so none of it is needed.
+            deleteTree(staged);
+            deleteTree(backup);
+            deleteTree(stagedFont);
+            Files.createDirectories(staged);
             sheets.writeInto(staged);
+            Files.createDirectories(font.getParent());
+            Files.write(stagedFont, definition);
             // From here the pack is between two fonts. The key goes first and comes back last: a stop in between
             // leaves no key, so the next start writes again.
             Files.deleteIfExists(keyFile);
-            deleteSheets(pack);
             Files.createDirectories(live);
-            List<Path> written;
-            try (Stream<Path> files = Files.list(staged)) {
-                written = files.toList();
+            Files.createDirectories(backup);
+            List<Path> movedIn = new ArrayList<>();
+            try {
+                for (Path sheet : pngsIn(live)) Files.move(sheet, backup.resolve(sheet.getFileName().toString()));
+                List<Path> written;
+                try (Stream<Path> files = Files.list(staged)) {
+                    written = files.toList();
+                }
+                for (Path sheet : written) {
+                    Path target = live.resolve(sheet.getFileName().toString());
+                    Files.move(sheet, target);
+                    movedIn.add(target);
+                }
+                replaceDefinition.move(stagedFont, font);
+            } catch (Throwable swapFailure) {
+                putOldSheetsBack(live, backup, movedIn, swapFailure);
+                throw swapFailure;
             }
-            for (Path sheet : written)
-                Files.move(sheet, live.resolve(sheet.getFileName().toString()), StandardCopyOption.REPLACE_EXISTING);
-            replace(pack.resolve(FONT), definition);
             if (key != null) replace(keyFile, key);
+        } catch (Throwable thrown) {
+            failure = thrown;
+            throw thrown;
         } finally {
-            deleteTree(staged);
+            for (Path leftover : List.of(staged, backup, stagedFont)) {
+                try {
+                    deleteTree(leftover);
+                } catch (IOException cleanup) {
+                    if (failure == null) throw cleanup;
+                    failure.addSuppressed(cleanup);
+                }
+            }
+        }
+    }
+
+    /** Undoes a swap that stopped part way: the new sheets moved in go, and every old one set aside comes back. */
+    private static void putOldSheetsBack(Path live, Path backup, List<Path> movedIn, Throwable failure) {
+        try {
+            for (Path sheet : movedIn) Files.deleteIfExists(sheet);
+            for (Path sheet : pngsIn(backup)) Files.move(sheet, live.resolve(sheet.getFileName().toString()));
+        } catch (IOException | RuntimeException restore) {
+            // The key is already gone, so the next start writes the whole font again.
+            failure.addSuppressed(restore);
         }
     }
 
@@ -163,14 +227,12 @@ public final class ClassNameFontExport {
         Files.delete(directory);
     }
 
-    private static void deleteSheets(Path pack) throws IOException {
-        Path directory = pack.resolve(SHEETS);
-        if (!Files.isDirectory(directory)) return;
-        List<Path> sheets;
+    /** The sheets in a folder. Anything else there, such as a licence, is not part of the swap. */
+    private static List<Path> pngsIn(Path directory) throws IOException {
+        if (!Files.isDirectory(directory)) return List.of();
         try (Stream<Path> files = Files.list(directory)) {
-            sheets = files.filter(path -> path.getFileName().toString().endsWith(".png")).toList();
+            return files.filter(path -> path.getFileName().toString().endsWith(".png")).toList();
         }
-        for (Path sheet : sheets) Files.delete(sheet);
     }
 
     /** Writes beside the target and moves over it, so a reader never sees half a file. */
@@ -178,11 +240,7 @@ public final class ClassNameFontExport {
         Files.createDirectories(target.toAbsolutePath().getParent());
         Path staged = target.resolveSibling(target.getFileName() + ".tmp");
         Files.write(staged, content);
-        try {
-            Files.move(staged, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-        } catch (AtomicMoveNotSupportedException unsupported) {
-            Files.move(staged, target, StandardCopyOption.REPLACE_EXISTING);
-        }
+        moveOver(staged, target);
     }
 
     private static String key(String jarChecksum, Set<Integer> codePoints) {

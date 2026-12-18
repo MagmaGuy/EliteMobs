@@ -132,6 +132,43 @@ final class ClassNameFontExportTest {
         assertTrue(Files.isRegularFile(key));
     }
 
+    /**
+     * The definition is replaced last, in one move. When that move fails, the sheets swapped in before it go
+     * and the old ones come back, so the definition still in place names sheets that are there.
+     */
+    @Test
+    void aDefinitionThatCannotBeReplacedLeavesTheOldFontWorking() throws Exception {
+        Path pack = folder.resolve("pack");
+        Path key = folder.resolve("key");
+        ClassNameFontExport.write(pack, key, "jar-1", points("聖騎士 광전사"), SHIPPED);
+        Files.writeString(pack.resolve(SHEETS + "LICENSE.txt"), "licence");
+        java.util.Map<String, String> before = snapshot(pack);
+        assertFalse(sheetsIn(pack).isEmpty());
+
+        org.junit.jupiter.api.Assertions.assertThrows(IOException.class, () -> ClassNameFontExport.write(pack, key,
+                "jar-1", points("광전사"), SHIPPED, (from, to) -> {
+                    throw new IOException("cannot replace " + to.getFileName());
+                }));
+
+        assertEquals(before, snapshot(pack), "the old definition and every sheet it names, byte for byte, and nothing else");
+        assertFalse(Files.exists(key), "no key, so the next start writes the font again");
+        assertTrue(ClassNameFontExport.write(pack, key, "jar-1", points("광전사"), SHIPPED), "and that write succeeds");
+    }
+
+    /** The reviewer's case: something left where the definition is staged. */
+    @Test
+    void aLeftoverWhereTheDefinitionIsStagedDoesNotStopTheWrite() throws Exception {
+        Path pack = folder.resolve("pack");
+        Path key = folder.resolve("key");
+        ClassNameFontExport.write(pack, key, "jar-1", points("聖騎士"), SHIPPED);
+        Files.createDirectories(pack.resolve(FONT + ".tmp"));
+
+        assertTrue(ClassNameFontExport.write(pack, key, "jar-1", points("광전사"), SHIPPED));
+
+        assertFalse(Files.exists(pack.resolve(FONT + ".tmp")));
+        assertTrue(Files.isRegularFile(pack.resolve(FONT)));
+    }
+
     @Test
     void fullFontIsTheShippedOneFileForFile() throws Exception {
         Path pack = folder.resolve("pack");
@@ -161,6 +198,18 @@ final class ClassNameFontExportTest {
         assertFalse(ClassNameFontExport.owns(SHEETS + "LICENSE.txt"));
         assertFalse(ClassNameFontExport.owns("assets/elitemobs/font/combat_hud_feedback.json"));
         assertFalse(ClassNameFontExport.owns("assets/elitemobs/textures/font/other/w16_0.png"));
+    }
+
+    /** Every file in the pack, by its path, with a digest of its bytes. */
+    private static java.util.Map<String, String> snapshot(Path pack) throws Exception {
+        java.util.Map<String, String> files = new java.util.TreeMap<>();
+        java.security.MessageDigest digest = java.security.MessageDigest.getInstance("SHA-256");
+        try (Stream<Path> walk = Files.walk(pack)) {
+            for (Path path : walk.toList())
+                files.put(pack.relativize(path).toString().replace('\\', '/'), Files.isDirectory(path) ? "dir"
+                        : java.util.HexFormat.of().formatHex(digest.digest(Files.readAllBytes(path))));
+        }
+        return files;
     }
 
     private static Set<Integer> points(String text) {
