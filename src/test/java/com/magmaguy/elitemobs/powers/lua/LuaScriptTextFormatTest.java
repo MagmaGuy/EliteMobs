@@ -190,6 +190,53 @@ class LuaScriptTextFormatTest {
                 "a helper that changes the table is not followed");
     }
 
+    /** Review of 2026-12-18: a table entry written from the same table sent the analysis round in circles. */
+    @Test
+    void aTableShuffledInPlaceIsReadWithoutLoopingForEver() {
+        String shuffle = """
+                local LINES = {"%s falls"--[[translate]], "%s is down"--[[translate]]}
+                for i = #LINES, 2, -1 do local j = math.random(i); LINES[i], LINES[j] = LINES[j], LINES[i] end
+                context.player:send_message(string.format(LINES[1], "Bob"))
+                context.player:send_message("I take 50% damage")
+                """;
+        String picked = """
+                local L = {"%s falls"--[[translate]], "%s is down"--[[translate]]}
+                local function pick(list)
+                  return list[math.random(1, #list)]
+                end
+                L[2] = pick(L)
+                context.player:send_message(string.format(L[1], "Bob"))
+                context.player:send_message("I take 50% damage")
+                """;
+        String swapped = """
+                local L = {"%s falls"--[[translate]], "%s is down"--[[translate]]}
+                local function swap(i, j) L[i], L[j] = L[j], L[i] end
+                swap(1, 2)
+                context.player:send_message(string.format(L[1], "Bob"))
+                context.player:send_message("I take 50% damage")
+                """;
+        Map<String, String> chinese = Map.of("I take 50% damage", "我受到50%伤害", "%s falls", "%s倒下了");
+        for (String source : List.of(shuffle, picked, swapped)) {
+            String translated = translate(source, chinese);
+            assertTrue(translated.contains("我受到50%伤害"), translated);
+            assertTrue(translated.contains("\"%s倒下了\""), translated);
+            assertTrue(translate(source, Map.of("%s falls", "倒下了")).contains("\"%s falls\""),
+                    "an entry of the formatted table is still a format string: " + source);
+        }
+    }
+
+    /** LuaJ's parser gives a vararg function an implicit local arg that the script never assigns. */
+    @Test
+    void aLocalTheScriptNeverAssignsIsUnknown() {
+        String source = """
+                local GREETING = "%s wins"--[[translate]]
+                local function f(...) return string.format(arg[1], ...) end
+                context.player:send_message(GREETING)
+                """;
+        assertTrue(translate(source, Map.of("%s wins", "%d 赢了")).contains("\"%s wins\""),
+                "a format string read from arg may be any literal, so a changed conversion is refused");
+    }
+
     @Test
     void aTableTheScriptCanChangeElsewhereMakesEveryLiteralStrict() {
         Map<String, String> chinese = Map.of("I take 50% damage", "我受到50%伤害");

@@ -229,6 +229,9 @@ final class LuaScriptTextFlow {
         if (exp instanceof Exp.NameExp name) {
             Variable variable = name.name.variable;
             if (variable == null || !variable.isLocal() || opaque.contains(variable)) return null;
+            // A local nothing in the script assigns, such as the implicit arg of a vararg function, holds unknown values.
+            if (definitions.getOrDefault(variable, List.of()).isEmpty() && elements.getOrDefault(variable, List.of()).isEmpty()
+                    && !tableWrites.containsKey(variable)) return null;
             if (!visiting.add(new Requirement(variable, Access.VALUE))) return found;
             for (Exp definition : definitions.getOrDefault(variable, List.of()))
                 if ((found = union(found, possibleLiterals(definition, visiting))) == null) return null;
@@ -260,6 +263,12 @@ final class LuaScriptTextFlow {
     }
 
     private Set<Exp.Constant> entryLiterals(Exp table, Set<Requirement> visiting) {
+        Exp bare = table;
+        while (bare instanceof Exp.ParensExp parens) bare = parens.exp;
+        // A write that reads the same table (LINES[i], LINES[j] = LINES[j], LINES[i]) leads back here. The outer call
+        // already collects every entry of that table, so a revisit adds nothing.
+        if (bare instanceof Exp.NameExp name && name.name.variable != null && name.name.variable.isLocal()
+                && !visiting.add(new Requirement(name.name.variable, Access.ANY))) return identitySet();
         List<Exp> entries = entries(table);
         if (entries == null) return null;
         Set<Exp.Constant> found = identitySet();
@@ -289,6 +298,7 @@ final class LuaScriptTextFlow {
         if (!(table instanceof Exp.NameExp name)) return null;
         Variable variable = name.name.variable;
         if (variable == null || !variable.isLocal() || opaque.contains(variable)) return null;
+        if (definitions.getOrDefault(variable, List.of()).isEmpty() && !tableWrites.containsKey(variable)) return null;
         for (Exp.NameExp use : uses.getOrDefault(variable, List.of()))
             if (!useAccess.containsKey(use) && !harmlessUses.contains(use)
                     && !(argumentOf.get(use) instanceof Exp.FuncCall call && pickedFrom(call) == use)) return null;

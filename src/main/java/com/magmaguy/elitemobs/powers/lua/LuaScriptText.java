@@ -77,6 +77,10 @@ public final class LuaScriptText {
             Logger.warn("Could not read the text of Lua script " + fileName + " for translation (" + unreadable.getMessage()
                     + "); it stays in English.");
             return source;
+        } catch (StackOverflowError tooDeep) {
+            // Translation must never stop a power from loading: an Error here escapes every caller's catch.
+            Logger.warn("Lua script " + fileName + " is too deeply nested to read its text for translation; it stays in English.");
+            return source;
         }
 
         Map<String, String> translations = new HashMap<>();
