@@ -13,10 +13,16 @@ public class BookMaker {
     private BookMaker() {
     }
 
-    /** config.yml's bookTitle, or the English default before the configuration has loaded. */
+    /** Minecraft refuses a written book title longer than this, and the book is then left untitled. */
+    private static final int MAX_TITLE_LENGTH = 32;
+
+    /**
+     * config.yml's bookTitle, or the English default before the configuration has loaded or when the configured or
+     * translated title is too long for a book.
+     */
     static String title() {
         String title = com.magmaguy.elitemobs.config.DefaultConfig.getBookTitle();
-        return title == null || title.isEmpty() ? "EliteMobs Book" : title;
+        return title == null || title.isEmpty() || title.length() > MAX_TITLE_LENGTH ? "EliteMobs Book" : title;
     }
 
     public static ItemStack generateBook(Player player, List<String> pages) {
