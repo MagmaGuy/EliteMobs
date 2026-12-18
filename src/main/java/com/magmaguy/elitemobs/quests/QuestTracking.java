@@ -629,7 +629,7 @@ public class QuestTracking {
         if (waiting) {
             previousVerticalDestinations.clear();
             previousFarHeightCues.clear();
-            compassBar.setTitle("Waiting for the dungeon to start");
+            compassBar.setTitle(QuestsConfig.getQuestWaitingForDungeonStart());
             BossBarOrderManager.show(player, compassBar);
             return;
         }

@@ -130,6 +130,8 @@ public class QuestsConfig extends ConfigurationFile {
     @Getter
     private static String questDestinationInInstance;
     @Getter
+    private static String questWaitingForDungeonStart;
+    @Getter
     private static String questAlreadyCompletedMessage;
     @Getter
     private static String questPrerequisitesMissingMessage;
@@ -515,6 +517,9 @@ public class QuestsConfig extends ConfigurationFile {
                 List.of("Sets the message that appears when the quest target is inside an instanced dungeon",
                         "and no portal to that dungeon was found. $dungeon is the dungeon's name."),
                 file, fileConfiguration, "questDestinationInInstance", "[EM] Enter $dungeon!", true);
+        questWaitingForDungeonStart = ConfigurationEngine.setString(
+                List.of("Sets the quest compass text shown while the player waits in a dungeon that has not started yet."),
+                file, fileConfiguration, "questWaitingForDungeonStart", "Waiting for the dungeon to start", true);
 
         questAlreadyCompletedMessage = ConfigurationEngine.setString(
                 List.of("Sets the message sent to players when trying to accept a quest they have already completed."),

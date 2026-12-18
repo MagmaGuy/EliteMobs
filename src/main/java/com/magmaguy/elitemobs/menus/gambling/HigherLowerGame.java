@@ -44,7 +44,6 @@ public class HigherLowerGame {
     private static final int MAX_STREAK = 12;
 
     // Card values (2-14, where 11=J, 12=Q, 13=K, 14=A)
-    private static final String[] CARD_NAMES = {"", "", "2", "3", "4", "5", "6", "7", "8", "9", "10", "Jack", "Queen", "King", "Ace"};
     private static final Material[] CARD_MATERIALS = {
             Material.WHITE_BANNER, // 2
             Material.WHITE_BANNER, // 3
@@ -111,9 +110,15 @@ public class HigherLowerGame {
     /**
      * Gets the display name for a card value.
      */
-    private static String getCardName(int value) {
+    static String getCardName(int value) {
         if (value < 2 || value > 14) return "?";
-        return CARD_NAMES[value];
+        return switch (value) {
+            case 11 -> GamblingConfig.getHigherLowerCardJack();
+            case 12 -> GamblingConfig.getHigherLowerCardQueen();
+            case 13 -> GamblingConfig.getHigherLowerCardKing();
+            case 14 -> GamblingConfig.getHigherLowerCardAce();
+            default -> String.valueOf(value);
+        };
     }
 
     /**

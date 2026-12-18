@@ -174,7 +174,7 @@ public class SlotMachineGame {
         for (Symbol symbol : Symbol.values()) {
             String multiplier = String.format("%.1f", symbol.getPayoutMultiplier());
             String twoMatch = String.format("%.2f", symbol.getPayoutMultiplier() * 0.25);
-            payoutLore.add(ChatColorConverter.convert(GamblingConfig.getSlotsPayoutSymbolFormat().replace("$symbol", symbol.displayName).replace("$multiplier", multiplier).replace("$twoMatch", twoMatch)));
+            payoutLore.add(ChatColorConverter.convert(GamblingConfig.getSlotsPayoutSymbolFormat().replace("$symbol", symbol.displayName()).replace("$multiplier", multiplier).replace("$twoMatch", twoMatch)));
         }
         payoutLore.add("");
         payoutLore.add(GamblingConfig.getSlotsChanceRarityNote());
@@ -204,10 +204,22 @@ public class SlotMachineGame {
     private static ItemStack createGreyedSymbol(Symbol symbol) {
         return ItemStackGenerator.generateItemStack(
                 symbol.material,
-                ChatColorConverter.convert("&8" + symbol.displayName.substring(2)), // Remove color code
+                greyed(symbol.displayName()),
                 List.of(),
                 1
         );
+    }
+
+    /**
+     * The name with its first colour code replaced by dark grey. A translated name without a leading colour code is
+     * greyed whole instead of losing its first two characters.
+     */
+    static String greyed(String displayName) {
+        String name = displayName == null ? "" : displayName;
+        if (name.length() >= 2 && (name.charAt(0) == '&' || name.charAt(0) == '\u00A7')
+                && "0123456789abcdefklmnorABCDEFKLMNOR".indexOf(name.charAt(1)) >= 0)
+            name = name.substring(2);
+        return ChatColorConverter.convert("&8" + name);
     }
 
     /**
@@ -434,16 +446,22 @@ public class SlotMachineGame {
         if (GamblingEconomyHandler.canAffordBet(player.getUniqueId(), session.betAmount)) {
             ItemStack spinAgainButton = ItemStackGenerator.generateItemStack(
                     Material.LIME_CONCRETE,
-                    ChatColorConverter.convert("&a&lSPIN AGAIN"),
+                    GamblingConfig.getSlotsSpinAgainButtonText(),
                     List.of(
                             "",
-                            ChatColorConverter.convert("&7Click to spin again!"),
-                            ChatColorConverter.convert("&7Bet: &6" + session.betAmount + " " + GamblingConfig.getGamblingCurrencyWord())
+                            GamblingConfig.getSlotsSpinAgainClickLore(),
+                            spinAgainBetLore(session.betAmount)
                     ),
                     1
             );
             inventory.setItem(SPIN_AGAIN_SLOT, spinAgainButton);
         }
+    }
+
+    static String spinAgainBetLore(int betAmount) {
+        return ChatColorConverter.convert(GamblingConfig.getSlotsSpinAgainBetLore()
+                .replace("$amount", String.valueOf(betAmount))
+                .replace("$currency", GamblingConfig.getGamblingCurrencyWord()));
     }
 
     public static void shutdown() {
@@ -471,22 +489,32 @@ public class SlotMachineGame {
      * Slot machine symbols with their materials and weights (rarity).
      * Payout is calculated as: TOTAL_WEIGHT / weight (rarer = higher payout)
      */
-    private enum Symbol {
-        CHERRY(Material.SWEET_BERRIES, "&cCherry", 35),      // Most common - 2.86x
-        LEMON(Material.MELON_SLICE, "&eLemon", 28),          // Common - 3.57x
-        ORANGE(Material.PUMPKIN, "&6Orange", 20),            // Uncommon - 5x
-        BELL(Material.BELL, "&eGolden Bell", 10),            // Rare - 10x
-        BAR(Material.IRON_INGOT, "&fSilver Bar", 5),         // Very Rare - 20x
-        SEVEN(Material.DIAMOND, "&b&lLucky 7", 2);           // Legendary - 50x JACKPOT!
+    enum Symbol {
+        CHERRY(Material.SWEET_BERRIES, 35),      // Most common - 2.86x
+        LEMON(Material.MELON_SLICE, 28),         // Common - 3.57x
+        ORANGE(Material.PUMPKIN, 20),            // Uncommon - 5x
+        BELL(Material.BELL, 10),                 // Rare - 10x
+        BAR(Material.IRON_INGOT, 5),             // Very Rare - 20x
+        SEVEN(Material.DIAMOND, 2);              // Legendary - 50x JACKPOT!
 
         private final Material material;
-        private final String displayName;
         private final int weight;
 
-        Symbol(Material material, String displayName, int weight) {
+        Symbol(Material material, int weight) {
             this.material = material;
-            this.displayName = displayName;
             this.weight = weight;
+        }
+
+        /** The colour-converted name from GamblingSettings.yml (slots.symbols), translated on translated servers. */
+        String displayName() {
+            return switch (this) {
+                case CHERRY -> GamblingConfig.getSlotsSymbolCherry();
+                case LEMON -> GamblingConfig.getSlotsSymbolLemon();
+                case ORANGE -> GamblingConfig.getSlotsSymbolOrange();
+                case BELL -> GamblingConfig.getSlotsSymbolBell();
+                case BAR -> GamblingConfig.getSlotsSymbolBar();
+                case SEVEN -> GamblingConfig.getSlotsSymbolSeven();
+            };
         }
 
         /**
@@ -507,7 +535,7 @@ public class SlotMachineGame {
         public ItemStack createItemStack() {
             return ItemStackGenerator.generateItemStack(
                     material,
-                    ChatColorConverter.convert(displayName),
+                    ChatColorConverter.convert(displayName()),
                     List.of(),
                     1
             );

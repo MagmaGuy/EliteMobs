@@ -246,8 +246,34 @@ public class GamblingConfig extends ConfigurationFile {
     private static String slotsNoMatchTitle;
     @Getter
     private static String slotsLostPrefix;
+    @Getter
+    private static String slotsSpinAgainButtonText;
+    @Getter
+    private static String slotsSpinAgainClickLore;
+    @Getter
+    private static String slotsSpinAgainBetLore;
+    @Getter
+    private static String slotsSymbolCherry;
+    @Getter
+    private static String slotsSymbolLemon;
+    @Getter
+    private static String slotsSymbolOrange;
+    @Getter
+    private static String slotsSymbolBell;
+    @Getter
+    private static String slotsSymbolBar;
+    @Getter
+    private static String slotsSymbolSeven;
 
     // ---- HigherLower strings ----
+    @Getter
+    private static String higherLowerCardJack;
+    @Getter
+    private static String higherLowerCardQueen;
+    @Getter
+    private static String higherLowerCardKing;
+    @Getter
+    private static String higherLowerCardAce;
     @Getter
     private static String higherLowerCardValueLabel;
     @Getter
@@ -912,7 +938,61 @@ public class GamblingConfig extends ConfigurationFile {
                 List.of("Prefix before the lost amount. Amount and 'coins' are appended."),
                 file, fileConfiguration, "slots.lostPrefix", "&7You lost &c", true);
 
+        slotsSpinAgainButtonText = ConfigurationEngine.setString(
+                List.of("Name of the button that starts another spin with the same bet once a spin is over."),
+                file, fileConfiguration, "slots.spinAgainButton", "&a&lSPIN AGAIN", true);
+
+        slotsSpinAgainClickLore = ConfigurationEngine.setString(
+                List.of("Lore on the spin again button."),
+                file, fileConfiguration, "slots.spinAgainClickLore", "&7Click to spin again!", true);
+
+        slotsSpinAgainBetLore = ConfigurationEngine.setString(
+                List.of("Lore on the spin again button showing the bet.",
+                        "$amount is the bet and $currency the currency word."),
+                file, fileConfiguration, "slots.spinAgainBetLore", "&7Bet: &6$amount $currency", true);
+
+        slotsSymbolCherry = ConfigurationEngine.setString(
+                List.of("Name of the most common reel symbol.",
+                        "Reels above and below the payline replace its first colour code with dark grey."),
+                file, fileConfiguration, "slots.symbols.cherry", "&cCherry", true);
+
+        slotsSymbolLemon = ConfigurationEngine.setString(
+                List.of("Name of the lemon reel symbol."),
+                file, fileConfiguration, "slots.symbols.lemon", "&eLemon", true);
+
+        slotsSymbolOrange = ConfigurationEngine.setString(
+                List.of("Name of the orange reel symbol."),
+                file, fileConfiguration, "slots.symbols.orange", "&6Orange", true);
+
+        slotsSymbolBell = ConfigurationEngine.setString(
+                List.of("Name of the bell reel symbol."),
+                file, fileConfiguration, "slots.symbols.bell", "&eGolden Bell", true);
+
+        slotsSymbolBar = ConfigurationEngine.setString(
+                List.of("Name of the bar reel symbol."),
+                file, fileConfiguration, "slots.symbols.bar", "&fSilver Bar", true);
+
+        slotsSymbolSeven = ConfigurationEngine.setString(
+                List.of("Name of the rarest reel symbol, the jackpot."),
+                file, fileConfiguration, "slots.symbols.seven", "&b&lLucky 7", true);
+
         // ---- HigherLower strings ----
+        higherLowerCardJack = ConfigurationEngine.setString(
+                List.of("Name of the jack card. Number cards show their number."),
+                file, fileConfiguration, "higherLower.cardJack", "Jack", true);
+
+        higherLowerCardQueen = ConfigurationEngine.setString(
+                List.of("Name of the queen card."),
+                file, fileConfiguration, "higherLower.cardQueen", "Queen", true);
+
+        higherLowerCardKing = ConfigurationEngine.setString(
+                List.of("Name of the king card."),
+                file, fileConfiguration, "higherLower.cardKing", "King", true);
+
+        higherLowerCardAce = ConfigurationEngine.setString(
+                List.of("Name of the ace card."),
+                file, fileConfiguration, "higherLower.cardAce", "Ace", true);
+
         higherLowerCardValueLabel = ConfigurationEngine.setString(
                 List.of("Label for displaying a card's numeric value."),
                 file, fileConfiguration, "higherLower.cardValueLabel", "&7Value: &f", true);
