@@ -7,15 +7,15 @@ import com.magmaguy.elitemobs.api.EliteMobDamagedEvent;
 import com.magmaguy.elitemobs.config.custombosses.CustomBossesConfig;
 import com.magmaguy.elitemobs.config.custombosses.CustomBossesConfigFields;
 import org.bukkit.Location;
-import org.bukkit.World;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
+import org.mockbukkit.mockbukkit.ServerMock;
+import org.mockbukkit.mockbukkit.world.WorldMock;
 import org.mockito.MockedStatic;
 
 import java.util.List;
-import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -26,13 +26,16 @@ import static org.mockito.Mockito.*;
 class PhaseEncounterHealthTest {
     private MockedStatic<CustomBossesConfig> configs;
     private MockedStatic<NMSManager> nms;
+    private ServerMock server;
+    private NMSAdapter adapter;
+    private boolean destinationTicking = true;
     private CustomBossEntity boss;
     private PhaseBossEntity phases;
     private double maxHealth;
     private double health;
 
     @BeforeEach void open() {
-        MockBukkit.mock();
+        server = MockBukkit.mock();
         MetadataHandler.PLUGIN = MockBukkit.createMockPlugin("EliteMobs");
         CustomBossesConfigFields first = phase("first.yml");
         when(first.getPhases()).thenReturn(List.of("second.yml:0.5", "third.yml:0.2"));
@@ -42,15 +45,17 @@ class PhaseEncounterHealthTest {
         configs.when(() -> CustomBossesConfig.getCustomBoss("second.yml")).thenReturn(second);
         configs.when(() -> CustomBossesConfig.getCustomBoss("third.yml")).thenReturn(third);
 
-        NMSAdapter adapter = mock(NMSAdapter.class);
-        when(adapter.isPositionEntityTicking(any())).thenReturn(true);
+        adapter = mock(NMSAdapter.class);
+        when(adapter.isPositionEntityTicking(any())).thenAnswer(ignored -> destinationTicking);
         nms = mockStatic(NMSManager.class);
         nms.when(NMSManager::getAdapter).thenReturn(adapter);
 
-        World world = mock(World.class);
-        when(world.getUID()).thenReturn(UUID.randomUUID());
-        when(world.getPluginChunkTickets(anyInt(), anyInt())).thenReturn(List.of());
-        when(world.addPluginChunkTicket(anyInt(), anyInt(), any())).thenReturn(true);
+        // MockBukkit has no plugin chunk tickets; a phase destination holds one.
+        WorldMock world = spy(new WorldMock());
+        doReturn(List.of()).when(world).getPluginChunkTickets(anyInt(), anyInt());
+        doReturn(true).when(world).addPluginChunkTicket(anyInt(), anyInt(), any());
+        doReturn(true).when(world).removePluginChunkTicket(anyInt(), anyInt(), any());
+        server.addWorld(world);
         Location location = new Location(world, 0, 64, 0);
 
         boss = mock(CustomBossEntity.class);
@@ -59,6 +64,7 @@ class PhaseEncounterHealthTest {
         when(boss.getSpawnLocation()).thenAnswer(ignored -> location.clone());
         when(boss.getMaxHealth()).thenAnswer(ignored -> maxHealth);
         when(boss.getHealth()).thenAnswer(ignored -> health);
+        when(boss.isValid()).thenReturn(true);
         phases = new PhaseBossEntity(boss);
     }
 
@@ -104,6 +110,39 @@ class PhaseEncounterHealthTest {
         phases.silentReset();
         maxHealth = 1000;
         assertEquals(1000, phases.getEncounterMaxHealth(), 1e-9);
+    }
+
+    /** A phase switch that waits for its destination chunk counts the finished phase once it happens. */
+    @Test void aDeferredSwitchCountsTheFinishedPhaseWhenItCompletes() {
+        maxHealth = 1000;
+        health = 1000;
+        destinationTicking = false;
+        hit(600);
+        assertEquals(1000, phases.getEncounterMaxHealth(), 1e-9);
+
+        destinationTicking = true;
+        server.getScheduler().performOneTick();
+        maxHealth = 4000;
+        assertEquals(500 + 2000, phases.getEncounterMaxHealth(), 1e-9);
+    }
+
+    /** A refused switch keeps the boss in its phase, so nothing is added. */
+    @Test void aRefusedSwitchAddsNothing() {
+        maxHealth = 1000;
+        health = 1000;
+        nms.when(NMSManager::getAdapter).thenReturn(null);
+        hit(600);
+        assertEquals(1000, phases.getEncounterMaxHealth(), 1e-9);
+    }
+
+    /** Damage cleared mid-fight counts from zero again, so it is measured from the current phase only. */
+    @Test void forgettingFinishedPhasesLeavesTheCurrentPhase() {
+        maxHealth = 1000;
+        health = 1000;
+        hit(600);
+        maxHealth = 4000;
+        phases.forgetFinishedPhases();
+        assertEquals(2000, phases.getEncounterMaxHealth(), 1e-9);
     }
 
     /** The custom boss reports the fight's health; one without phases keeps its max health. */

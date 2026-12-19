@@ -693,6 +693,13 @@ public class CustomBossEntity extends EliteEntity implements PersistentObject, P
     }
 
     @Override
+    public void clearDamagers() {
+        super.clearDamagers();
+        // Damage counted from zero again is measured from the current phase, not the phases already behind it.
+        if (phaseBossEntity != null) phaseBossEntity.forgetFinishedPhases();
+    }
+
+    @Override
     public void fullHeal() {
         if (this instanceof InstancedBossEntity) {
             return;

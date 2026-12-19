@@ -88,6 +88,11 @@ public class PhaseBossEntity {
         return finishedPhasesHealth + currentPhase.healthPercentage * customBossEntity.getMaxHealth();
     }
 
+    /** The boss's damage was cleared, so what players deal from now on no longer covers the finished phases. */
+    void forgetFinishedPhases() {
+        finishedPhasesHealth = 0;
+    }
+
     private void switchPhase(BossPhase bossPhase, RemovalReason removalReason, double healthPercentage) {
         if (bossPhase.equals(currentPhase)) {
             Logger.warn("Attempted to change the boss phase to what it already was.", true);
