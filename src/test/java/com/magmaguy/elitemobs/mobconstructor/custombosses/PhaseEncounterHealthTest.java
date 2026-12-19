@@ -4,6 +4,7 @@ import com.magmaguy.easyminecraftgoals.NMSManager;
 import com.magmaguy.easyminecraftgoals.NMSAdapter;
 import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.elitemobs.api.EliteMobDamagedEvent;
+import com.magmaguy.elitemobs.api.internal.RemovalReason;
 import com.magmaguy.elitemobs.config.custombosses.CustomBossesConfig;
 import com.magmaguy.elitemobs.config.custombosses.CustomBossesConfigFields;
 import org.bukkit.Location;
@@ -110,6 +111,27 @@ class PhaseEncounterHealthTest {
         phases.silentReset();
         maxHealth = 1000;
         assertEquals(1000, phases.getEncounterMaxHealth(), 1e-9);
+    }
+
+    /**
+     * A boss that is not persistent ends its instance when the phase switch removes the outgoing body, and that
+     * silently resets the phases; the finished phase must still count.
+     */
+    @Test void aNonPersistentBossKeepsItsFinishedPhases() {
+        doAnswer(ignored -> {
+            phases.silentReset();
+            return null;
+        }).when(boss).remove(RemovalReason.PHASE_BOSS_PHASE_END);
+        maxHealth = 1000;
+        health = 1000;
+        hit(600);
+        maxHealth = 4000;
+        assertEquals(500 + 2000, phases.getEncounterMaxHealth(), 1e-9);
+
+        health = 2000;
+        hit(1300);
+        maxHealth = 500;
+        assertEquals(500 + 1200 + 100, phases.getEncounterMaxHealth(), 1e-9);
     }
 
     /** A phase switch that waits for its destination chunk counts the finished phase once it happens. */

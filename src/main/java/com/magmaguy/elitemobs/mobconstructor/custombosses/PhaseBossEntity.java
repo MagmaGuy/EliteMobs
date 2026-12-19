@@ -152,11 +152,12 @@ public class PhaseBossEntity {
         if (removalReason == RemovalReason.PHASE_BOSS_PHASE_END
                 && customBossEntity instanceof RegionalBossEntity regional)
             com.magmaguy.elitemobs.mobconstructor.custombosses.transitiveblocks.TransitiveBossBlock.clearPhaseBlocks(regional);
-        // Read while the outgoing phase's maximum health still applies: the next body sets its own.
-        if (reset) finishedPhasesHealth = 0;
-        else finishedPhasesHealth += Math.max(0, currentPhase.healthPercentage - healthPercentage)
-                * customBossEntity.getMaxHealth();
+        // Read while the outgoing phase's maximum health still applies: the next body sets its own. Store it after
+        // the removal, which for a non-persistent boss ends the instance and silently resets the phases.
+        double fightHealthSoFar = reset ? 0 : finishedPhasesHealth
+                + Math.max(0, currentPhase.healthPercentage - healthPercentage) * customBossEntity.getMaxHealth();
         customBossEntity.remove(removalReason);
+        finishedPhasesHealth = fightHealthSoFar;
         if (customBossEntity.getCustomModel() != null) customBossEntity.getCustomModel().switchPhase();
         customBossEntity.setCustomBossesConfigFields(bossPhase.customBossesConfigFields);
         if (reset) {
