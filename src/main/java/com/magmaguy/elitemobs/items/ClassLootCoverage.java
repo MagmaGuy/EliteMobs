@@ -18,6 +18,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 /** A balanced baseline independent of a dungeon's age or number of authored sword/bow drops. */
@@ -38,7 +39,7 @@ public final class ClassLootCoverage {
         List<Player> contributors = boss.getDamagers().keySet().stream().filter(player ->
                 !player.hasMetadata("NPC") && PlayerData.isInMemory(player.getUniqueId())
                         && !(boss instanceof InstancedBossEntity instanced && instanced.getLockoutPlayers().contains(player))
-                        && boss.getDamagers().get(player) / boss.getMaxHealth() >= .1).toList();
+                        && contributedEnough(boss.getDamagers(), player)).toList();
         for (Player player : contributors) {
             if (ThreadLocalRandom.current().nextDouble() >= chance) continue;
             int rewardLevel = ScaledCombatRewardResolver.getRewardLevel(boss, player);
@@ -74,6 +75,20 @@ public final class ClassLootCoverage {
             }
         }
     }
+
+    /**
+     * A contributor needs 10% of all the damage players dealt to this boss, the same share arena rewards use.
+     * Measuring against the boss's max health failed phase bosses, whose max health is only the current phase's.
+     */
+    static boolean contributedEnough(Map<Player, Double> damagers, Player player) {
+        Double dealt = damagers.get(player);
+        if (dealt == null || !(dealt > 0)) return false;
+        double total = 0;
+        for (double damage : damagers.values()) if (damage > 0) total += damage;
+        return dealt / total >= MINIMUM_DAMAGE_SHARE;
+    }
+
+    private static final double MINIMUM_DAMAGE_SHARE = .1;
 
     public static Difficulty difficulty(CustomBossEntity boss) {
         String override = boss.getCustomBossesConfigFields().getClassLootDifficulty();

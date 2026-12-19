@@ -113,6 +113,32 @@ class ExternalInstanceLootTest {
         assertTrue(lobby.getWorld().getEntitiesByClass(Item.class).isEmpty());
     }
 
+    /**
+     * Class loot goes to each player who dealt 10% of all the damage, not 10% of the boss's max health (100 here).
+     * A phase boss reports only its last phase's max health, so a solo kill could fall under the old bar.
+     */
+    @ParameterizedTest(name = "{displayName} [{index}] {arguments}")
+    @CsvSource({
+            "5,0,1",     // solo: 5% of the max health, all of the damage
+            "8,20,2",    // under 10% of the max health, 29% of the damage
+            "15,200,1",  // over 10% of the max health, 7% of the damage
+            "10,90,2"    // exactly 10% of the damage qualifies
+    })
+    void classLootGoesToEachPlayerWithATenthOfAllDamage(double mine, double theirs, int rewards) throws Exception {
+        config("putLootDirectlyIntoPlayerInventory", false);
+        var other = contributor();
+        var boss = classBoss(other, false);
+        boss.getDamagers().clear();
+        boss.getDamagers().put(player, mine);
+        if (theirs > 0) boss.getDamagers().put(other, theirs);
+
+        try (var construction = classConstruction()) {
+            ClassLootCoverage.dropLoot(boss);
+        }
+
+        assertEquals(rewards, location.getWorld().getEntitiesByClass(Item.class).size());
+    }
+
     @Test void eliteMobsDungeonClassRewardsStillEnterTheDungeonVote() throws Exception {
         var other = contributor();
         var boss = classBoss(other, true);

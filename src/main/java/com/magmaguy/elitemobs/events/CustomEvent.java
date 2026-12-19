@@ -3,11 +3,11 @@ package com.magmaguy.elitemobs.events;
 import com.magmaguy.elitemobs.EliteMobs;
 import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.elitemobs.announcements.AnnouncementPriority;
-import com.magmaguy.elitemobs.api.internal.RemovalReason;
 import com.magmaguy.elitemobs.config.ValidWorldsConfig;
 import com.magmaguy.elitemobs.config.customevents.CustomEventsConfigFields;
 import com.magmaguy.elitemobs.dungeons.EliteMobsWorld;
 import com.magmaguy.elitemobs.mobconstructor.custombosses.CustomBossEntity;
+import com.magmaguy.elitemobs.mobconstructor.custombosses.CustomBossEscapeMechanism;
 import com.magmaguy.elitemobs.thirdparty.worldguard.WorldGuardCompatibility;
 import com.magmaguy.elitemobs.thirdparty.worldguard.WorldGuardFlagChecker;
 import com.magmaguy.elitemobs.utils.CommandRunner;
@@ -162,8 +162,9 @@ public abstract class CustomEvent {
         Logger.info("Event " + customEventsConfigFields.getFilename() + " ended!");
         if (eventWatchdog != null)
             eventWatchdog.cancel();
-        primaryEliteMobs.forEach(eliteMobEntity -> {
-            if (eliteMobEntity.exists()) eliteMobEntity.remove(RemovalReason.BOSS_TIMEOUT);
+        // A boss still alive when its event ends escaped, so it says its escapeMessage as on its own timeout.
+        new ArrayList<>(primaryEliteMobs).forEach(eliteMobEntity -> {
+            if (eliteMobEntity.exists()) CustomBossEscapeMechanism.doEscapeMessage(eliteMobEntity);
         });
         if (this.endMessage != null && eventStartLocation != null && eventStartLocation.getWorld() != null)
             AnnouncementPriority.announce(this.endMessage, eventStartLocation.getWorld(), this.announcementPriority);
