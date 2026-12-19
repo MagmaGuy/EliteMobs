@@ -114,47 +114,28 @@ class ExternalInstanceLootTest {
     }
 
     /**
-     * Class loot goes to each player who dealt 10% of all the damage or 10% of the boss's max health (100 here).
-     * A phase boss reports only its last phase's max health, so a solo kill could fall under the max-health bar.
+     * Class loot goes to each player who dealt 10% of the whole fight's health. The boss's max health is 100, its
+     * current phase's; the fight's health spans every phase, so it can be larger or smaller than that.
      */
     @ParameterizedTest(name = "{displayName} [{index}] {arguments}")
     @CsvSource({
-            "5,0,1",     // solo: 5% of the max health, all of the damage
-            "8,20,2",    // under 10% of the max health, 29% of the damage
-            "15,200,2",  // 7% of the damage, but 15% of the max health
-            "5,200,1",   // under both: 5% of the max health, 2% of the damage
-            "10,90,2"    // exactly 10% of the damage qualifies
+            "1000,100,1", // exactly 10% of the fight qualifies
+            "1000,99,0",  // 99% of the last phase's max health, but under 10% of the fight
+            "50,8,1"      // a solo kill of a boss whose last phase started at a sliver of a larger max health
     })
-    void classLootGoesToEachPlayerWithATenthOfAllDamageOrOfMaxHealth(double mine, double theirs, int rewards) throws Exception {
+    void classLootNeedsATenthOfTheWholeFightsHealth(double fightHealth, double dealt, int rewards) throws Exception {
         config("putLootDirectlyIntoPlayerInventory", false);
         var other = contributor();
         var boss = classBoss(other, false);
+        doReturn(fightHealth).when(boss).getEncounterMaxHealth();
         boss.getDamagers().clear();
-        boss.getDamagers().put(player, mine);
-        if (theirs > 0) boss.getDamagers().put(other, theirs);
+        boss.getDamagers().put(player, dealt);
 
         try (var construction = classConstruction()) {
             ClassLootCoverage.dropLoot(boss);
         }
 
         assertEquals(rewards, location.getWorld().getEntitiesByClass(Item.class).size());
-    }
-
-    /** Twelve even shares are 8% each, under the share bar; each player's 30% of the max health keeps them all eligible. */
-    @Test void aRaidOfMoreThanTenEvenPlayersKeepsItsClassLoot() throws Exception {
-        config("putLootDirectlyIntoPlayerInventory", false);
-        var other = contributor();
-        var boss = classBoss(other, false);
-        boss.getDamagers().clear();
-        boss.getDamagers().put(player, 30D);
-        boss.getDamagers().put(other, 30D);
-        for (int i = 0; i < 10; i++) boss.getDamagers().put(contributor(), 30D);
-
-        try (var construction = classConstruction()) {
-            ClassLootCoverage.dropLoot(boss);
-        }
-
-        assertEquals(12, location.getWorld().getEntitiesByClass(Item.class).size());
     }
 
     @Test void eliteMobsDungeonClassRewardsStillEnterTheDungeonVote() throws Exception {

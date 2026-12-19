@@ -44,6 +44,8 @@ public class PhaseBossEntity {
     @Getter
     private final List<BossPhase> bossPhases;
     private BossPhase currentPhase = null;
+    // The health the finished phases of this fight held, each from where it started to where the next took over.
+    private double finishedPhasesHealth = 0;
     private Location originalSpawnLocation;
     private Double pendingHealthFraction;
     private PendingTransition pendingTransition;
@@ -76,6 +78,14 @@ public class PhaseBossEntity {
 
     public boolean isInFirstPhase() {
         return bossPhases.get(0).equals(currentPhase);
+    }
+
+    /**
+     * The health of the whole fight so far: what the finished phases held, plus all the current phase started
+     * with. Each phase can have its own maximum health, so the current phase's maximum alone misjudges the fight.
+     */
+    public double getEncounterMaxHealth() {
+        return finishedPhasesHealth + currentPhase.healthPercentage * customBossEntity.getMaxHealth();
     }
 
     private void switchPhase(BossPhase bossPhase, RemovalReason removalReason, double healthPercentage) {
@@ -137,6 +147,10 @@ public class PhaseBossEntity {
         if (removalReason == RemovalReason.PHASE_BOSS_PHASE_END
                 && customBossEntity instanceof RegionalBossEntity regional)
             com.magmaguy.elitemobs.mobconstructor.custombosses.transitiveblocks.TransitiveBossBlock.clearPhaseBlocks(regional);
+        // Read while the outgoing phase's maximum health still applies: the next body sets its own.
+        if (reset) finishedPhasesHealth = 0;
+        else finishedPhasesHealth += Math.max(0, currentPhase.healthPercentage - healthPercentage)
+                * customBossEntity.getMaxHealth();
         customBossEntity.remove(removalReason);
         if (customBossEntity.getCustomModel() != null) customBossEntity.getCustomModel().switchPhase();
         customBossEntity.setCustomBossesConfigFields(bossPhase.customBossesConfigFields);
@@ -414,6 +428,7 @@ public class PhaseBossEntity {
         releaseDestinationHold();
         pendingHealthFraction = null;
         currentPhase = bossPhases.get(0);
+        finishedPhasesHealth = 0;
         customBossEntity.setCustomBossesConfigFields(currentPhase.customBossesConfigFields);
     }
 

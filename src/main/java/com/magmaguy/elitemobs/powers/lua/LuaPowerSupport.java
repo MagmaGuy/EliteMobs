@@ -653,7 +653,7 @@ final class LuaPowerSupport {
             if (player.hasMetadata("NPC") || !PlayerData.isInMemory(player.getUniqueId())) {
                 continue;
             }
-            if (eliteEntity.getDamagers().get(player) / eliteEntity.getMaxHealth() <= 0.1) {
+            if (eliteEntity.getDamagers().get(player) / eliteEntity.getEncounterMaxHealth() <= 0.1) {
                 continue;
             }
             int rewardLevel = ScaledCombatRewardResolver.getRewardLevel(eliteEntity, player);

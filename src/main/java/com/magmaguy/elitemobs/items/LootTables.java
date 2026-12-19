@@ -53,7 +53,7 @@ public class LootTables implements Listener {
             if (eliteEntity instanceof InstancedBossEntity instancedBossEntity
                     && instancedBossEntity.getLockoutPlayers().contains(player)) continue;
 
-            if (eliteEntity.getDamagers().get(player) / eliteEntity.getMaxHealth() < 0.1) continue;
+            if (eliteEntity.getDamagers().get(player) / eliteEntity.getEncounterMaxHealth() < 0.1) continue;
 
             if (!eliteEntity.isEliteLoot()) continue;
 

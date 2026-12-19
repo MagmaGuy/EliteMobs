@@ -36,7 +36,7 @@ public class BonusCoins extends BossPower {
             if (bonusCoins == null) return;
             for (Player player : event.getEliteEntity().getDamagers().keySet())
                 if (!player.hasMetadata("NPC") && PlayerData.isInMemory(player.getUniqueId()))
-                    if (event.getEliteEntity().getDamagers().get(player) / event.getEliteEntity().getMaxHealth() > 0.1)
+                    if (event.getEliteEntity().getDamagers().get(player) / event.getEliteEntity().getEncounterMaxHealth() > 0.1)
                         bonusCoins.doCoinDrop(event.getEliteEntity(), player);
         }
     }

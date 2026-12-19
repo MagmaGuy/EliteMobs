@@ -688,6 +688,11 @@ public class CustomBossEntity extends EliteEntity implements PersistentObject, P
     }
 
     @Override
+    public double getEncounterMaxHealth() {
+        return phaseBossEntity == null ? super.getEncounterMaxHealth() : phaseBossEntity.getEncounterMaxHealth();
+    }
+
+    @Override
     public void fullHeal() {
         if (this instanceof InstancedBossEntity) {
             return;

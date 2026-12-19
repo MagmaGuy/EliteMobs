@@ -600,6 +600,11 @@ public class EliteEntity {
         return damagers;
     }
 
+    /** The health of the whole fight, which a player's damage is measured against for loot; phase bosses span phases. */
+    public double getEncounterMaxHealth() {
+        return getMaxHealth();
+    }
+
     /** Immutable per-skill damage for one player in this encounter. */
     public Map<SkillType, Double> getSkillDamageContributions(UUID playerId) {
         WeaponXpAttribution contributions = skillDamageContributions.get(playerId);
