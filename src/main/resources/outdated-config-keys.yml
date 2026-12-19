@@ -726,3 +726,16 @@ command_messages.yml:
     replaceKey: skillTestAlreadyRunningMessage
     shippedValues: ['&cA test is already running! Use &e/em skill test cancel &cto stop it.']
     newValue: '&cA test is already running! Wait for it to finish or cancel it first.'
+
+# Class loot from bosses dropped every time and from minibosses a quarter of the time,
+# about twice what the DLC's own boss gear tables give. Replace each chance in place while
+# it is unedited; an edited chance and the rest of ClassLootSettings.yml stay.
+ClassLootSettings.yml:
+  - files: [classlootsettings.yml]
+    replaceKey: dropChance.BOSS
+    shippedValues: [1.0]
+    newValue: 0.5
+  - files: [classlootsettings.yml]
+    replaceKey: dropChance.MINIBOSS
+    shippedValues: [0.25]
+    newValue: 0.3

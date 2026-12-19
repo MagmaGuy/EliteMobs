@@ -199,6 +199,10 @@ class FreshCustomEnchantmentTest {
         // The Beacon final phase's actual ordinary helmet entry from Oasis v27. The other
         // two candidates use its actual staff/wand material and role to exercise exclusion.
         new com.magmaguy.elitemobs.config.ClassLootSettingsConfig();
+        // The award itself is under test, not the boss drop chance, which defaults to 50%.
+        var chances = com.magmaguy.elitemobs.config.ClassLootSettingsConfig.class.getDeclaredField("chances");
+        chances.setAccessible(true);
+        chances.set(null, Map.of(com.magmaguy.elitemobs.config.ClassLootSettingsConfig.Rank.BOSS, 1D));
         var itemYaml = new YamlConfiguration();
         itemYaml.loadFromString("""
                 isEnabled: true
@@ -269,6 +273,7 @@ class FreshCustomEnchantmentTest {
         org.mockito.Mockito.when(boss.getCustomBossesConfigFields()).thenReturn(bossFields);
         org.mockito.Mockito.when(boss.getDamagers()).thenReturn(new java.util.HashMap<>(Map.of(player, 100D)));
         org.mockito.Mockito.when(boss.getMaxHealth()).thenReturn(100D);
+        org.mockito.Mockito.when(boss.getEncounterMaxHealth()).thenReturn(100D);
         org.mockito.Mockito.when(boss.getLevel()).thenReturn(45);
         org.mockito.Mockito.when(boss.getName()).thenReturn("The Beacon");
         org.mockito.Mockito.when(boss.getLocation()).thenReturn(player.getLocation());

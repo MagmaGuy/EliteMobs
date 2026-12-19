@@ -9,8 +9,8 @@ enchantmentBudgetFraction: 0.5
 minimumPrimaryLevel: 1
 dropChance:
   TRASH: 0.05
-  MINIBOSS: 0.25
-  BOSS: 1.0
+  MINIBOSS: 0.3
+  BOSS: 0.5
 profiles:
   NORMAL:
     TRASH:

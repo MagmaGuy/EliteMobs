@@ -272,4 +272,24 @@ class ConfigurationRetirementTest {
             for (Path original : originals) assertTrue(Files.readString(original).startsWith("# customized old scrap\n"));
         }
     }
+
+    /** Unedited class-loot chances move to the new defaults; an edited chance and the rest of the file stay. */
+    @Test void unEditedClassLootChancesTakeTheNewDefaults() throws Exception {
+        Path settings = plugin.getDataFolder().toPath().resolve("ClassLootSettings.yml");
+        Files.createDirectories(settings.getParent());
+        Files.writeString(settings, "enabled: true\ndropChance:\n  TRASH: 0.05\n  MINIBOSS: 0.25\n  BOSS: 1.0\n"
+                + "selection:\n  relevantChance: 0.6\n");
+        OutdatedConfigurationArchive.archiveFor(plugin);
+        var updated = YamlConfiguration.loadConfiguration(settings.toFile());
+        assertEquals(0.5, updated.getDouble("dropChance.BOSS"));
+        assertEquals(0.3, updated.getDouble("dropChance.MINIBOSS"));
+        assertEquals(0.05, updated.getDouble("dropChance.TRASH"));
+        assertEquals(0.6, updated.getDouble("selection.relevantChance"));
+
+        Files.writeString(settings, "dropChance:\n  TRASH: 0.05\n  MINIBOSS: 0.4\n  BOSS: 0.8\n");
+        OutdatedConfigurationArchive.archiveFor(plugin);
+        var edited = YamlConfiguration.loadConfiguration(settings.toFile());
+        assertEquals(0.8, edited.getDouble("dropChance.BOSS"));
+        assertEquals(0.4, edited.getDouble("dropChance.MINIBOSS"));
+    }
 }
