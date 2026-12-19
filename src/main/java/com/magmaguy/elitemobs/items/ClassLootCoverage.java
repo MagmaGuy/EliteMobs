@@ -39,7 +39,7 @@ public final class ClassLootCoverage {
         List<Player> contributors = boss.getDamagers().keySet().stream().filter(player ->
                 !player.hasMetadata("NPC") && PlayerData.isInMemory(player.getUniqueId())
                         && !(boss instanceof InstancedBossEntity instanced && instanced.getLockoutPlayers().contains(player))
-                        && contributedEnough(boss.getDamagers(), player)).toList();
+                        && contributedEnough(boss.getDamagers(), player, boss.getMaxHealth())).toList();
         for (Player player : contributors) {
             if (ThreadLocalRandom.current().nextDouble() >= chance) continue;
             int rewardLevel = ScaledCombatRewardResolver.getRewardLevel(boss, player);
@@ -77,12 +77,15 @@ public final class ClassLootCoverage {
     }
 
     /**
-     * A contributor needs 10% of all the damage players dealt to this boss, the same share arena rewards use.
-     * Measuring against the boss's max health failed phase bosses, whose max health is only the current phase's.
+     * A contributor needs 10% of all the damage players dealt to this boss, the share arena rewards use, or 10% of
+     * the boss's max health, the rule procedural loot uses. The share alone fixes solo kills of phase bosses, whose
+     * max health is only the last phase's; the max-health test keeps raids of more than ten players eligible, since
+     * shares of a total can never all reach 10% there.
      */
-    static boolean contributedEnough(Map<Player, Double> damagers, Player player) {
+    static boolean contributedEnough(Map<Player, Double> damagers, Player player, double maxHealth) {
         Double dealt = damagers.get(player);
         if (dealt == null || !(dealt > 0)) return false;
+        if (maxHealth > 0 && dealt / maxHealth >= MINIMUM_DAMAGE_SHARE) return true;
         double total = 0;
         for (double damage : damagers.values()) if (damage > 0) total += damage;
         return dealt / total >= MINIMUM_DAMAGE_SHARE;

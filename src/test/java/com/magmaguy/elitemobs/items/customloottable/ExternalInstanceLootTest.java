@@ -114,17 +114,18 @@ class ExternalInstanceLootTest {
     }
 
     /**
-     * Class loot goes to each player who dealt 10% of all the damage, not 10% of the boss's max health (100 here).
-     * A phase boss reports only its last phase's max health, so a solo kill could fall under the old bar.
+     * Class loot goes to each player who dealt 10% of all the damage or 10% of the boss's max health (100 here).
+     * A phase boss reports only its last phase's max health, so a solo kill could fall under the max-health bar.
      */
     @ParameterizedTest(name = "{displayName} [{index}] {arguments}")
     @CsvSource({
             "5,0,1",     // solo: 5% of the max health, all of the damage
             "8,20,2",    // under 10% of the max health, 29% of the damage
-            "15,200,1",  // over 10% of the max health, 7% of the damage
+            "15,200,2",  // 7% of the damage, but 15% of the max health
+            "5,200,1",   // under both: 5% of the max health, 2% of the damage
             "10,90,2"    // exactly 10% of the damage qualifies
     })
-    void classLootGoesToEachPlayerWithATenthOfAllDamage(double mine, double theirs, int rewards) throws Exception {
+    void classLootGoesToEachPlayerWithATenthOfAllDamageOrOfMaxHealth(double mine, double theirs, int rewards) throws Exception {
         config("putLootDirectlyIntoPlayerInventory", false);
         var other = contributor();
         var boss = classBoss(other, false);
@@ -137,6 +138,23 @@ class ExternalInstanceLootTest {
         }
 
         assertEquals(rewards, location.getWorld().getEntitiesByClass(Item.class).size());
+    }
+
+    /** Twelve even shares are 8% each, under the share bar; each player's 30% of the max health keeps them all eligible. */
+    @Test void aRaidOfMoreThanTenEvenPlayersKeepsItsClassLoot() throws Exception {
+        config("putLootDirectlyIntoPlayerInventory", false);
+        var other = contributor();
+        var boss = classBoss(other, false);
+        boss.getDamagers().clear();
+        boss.getDamagers().put(player, 30D);
+        boss.getDamagers().put(other, 30D);
+        for (int i = 0; i < 10; i++) boss.getDamagers().put(contributor(), 30D);
+
+        try (var construction = classConstruction()) {
+            ClassLootCoverage.dropLoot(boss);
+        }
+
+        assertEquals(12, location.getWorld().getEntitiesByClass(Item.class).size());
     }
 
     @Test void eliteMobsDungeonClassRewardsStillEnterTheDungeonVote() throws Exception {
