@@ -52,16 +52,11 @@ public class SkillSystemMigration {
         if (flagFile.exists()) {
             // Migration already happened
             migrationComplete = true;
-            Logger.info("[Skills] Skill system migration already complete.");
         } else {
             // First time enabling skill system - create flag file
             migrationComplete = false;
             createMigrationFlag();
-            Logger.warn("[Skills] =================================================");
-            Logger.warn("[Skills] SKILL SYSTEM ACTIVATED FOR THE FIRST TIME");
-            Logger.warn("[Skills] All players will start fresh with new skill data.");
-            Logger.warn("[Skills] Old guild/prestige data is preserved but unused.");
-            Logger.warn("[Skills] =================================================");
+            Logger.info("[Skills] Players start with new skill data. Existing guild and prestige data is preserved.");
         }
     }
 
@@ -81,9 +76,7 @@ public class SkillSystemMigration {
             if (!flagFile.getParentFile().exists()) {
                 flagFile.getParentFile().mkdirs();
             }
-            if (flagFile.createNewFile()) {
-                Logger.info("[Skills] Created migration flag file.");
-            }
+            flagFile.createNewFile();
         } catch (IOException e) {
             Logger.warn("[Skills] Could not create migration flag file: " + e.getMessage());
         }
