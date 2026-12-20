@@ -189,7 +189,7 @@ public class EntityTracker implements Listener {
         for (World world : Bukkit.getWorlds())
             for (Entity entity : world.getEntities())
                 unregister(entity, RemovalReason.SHUTDOWN);
-        CrashFix.knownSessionChunks.clear();
+        CrashFix.shutdown();
     }
 
     @EventHandler(ignoreCancelled = true)

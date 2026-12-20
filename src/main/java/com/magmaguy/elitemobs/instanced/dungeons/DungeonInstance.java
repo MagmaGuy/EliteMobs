@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.instanced.dungeons;
 
+import com.magmaguy.elitemobs.CrashFix;
 import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.elitemobs.api.DungeonCompleteEvent;
 import com.magmaguy.elitemobs.api.DungeonStartEvent;
@@ -640,6 +641,7 @@ public class DungeonInstance extends MatchInstance {
         com.magmaguy.elitemobs.wormhole.Wormhole.removeInstancedWormholes(worldToDelete);
         com.magmaguy.elitemobs.explosionregen.Explosion.discardForWorld(worldToDelete.getUID());
         UUID worldUUID = worldToDelete.getUID();
+        CrashFix.forgetInstance(worldUUID);
         EliteMobsWorld.destroy(worldUUID);
         com.magmaguy.magmacore.instance.InstanceProtector.removeProtectedWorld(worldToDelete);
         CustomMusic.removeDungeonMusic(worldUUID);

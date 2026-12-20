@@ -12,7 +12,12 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.scheduler.BukkitRunnable;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 public class CrashFix implements Listener {
 
@@ -20,6 +25,8 @@ public class CrashFix implements Listener {
     public static String key = "EliteMobsCullable";
     public static String fallingBlocksKey = "VisualFallingBlocks";
     public static HashSet<ChunkVectorizer.Key> knownSessionChunks = new HashSet<>();
+    // Keep references to the same keys by world so retiring a copy never scans the server's whole history.
+    private static final Map<UUID, List<ChunkVectorizer.Key>> chunksByWorld = new HashMap<>();
 
     public static void persistentTracker(Entity entity) {
         PersistentVanillaData.write(entity, key, "delete_me");
@@ -40,13 +47,31 @@ public class CrashFix implements Listener {
     public static void shutdown() {
         temporarilyCachedChunks.clear();
         knownSessionChunks.clear();
+        chunksByWorld.clear();
+    }
+
+    private static boolean remember(ChunkVectorizer.Key chunk) {
+        if (!knownSessionChunks.add(chunk)) return false;
+        chunksByWorld.computeIfAbsent(chunk.worldId(), ignored -> new ArrayList<>()).add(chunk);
+        return true;
+    }
+
+    /** A retired dungeon copy has a unique world ID. No later copy can reuse its crash scan. */
+    public static void forgetInstance(UUID worldId) {
+        if (Bukkit.getWorld(worldId) != null) return;
+        List<ChunkVectorizer.Key> chunks = chunksByWorld.remove(worldId);
+        if (chunks == null) return;
+        for (ChunkVectorizer.Key chunk : chunks) {
+            knownSessionChunks.remove(chunk);
+            temporarilyCachedChunks.remove(chunk);
+        }
     }
 
     public static void startupCheck() {
         for (World world : Bukkit.getWorlds())
             for (Chunk chunk : world.getLoadedChunks()) {
                 chunkCheck(chunk);
-                knownSessionChunks.add(ChunkVectorizer.key(chunk));
+                remember(ChunkVectorizer.key(chunk));
             }
     }
 
@@ -71,10 +96,10 @@ public class CrashFix implements Listener {
         new BukkitRunnable() {
             @Override
             public void run() {
+                if (!temporarilyCachedChunks.remove(hashedChunk)) return;
                 for (Entity entity : entities)
                     if (isPersistentEntity(entity))
                         entity.remove();
-                temporarilyCachedChunks.remove(hashedChunk);
             }
         }.runTaskLater(MetadataHandler.PLUGIN, 1);
     }
@@ -83,8 +108,7 @@ public class CrashFix implements Listener {
     public void onChunkLoad(ChunkLoadEvent event) {
         ChunkVectorizer.Key hashedChunk = ChunkVectorizer.key(event.getChunk());
         //For some reason there is double chunk loading going on, and entities aren't getting detected correctly
-        if (knownSessionChunks.contains(hashedChunk) || !temporarilyCachedChunks.add(hashedChunk)) return;
-        knownSessionChunks.add(hashedChunk);
+        if (!remember(hashedChunk) || !temporarilyCachedChunks.add(hashedChunk)) return;
         delayedChunkCheck(event.getChunk(), hashedChunk);
     }
 
