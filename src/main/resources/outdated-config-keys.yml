@@ -727,6 +727,50 @@ command_messages.yml:
     shippedValues: ['&cA test is already running! Use &e/em skill test cancel &cto stop it.']
     newValue: '&cA test is already running! Wait for it to finish or cancel it first.'
 
+# Changelog reminders can be muted independently of update alerts. Replace only
+# the old stock messages so servers keep their translations and custom wording.
+Changelogs.yml:
+  - files: [changelogs.yml]
+    replaceKey: pendingNotice
+    shippedValues: ['$prefix<g:#B8860B:#F0C040>New update notes are waiting.</g> ']
+    newValue: '$prefix<g:#B8860B:#F0C040>New changelogs are available.</g> '
+  - files: [changelogs.yml]
+    replaceKey: dialogTitle
+    shippedValues: ['<g:#8B0000:#CC4400:#DAA520>Update Notes</g> &f— $plugin']
+    newValue: '<g:#8B0000:#CC4400:#DAA520>Changelogs</g> &f— $plugin'
+  - files: [changelogs.yml]
+    replaceKey: dismissButton
+    shippedValues: ['<g:#2E7D4F:#69C56F>Dismiss These Updates</g>']
+    newValue: '<g:#2E7D4F:#69C56F>Mark as read</g>'
+  - files: [changelogs.yml]
+    replaceKey: disableButton
+    shippedValues: ['<g:#7A1F2B:#C2414A>Never Show Changelogs</g>']
+    newValue: '<g:#7A1F2B:#C2414A>Mute this plugin''s changelogs</g>'
+  - files: [changelogs.yml]
+    replaceKey: disableTooltip
+    shippedValues: ['&7Permanently hide update-note reminders for this plugin']
+    newValue: '&7Permanently hide changelog reminders for this plugin'
+  - files: [changelogs.yml]
+    replaceKey: chatHeader
+    shippedValues: ['&8&m---------------- <g:#8B0000:#CC4400:#DAA520>Update Notes</g> &f$plugin &8&m----------------']
+    newValue: '&8&m---------------- <g:#8B0000:#CC4400:#DAA520>Changelogs</g> &f$plugin &8&m----------------'
+  - files: [changelogs.yml]
+    replaceKey: chatInstructions
+    shippedValues: ['&7Use &f/$command dismiss &7to dismiss these notes, or &f/$command disable &7to permanently hide reminders.']
+    newValue: '&7Use &f/$command dismiss &7to mark these changelogs as read, or &f/$command disable &7to permanently mute this plugin''s changelogs.'
+  - files: [changelogs.yml]
+    replaceKey: dismissedPage
+    shippedValues: ['$prefix&7These update notes were dismissed. Older notes remain. ']
+    newValue: '$prefix&7Changelogs marked as read. Older changelogs remain. '
+  - files: [changelogs.yml]
+    replaceKey: viewNextHover
+    shippedValues: ['&7Open the next page of unread update notes']
+    newValue: '&7Open the next page of unread changelogs'
+  - files: [changelogs.yml]
+    replaceKey: dismissedAll
+    shippedValues: ['$prefix&7The currently available update notes were dismissed.']
+    newValue: '$prefix&7All changelogs marked as read.'
+
 # Class loot from bosses dropped every time and from minibosses a quarter of the time,
 # about twice what the DLC's own boss gear tables give. Replace each chance in place while
 # it is unedited; an edited chance and the rest of ClassLootSettings.yml stay.
