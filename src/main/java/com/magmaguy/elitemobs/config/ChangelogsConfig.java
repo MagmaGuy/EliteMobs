@@ -27,7 +27,7 @@ public class ChangelogsConfig extends ConfigurationFile {
         messages = new NightbreakChangelogMessages(
                 message("prefix", "&8[<g:#8B0000:#CC4400:#DAA520>◆</g> &f$plugin&8] &f",
                         "Prefix used by changelog chat messages. Placeholder: $plugin."),
-                message("pendingNotice", "$prefix<g:#B8860B:#F0C040>New update notes are waiting.</g> ",
+                message("pendingNotice", "$prefix<g:#B8860B:#F0C040>New changelogs are available.</g> ",
                         "Login reminder shown to administrators. Placeholder: $prefix."),
                 message("viewButton", "<g:#267A78:#58B8A9>[VIEW CHANGELOG]</g>",
                         "Clickable button appended to the login reminder."),
@@ -35,7 +35,7 @@ public class ChangelogsConfig extends ConfigurationFile {
                         "Hover text for the view-changelog button."),
                 message("noUnread", "$prefix&7There are no unread changelogs.",
                         "Shown when an administrator opens the inbox with nothing unread. Placeholder: $prefix."),
-                message("dialogTitle", "<g:#8B0000:#CC4400:#DAA520>Update Notes</g> &f— $plugin",
+                message("dialogTitle", "<g:#8B0000:#CC4400:#DAA520>Changelogs</g> &f— $plugin",
                         "Title shown inside the changelog dialog. Placeholder: $plugin."),
                 message("dialogExternalTitle", "$plugin Changelog",
                         "Title shown outside the changelog dialog. Placeholder: $plugin."),
@@ -44,25 +44,25 @@ public class ChangelogsConfig extends ConfigurationFile {
                 message("releaseHeader", "$component $version\n",
                         "Text layout for each release heading. Placeholders: $component and $version.",
                         "The dialog applies its own safe heading style; color codes in this value are ignored."),
-                message("dismissButton", "<g:#2E7D4F:#69C56F>Dismiss These Updates</g>",
-                        "Dialog button that marks the displayed updates as read."),
-                message("disableButton", "<g:#7A1F2B:#C2414A>Never Show Changelogs</g>",
+                message("dismissButton", "<g:#2E7D4F:#69C56F>Mark as read</g>",
+                        "Dialog button that marks the displayed changelogs as read."),
+                message("disableButton", "<g:#7A1F2B:#C2414A>Mute this plugin's changelogs</g>",
                         "Dialog button that permanently disables reminders for that administrator."),
-                message("disableTooltip", "&7Permanently hide update-note reminders for this plugin",
+                message("disableTooltip", "&7Permanently hide changelog reminders for this plugin",
                         "Hover text for the permanent-disable button."),
-                message("chatHeader", "&8&m---------------- <g:#8B0000:#CC4400:#DAA520>Update Notes</g> &f$plugin &8&m----------------",
+                message("chatHeader", "&8&m---------------- <g:#8B0000:#CC4400:#DAA520>Changelogs</g> &f$plugin &8&m----------------",
                         "Header used by the chat fallback. Placeholder: $plugin."),
                 message("omittedChat", "&7$count older release(s) were omitted from this digest.",
                         "Chat notice when more releases exist than fit on one page. Placeholder: $count."),
-                message("chatInstructions", "&7Use &f/$command dismiss &7to dismiss these notes, or &f/$command disable &7to permanently hide reminders.",
+                message("chatInstructions", "&7Use &f/$command dismiss &7to mark these changelogs as read, or &f/$command disable &7to permanently mute this plugin's changelogs.",
                         "Controls shown at the end of the chat fallback. Placeholder: $command."),
-                message("dismissedPage", "$prefix&7These update notes were dismissed. Older notes remain. ",
+                message("dismissedPage", "$prefix&7Changelogs marked as read. Older changelogs remain. ",
                         "Shown after dismissing one page when older unread pages remain. Placeholder: $prefix."),
                 message("viewNextButton", "<g:#267A78:#58B8A9>[VIEW NEXT]</g>",
                         "Clickable button used to open the next unread page."),
-                message("viewNextHover", "&7Open the next page of unread update notes",
+                message("viewNextHover", "&7Open the next page of unread changelogs",
                         "Hover text for the next-page button."),
-                message("dismissedAll", "$prefix&7The currently available update notes were dismissed.",
+                message("dismissedAll", "$prefix&7All changelogs marked as read.",
                         "Shown after the final unread page is dismissed. Placeholder: $prefix."),
                 message("disabled", "$prefix&7Changelog reminders have been permanently disabled for you.",
                         "Confirmation after an administrator permanently disables reminders. Placeholder: $prefix."),
@@ -92,13 +92,13 @@ public class ChangelogsConfig extends ConfigurationFile {
     private void migrateWipVisualDefaults() {
         migrateDefault("prefix", "&8[&6$plugin&8] &f", "&8[<g:#8B0000:#CC4400:#DAA520>◆</g> &f$plugin&8] &f");
         migrateDefault("pendingNotice", "$prefix&eNew update notes are waiting. ",
-                "$prefix<g:#B8860B:#F0C040>New update notes are waiting.</g> ");
+                "$prefix<g:#B8860B:#F0C040>New changelogs are available.</g> ");
         migrateDefault("viewButton", "&a&l[VIEW CHANGELOG]", "<g:#267A78:#58B8A9>[VIEW CHANGELOG]</g>");
-        migrateDefault("dialogTitle", "&6&l$plugin Update Notes", "<g:#8B0000:#CC4400:#DAA520>Update Notes</g> &f— $plugin");
-        migrateDefault("dismissButton", "&aDismiss These Updates", "<g:#2E7D4F:#69C56F>Dismiss These Updates</g>");
-        migrateDefault("disableButton", "&8Never Show Changelogs", "<g:#7A1F2B:#C2414A>Never Show Changelogs</g>");
+        migrateDefault("dialogTitle", "&6&l$plugin Update Notes", "<g:#8B0000:#CC4400:#DAA520>Changelogs</g> &f— $plugin");
+        migrateDefault("dismissButton", "&aDismiss These Updates", "<g:#2E7D4F:#69C56F>Mark as read</g>");
+        migrateDefault("disableButton", "&8Never Show Changelogs", "<g:#7A1F2B:#C2414A>Mute this plugin's changelogs</g>");
         migrateDefault("chatHeader", "&8&m---------------- &6&l$plugin Update Notes &8&m----------------",
-                "&8&m---------------- <g:#8B0000:#CC4400:#DAA520>Update Notes</g> &f$plugin &8&m----------------");
+                "&8&m---------------- <g:#8B0000:#CC4400:#DAA520>Changelogs</g> &f$plugin &8&m----------------");
         migrateDefault("viewNextButton", "&a&l[VIEW NEXT]", "<g:#267A78:#58B8A9>[VIEW NEXT]</g>");
     }
 
