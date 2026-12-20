@@ -22,7 +22,9 @@ public class TeleportsDialogCommand extends AdvancedCommand {
     @Override
     public void execute(CommandData commandData) {
         String group = commandData.getStringArgument("group");
-        if (group == null) PlayerStatusScreenDialog.showTeleportsDialog(commandData.getPlayerSender());
+        if (com.magmaguy.magmacore.nightbreak.NightbreakSetup.inventoryClient(commandData.getPlayerSender()))
+            com.magmaguy.elitemobs.playerdata.statusscreen.TeleportsPage.showTeleportInventory(commandData.getPlayerSender());
+        else if (group == null) PlayerStatusScreenDialog.showTeleportsDialog(commandData.getPlayerSender());
         else PlayerStatusScreenDialog.showTeleportGroupDialog(commandData.getPlayerSender(), group);
     }
 }

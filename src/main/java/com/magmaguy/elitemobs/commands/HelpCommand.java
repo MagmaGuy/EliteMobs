@@ -20,6 +20,7 @@ public class HelpCommand extends AdvancedCommand {
 
     @Override
     public void execute(CommandData commandData) {
+        if (com.magmaguy.magmacore.nightbreak.NightbreakSetup.openGuide(commandData.getCommandSender(), true)) return;
         Logger.sendMessage(commandData.getCommandSender(), CommandMessagesConfig.getHelpHeaderMessage());
         for (CommandManager commandManager : CommandManager.getCommandManagers()) {
             commandManager.commands.forEach(command -> {
