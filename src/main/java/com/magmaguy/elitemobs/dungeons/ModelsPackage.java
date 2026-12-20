@@ -18,6 +18,11 @@ public class ModelsPackage extends EMPackage {
     }
 
     @Override
+    protected boolean canDisable() {
+        return false;
+    }
+
+    @Override
     public void doUninstall(Player player) {
         Logger.sendMessage(player, DungeonsConfig.getModelsCannotUninstallMessage());
     }

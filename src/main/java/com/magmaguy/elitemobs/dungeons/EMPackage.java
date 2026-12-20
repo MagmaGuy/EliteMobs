@@ -451,15 +451,17 @@ public abstract class EMPackage extends ContentPackage implements NightbreakMana
     }
 
     private List<String> installedLore() {
+        String action = normalizedInstalledLoreLine(DungeonsConfig.getContentInstalledLine2(),
+                "Click to uninstall!", "Click to uninstall.", "&7");
+        if (!canDisable()) action = "&7Click for removal information.";
+        else if (action.equals("&7Click to uninstall.") || action.equals("§7Click to uninstall."))
+            action = "&7Click to disable (confirmation required).";
         return List.of(
                 normalizedInstalledLoreLine(DungeonsConfig.getContentInstalledLine1(),
                         "Content is installed!",
                         "Content is installed and up to date.",
                         "&a"),
-                normalizedInstalledLoreLine(DungeonsConfig.getContentInstalledLine2(),
-                        "Click to uninstall!",
-                        "Click to uninstall.",
-                        "&7"));
+                action);
     }
 
     private static String normalizedInstalledLoreLine(String configuredLine,
