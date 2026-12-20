@@ -34,7 +34,7 @@ public class WorldDungeonPackage extends WorldPackage implements Dungeon {
     @Override
     public void baseInitialization() {
         super.baseInitialization();
-        initializeWormholeWorld();
+        if (isInstalled) initializeWormholeWorld();
         initializeRetiredWorlds();
     }
 

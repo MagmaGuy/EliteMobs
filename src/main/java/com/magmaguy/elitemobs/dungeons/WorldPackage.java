@@ -26,16 +26,18 @@ public class WorldPackage extends EMPackage {
 
     @Override
     public void doInstall(Player player) {
+        world = DungeonUtils.loadWorld(this);
+        if (world == null) {
+            notify(player, DungeonsConfig.getDungeonWorldLoadFailedMessage());
+            return;
+        }
         new EventCaller(new DungeonInstallEvent(contentPackagesConfigFields));
-        DungeonUtils.loadWorld(this);
         contentPackagesConfigFields.installWorld();
         if (player != null) player.teleport(contentPackagesConfigFields.getTeleportLocation());
-        world = contentPackagesConfigFields.getTeleportLocation().getWorld();
         if (contentPackagesConfigFields.getSong() != null)
             new CustomMusic(contentPackagesConfigFields.getSong(), contentPackagesConfigFields, world);
         for (Wormhole wormhole : Wormhole.getWormholes())
             wormhole.onDungeonInstall(contentPackagesConfigFields.getFilename());
-        isInstalled = true;
         notify(player, DungeonsConfig.getContentInstalledMessage().replace("$name", contentPackagesConfigFields.getName()));
     }
 
@@ -79,14 +81,12 @@ public class WorldPackage extends EMPackage {
             return;
         }
 
-        //Since the world isn't loaded, check if it should be
-        this.isInstalled = contentPackagesConfigFields.isEnabled();
-
         //Check if the world's been downloaded (either legacy or Paper-26.1+ modern layout)
         isDownloaded = WorldFolderResolver.folderExists(contentPackagesConfigFields.getWorldName());
 
-        if (isDownloaded && isInstalled) {
+        if (isDownloaded && contentPackagesConfigFields.isEnabled()) {
             world = DungeonUtils.loadWorld(this);
+            if (world == null) return;
             if (contentPackagesConfigFields.getSong() != null)
                 new CustomMusic(contentPackagesConfigFields.getSong(), contentPackagesConfigFields, world);
             contentPackagesConfigFields.initializeWorld();

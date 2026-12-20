@@ -38,11 +38,13 @@ public class DungeonUtils {
         String worldName = worldPackage.getContentPackagesConfigFields().getWorldName();
         World.Environment environment = worldPackage.getContentPackagesConfigFields().getEnvironment();
         World world = loadWorld(worldName, environment, worldPackage.getContentPackagesConfigFields());
+        // A failed load leaves the download and its saved enabled setting intact for a retry.
+        worldPackage.setInstalled(world != null);
+        if (world == null) return null;
         String wormholeWorldName = worldPackage.getContentPackagesConfigFields().getWormholeWorldName();
         // A blank name means no wormhole world; loading it would resolve to the server folder.
         if (wormholeWorldName != null && !wormholeWorldName.isBlank())
             loadWorld(wormholeWorldName, environment, worldPackage.getContentPackagesConfigFields());
-        if (world != null) worldPackage.setInstalled(true);
         return world;
     }
 
