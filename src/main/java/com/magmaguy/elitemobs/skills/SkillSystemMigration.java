@@ -2,6 +2,7 @@ package com.magmaguy.elitemobs.skills;
 
 import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.elitemobs.config.DungeonsConfig;
+import com.magmaguy.elitemobs.config.DefaultConfig;
 import com.magmaguy.elitemobs.config.InitializeConfig;
 import com.magmaguy.elitemobs.config.SkillsConfig;
 import com.magmaguy.magmacore.util.Logger;
@@ -155,6 +156,8 @@ public class SkillSystemMigration {
             }
 
             Player player = event.getPlayer();
+            // A new player has no old progress to migrate. The setup page explains skills to new admins.
+            if (!player.hasPlayedBefore() || !DefaultConfig.isSetupDone() && player.hasPermission("elitemobs.initialize")) return;
 
             // Delay the message slightly so it appears after other join messages
             new BukkitRunnable() {

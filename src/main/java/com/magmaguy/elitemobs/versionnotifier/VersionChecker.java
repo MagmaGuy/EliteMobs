@@ -349,7 +349,7 @@ public class VersionChecker {
         }
 
         // Notify online admins about newly found outdated packages
-        if (notifyAdmins && !newlyOutdated.isEmpty()) {
+        if (notifyAdmins && !newlyOutdated.isEmpty() && !com.magmaguy.magmacore.nightbreak.NightbreakSetup.participating()) {
             notifyOnlineAdmins(newlyOutdated);
         }
     }

@@ -137,7 +137,7 @@ public class EliteMobs extends JavaPlugin {
             "em",
             "elitemobs.downloadall",
             "elitemobs.setup",
-            "elitemobs.setup",
+            "elitemobs.initialize",
             "https://nightbreak.io/plugin/elitemobs/",
             "Reloaded EliteMobs.",
             ChangelogsConfig::getMessages,

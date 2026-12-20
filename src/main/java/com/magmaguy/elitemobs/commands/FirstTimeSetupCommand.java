@@ -1,6 +1,6 @@
 package com.magmaguy.elitemobs.commands;
 
-import com.magmaguy.elitemobs.commands.setup.EliteFirstTimeSetupMenu;
+import com.magmaguy.magmacore.nightbreak.NightbreakSetup;
 import com.magmaguy.magmacore.command.AdvancedCommand;
 import com.magmaguy.magmacore.command.CommandData;
 import com.magmaguy.magmacore.command.SenderType;
@@ -18,6 +18,6 @@ public class FirstTimeSetupCommand extends AdvancedCommand {
 
     @Override
     public void execute(CommandData commandData) {
-        EliteFirstTimeSetupMenu.createMenu(commandData.getPlayerSender());
+        NightbreakSetup.open(commandData.getPlayerSender());
     }
 }

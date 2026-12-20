@@ -17,6 +17,7 @@ import java.nio.file.*;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.Set;
 import java.util.UUID;
 
@@ -172,6 +173,18 @@ public class LanguageCommand extends AdvancedCommand {
         }
     }
 
+    public static CompletableFuture<Boolean> prepareSetup(String language) {
+        Path target = MetadataHandler.PLUGIN.getDataFolder().toPath().resolve("translations").resolve(language + ".csv");
+        if (activeRequest != null || !TranslationUpdater.REMOTE_LANGUAGES.contains(language))
+            return CompletableFuture.completedFuture(false);
+        if (Files.isRegularFile(target)) return CompletableFuture.completedFuture(true);
+        Request request = new Request(language, target, null);
+        request.setup = new CompletableFuture<>();
+        activeRequest = request;
+        request.worker = Bukkit.getScheduler().runTaskAsynchronously(MetadataHandler.PLUGIN, () -> prepare(request));
+        return request.setup;
+    }
+
     private static void prepare(Request request) {
         boolean queued = false;
         try {
@@ -189,6 +202,10 @@ public class LanguageCommand extends AdvancedCommand {
                         request.completion = Bukkit.getScheduler().runTask(MetadataHandler.PLUGIN, () -> {
                             if (activeRequest != request || request.cancelled) return;
                             activeRequest = null;
+                            if (request.setup != null) {
+                                request.setup.complete(false);
+                                return;
+                            }
                             Logger.sendMessage(request.sender, CommandMessagesConfig.getLanguageDownloadFailedMessage()
                                     .replace("$language", request.language));
                         });
@@ -205,17 +222,25 @@ public class LanguageCommand extends AdvancedCommand {
             if (activeRequest != request || request.cancelled) return;
             // A local file supplied while downloading wins over the obsolete prepared copy.
             if (!Files.exists(request.target)) {
-                Files.move(request.temporary, request.target, StandardCopyOption.ATOMIC_MOVE);
+                Files.move(request.temporary, request.target);
                 TranslationsConfigFields.discardBaseline(request.target.getParent(), request.language);
                 TranslationUpdater.freshCopyInstalled(request.target.getParent(), request.language, request.etag);
             }
             activeRequest = null;
+            if (request.setup != null) {
+                request.setup.complete(true);
+                return;
+            }
             Logger.sendMessage(request.sender, CommandMessagesConfig.getLanguageDownloadSuccessMessage()
                     .replace("$language", request.language));
             DefaultConfig.setLanguage(request.sender, request.language);
             Logger.sendMessage(request.sender, CommandMessagesConfig.getLanguageSetMessage().replace("$language", request.language));
         } catch (Exception failure) {
             Logger.warn("Could not activate language " + request.language + ": " + failure.getMessage());
+            if (request.setup != null) {
+                request.setup.complete(false);
+                return;
+            }
             Logger.sendMessage(request.sender, CommandMessagesConfig.getLanguageDownloadFailedMessage().replace("$language", request.language));
         } finally {
             if (activeRequest == request) activeRequest = null;
@@ -236,6 +261,7 @@ public class LanguageCommand extends AdvancedCommand {
         final CommandSender sender;
         volatile boolean cancelled;
         volatile String etag;
+        CompletableFuture<Boolean> setup;
         BukkitTask worker;
         BukkitTask completion;
 
@@ -252,6 +278,7 @@ public class LanguageCommand extends AdvancedCommand {
 
         synchronized void cancel() {
             cancelled = true;
+            if (setup != null) setup.complete(false);
             if (worker != null) worker.cancel();
             if (completion != null) completion.cancel();
             removeTemporary(); // An active worker repeats cleanup after closing its stream.

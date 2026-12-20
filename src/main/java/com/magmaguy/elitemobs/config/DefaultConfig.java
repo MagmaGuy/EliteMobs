@@ -117,6 +117,11 @@ public class DefaultConfig extends ConfigurationFile {
         ConfigurationEngine.fileSaverOnlyDefaults(instance.fileConfiguration, instance.file);
     }
 
+    // The global wizard keeps all plugin lifecycles intact until the administrator restarts.
+    public static boolean saveSetupLanguage(String filename) {
+        return ConfigurationEngine.writeValue(filename, instance.file, instance.getFileConfiguration(), "language");
+    }
+
     public static void setLanguage(CommandSender commandSender, String filename) {
         language = filename;
         instance.fileConfiguration.set("language", filename);

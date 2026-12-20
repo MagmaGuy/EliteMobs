@@ -11,7 +11,7 @@ import com.magmaguy.elitemobs.commands.admin.RemoveCommand;
 import com.magmaguy.elitemobs.config.*;
 import com.magmaguy.elitemobs.advancedcombat.AdvancedCombatRuntime;
 import com.magmaguy.elitemobs.advancedcombat.AdvancedCombatModule;
-import com.magmaguy.elitemobs.advancedcombat.AdvancedCombatSuggestion;
+import com.magmaguy.magmacore.nightbreak.NightbreakSetup;
 import com.magmaguy.elitemobs.advancedcombat.AdvancedCombatStateRecovery;
 import com.magmaguy.elitemobs.advancedcombat.menu.ClassSelectionMenu;
 import com.magmaguy.elitemobs.presentation.actionbar.ActionBarCompositor;
@@ -21,7 +21,7 @@ import com.magmaguy.elitemobs.dungeons.DungeonBossLockoutHandler;
 import com.magmaguy.elitemobs.entitytracker.EntityTracker;
 import com.magmaguy.elitemobs.events.ActionEvent;
 import com.magmaguy.elitemobs.explosionregen.Explosion;
-import com.magmaguy.elitemobs.initialsetup.FirstTimeSetup;
+import com.magmaguy.elitemobs.commands.LanguageCommand;
 import com.magmaguy.elitemobs.instanced.MatchInstance;
 import com.magmaguy.elitemobs.instanced.arena.ArenaInstance;
 import com.magmaguy.elitemobs.instanced.dungeons.DungeonKillTargetObjective;
@@ -82,7 +82,6 @@ import com.magmaguy.elitemobs.thirdparty.worldguard.WorldGuardExplosionBlockDama
 import com.magmaguy.elitemobs.thirdparty.worldguard.WorldGuardSpawnEventBypasser;
 import com.magmaguy.elitemobs.treasurechest.TreasureChest;
 import com.magmaguy.elitemobs.utils.BossBarOrderManager;
-import com.magmaguy.elitemobs.versionnotifier.VersionChecker;
 import org.bukkit.Bukkit;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.Plugin;
@@ -101,14 +100,21 @@ public class EventsRegistrer {
         pluginManager = Bukkit.getPluginManager();
         plugin = MetadataHandler.PLUGIN;
 
-        register(new FirstTimeSetup());
-        register(new AdvancedCombatSuggestion());
+        NightbreakSetup.contribute(DefaultConfig::isSetupDone, preset -> {
+            boolean natural = preset.equals("defaults");
+            boolean progression = !preset.equals("minimal");
+            MobCombatSettingsConfig.toggleNaturalMobSpawning(natural);
+            EventsConfig.setEventsEnabled(natural);
+            SkillsConfig.toggleSkillSystem(progression);
+            ItemSettingsConfig.toggleEliteMobsLoot(progression);
+            DefaultConfig.toggleSetupDone(true);
+        });
+        NightbreakSetup.language("elitemobs.language", DefaultConfig::getLanguage,
+                LanguageCommand::prepareSetup, DefaultConfig::saveSetupLanguage);
 
         register(new Navigation());
 
         register(new DungeonKillTargetObjective.DungeonKillTargetObjectiveListener());
-
-        register(new VersionChecker.VersionCheckerEvents());
 
         register(new PlayerData.PlayerDataEvents());
         register(new ElitePlayerInventory.ElitePlayerInventoryEvents());
