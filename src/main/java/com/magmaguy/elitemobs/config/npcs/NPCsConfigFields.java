@@ -69,6 +69,7 @@ public class NPCsConfigFields extends CustomConfigFields {
     @Getter
     @Setter
     private String customDisguiseData = null;
+    private boolean disguiseFallback;
     @Getter
     @Setter
     private String customModel = null;
@@ -173,6 +174,13 @@ public class NPCsConfigFields extends CustomConfigFields {
     protected void migrateLegacyDefaults() {
     }
 
+    /** Supply a missing model's disguise only when the server hasn't configured its own alias or skin. */
+    protected final void setDisguiseFallback(String alias, String skin) {
+        disguiseFallback = true;
+        disguise = alias;
+        customDisguiseData = skin;
+    }
+
     protected final void migrateStringIfExact(String path, String legacyValue, String replacement) {
         if (java.util.Objects.equals(fileConfiguration.getString(path), legacyValue))
             fileConfiguration.set(path, replacement);
@@ -230,6 +238,10 @@ public class NPCsConfigFields extends CustomConfigFields {
         this.timeout = processDouble("timeout", timeout, 0, false);
         this.noPreviousLocationMessage = translatableText(filename, "noPreviousLocationMessage", processString("noPreviousLocationMessage", noPreviousLocationMessage, "", false));
         this.questFilenames = processStringList("questFileName", questFilenames, new ArrayList<>(), false);
+        if (disguiseFallback && (configHas("disguise") || configHas("customDisguiseData"))) {
+            disguise = null;
+            customDisguiseData = null;
+        }
         this.disguise = processString("disguise", disguise, null, false);
         this.customDisguiseData = processString("customDisguiseData", customDisguiseData, null, false);
         this.customModel = processString("customModel", customModel, null, false);

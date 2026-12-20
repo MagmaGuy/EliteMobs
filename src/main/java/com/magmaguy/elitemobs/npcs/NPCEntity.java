@@ -10,6 +10,7 @@ import com.magmaguy.elitemobs.api.internal.RemovalReason;
 import com.magmaguy.elitemobs.config.ItemSettingsConfig;
 import com.magmaguy.elitemobs.config.GamblingConfig;
 import com.magmaguy.elitemobs.economy.GamblingEconomyHandler;
+import com.magmaguy.elitemobs.config.npcs.ClassTrainerConfig;
 import com.magmaguy.elitemobs.config.npcs.NPCsConfig;
 import com.magmaguy.elitemobs.config.npcs.NPCsConfigFields;
 import com.magmaguy.elitemobs.entitytracker.EntityTracker;
@@ -376,6 +377,8 @@ public class NPCEntity implements PersistentObject, PersistentMovingEntity {
                 CustomModel.modelExists(getNPCsConfigFields().getCustomModel()))
             return false;
         if (!Bukkit.getPluginManager().isPluginEnabled("LibsDisguises")) return false;
+        if (npCsConfigFields instanceof ClassTrainerConfig trainer)
+            DisguiseEntity.migrateTrainerSkin(trainer);
         return DisguiseEntity.disguiseNext(
                 npCsConfigFields.getDisguise(),
                 displayName,

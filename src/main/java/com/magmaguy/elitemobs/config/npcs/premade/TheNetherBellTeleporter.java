@@ -23,5 +23,6 @@ public class TheNetherBellTeleporter extends NPCsConfigFields {
         setCommand("em dungeontp the_nether_bell_sanctum.yml");
         setCustomModel("em_ag_ancientcorpse");
         setSyncMovement(false);
+        setDisguiseFallback("BOGGED", null);
     }
 }

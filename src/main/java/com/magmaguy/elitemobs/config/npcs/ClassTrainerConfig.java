@@ -13,6 +13,9 @@ import java.util.Objects;
 /** Shared presentation and entry point for root-class instructors. */
 public abstract class ClassTrainerConfig extends NPCsConfigFields {
     private static final JsonObject SKINS = readSkins();
+    private final String defaultDisguise;
+    private final String defaultSkin;
+    private final String legacySkin;
 
     protected ClassTrainerConfig(String root, String name, String className, String location,
                                  String greeting, String farewell) {
@@ -26,13 +29,39 @@ public abstract class ClassTrainerConfig extends NPCsConfigFields {
                 List.of(greeting), List.of("Inspect your training\\nand specializations."),
                 List.of(farewell), true, 3, NPCInteractions.NPCInteractionType.CLASS_TRAINER);
         setClassRoot(root);
-        setDisguise("custom:ag_class_" + root);
-        setCustomDisguiseData(disguise(skin));
+        defaultDisguise = "custom:ag_class_" + root;
+        defaultSkin = disguise(skin);
+        legacySkin = "player " + skin + " setskin " + profile(skin);
+        setDisguise(defaultDisguise);
+        setCustomDisguiseData(defaultSkin);
     }
 
     public static String disguise(String root) {
-        return "player " + root + " setskin "
-                + SKINS.getAsJsonObject(root).getAsJsonObject("profile");
+        // LibsDisguises recognizes a JSON skin only when id comes first, followed by name.
+        // Keep the original texture value and signature intact.
+        JsonObject source = profile(root);
+        JsonObject ordered = new JsonObject();
+        ordered.add("id", source.get("id"));
+        ordered.add("name", source.get("name"));
+        ordered.add("properties", source.get("properties"));
+        return "player " + root + " setskin " + ordered;
+    }
+
+    private static JsonObject profile(String skin) {
+        return SKINS.getAsJsonObject(skin).getAsJsonObject("profile");
+    }
+
+    @Override
+    protected void migrateLegacyDefaults() {
+        if (defaultDisguise.equals(fileConfiguration.getString("disguise", defaultDisguise)))
+            migrateStringIfExact("customDisguiseData", legacySkin, defaultSkin);
+    }
+
+    /** A server may customize either the NPC configuration or the separate LibsDisguises alias. */
+    public String legacySkinToReplace() {
+        if (!defaultDisguise.equals(getDisguise()) || !defaultSkin.equals(getCustomDisguiseData())
+                || legacySkin.equals(defaultSkin)) return null;
+        return legacySkin;
     }
 
     private static JsonObject readSkins() {

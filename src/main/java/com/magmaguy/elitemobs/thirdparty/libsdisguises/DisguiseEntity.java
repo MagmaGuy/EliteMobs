@@ -2,6 +2,7 @@ package com.magmaguy.elitemobs.thirdparty.libsdisguises;
 
 import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.elitemobs.config.DefaultConfig;
+import com.magmaguy.elitemobs.config.npcs.ClassTrainerConfig;
 import com.magmaguy.magmacore.util.Logger;
 import me.libraryaddict.disguise.DisguiseAPI;
 import me.libraryaddict.disguise.disguisetypes.*;
@@ -67,6 +68,19 @@ public class DisguiseEntity {
         else
             Logger.warn("Disguise " + disguiseName + " is not a valid disguise name! Entity " + entityName + " will not have a disguise.");
         return null;
+    }
+
+    /** LibsDisguises persists aliases across restarts and prefers them over the data in the NPC file. */
+    public static void migrateTrainerSkin(ClassTrainerConfig trainer) {
+        String legacy = trainer.legacySkinToReplace();
+        if (legacy == null) return;
+        String alias = trainer.getDisguise().substring("custom:".length());
+        try {
+            if (legacy.equals(DisguiseAPI.getRawCustomDisguise(alias)))
+                DisguiseAPI.addCustomDisguise(alias, trainer.getCustomDisguiseData());
+        } catch (Exception | LinkageError failure) {
+            Logger.warn("Could not update the LibsDisguises skin for " + alias + ": " + failure.getMessage());
+        }
     }
 
     private static Disguise customDisguise(String customDisguise, String customDisguiseData, String filename) {
