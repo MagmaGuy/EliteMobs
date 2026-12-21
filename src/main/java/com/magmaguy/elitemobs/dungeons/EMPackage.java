@@ -321,6 +321,7 @@ public abstract class EMPackage extends ContentPackage implements NightbreakMana
 
     protected ItemStack getNeedsAccessItemStack() {
         List<String> tooltip = new ArrayList<>();
+        tooltip.add(NightbreakSetupMenuHelper.lockedLabel(getNightbreakSlug()));
         tooltip.add(DungeonsConfig.getContentNeedAccessMessage());
         tooltip.add(DungeonsConfig.getContentAccessClickMessage());
         if (cachedAccessInfo != null) {
