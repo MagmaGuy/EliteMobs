@@ -1,11 +1,20 @@
 package com.magmaguy.elitemobs.playerdata.statusscreen;
 
+import com.magmaguy.elitemobs.commands.DungeonCommands;
+import com.magmaguy.elitemobs.commands.guild.AdventurersGuildCommand;
 import com.magmaguy.elitemobs.config.contentpackages.ContentPackagesConfigFields;
 import com.magmaguy.elitemobs.config.contentpackages.ContentPackagesConfigFields.DungeonSizeCategory;
 import com.magmaguy.elitemobs.config.menus.premade.PlayerStatusMenuConfig;
 import com.magmaguy.elitemobs.dungeons.CombatContent;
+import com.magmaguy.elitemobs.dungeons.DynamicDungeonPackage;
 import com.magmaguy.elitemobs.dungeons.EMPackage;
 import com.magmaguy.elitemobs.dungeons.MetaPackage;
+import com.magmaguy.elitemobs.dungeons.WorldInstancedDungeonPackage;
+import com.magmaguy.magmacore.nightbreak.NightbreakSetup.Destination;
+import com.magmaguy.magmacore.util.ChatColorConverter;
+import org.bukkit.ChatColor;
+import org.bukkit.Material;
+import org.bukkit.entity.Player;
 
 import java.util.*;
 import java.util.function.Function;
@@ -62,6 +71,30 @@ public final class TeleportGroups {
                     combatContent.getLowestLevel(), emPackage));
         }
         return group(dungeons, bundles, PlayerStatusMenuConfig::getTeleportGroupName);
+    }
+
+    /** Setup lists installed travel destinations, independently of the player's configurable shortcuts. */
+    public static List<Destination> setupDestinations(Player player) {
+        var destinations = new ArrayList<Destination>();
+        if (player.hasPermission("elitemobs.adventurersguild.command") && AdventurersGuildCommand.guildDestination(player) != null)
+            destinations.add(new Destination("guild", "Adventurer's Guild (hub)", "Visit the shops, NPCs and portals",
+                    Material.OAK_DOOR, false, () -> AdventurersGuildCommand.adventurersGuildTeleport(player)));
+        if (!player.hasPermission("elitemobs.command") || !player.hasPermission("elitemobs.dungeon.tp"))
+            return destinations;
+        for (var group : current()) {
+            for (var pack : group.dungeons()) {
+                var fields = pack.getContentPackagesConfigFields();
+                boolean browser = pack instanceof WorldInstancedDungeonPackage || pack instanceof DynamicDungeonPackage;
+                var location = fields.getTeleportLocation();
+                if (!browser && (location == null || !location.isWorldLoaded())) continue;
+                String filename = fields.getFilename();
+                String label = ChatColor.stripColor(ChatColorConverter.convert(fields.getName()));
+                String detail = ChatColorConverter.convert(group.name() + " · " + fields.getName());
+                destinations.add(new Destination(filename, label, detail, Material.DIAMOND_SWORD, browser,
+                        () -> DungeonCommands.teleport(player, filename, DungeonCommands.TeleportMenuSource.SETUP)));
+            }
+        }
+        return destinations;
     }
 
     public static Group<EMPackage> find(String key) {

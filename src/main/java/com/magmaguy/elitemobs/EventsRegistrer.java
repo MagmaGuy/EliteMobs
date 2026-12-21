@@ -111,6 +111,7 @@ public class EventsRegistrer {
         });
         NightbreakSetup.language("elitemobs.language", DefaultConfig::getLanguage,
                 LanguageCommand::prepareSetup, DefaultConfig::saveSetupLanguage);
+        NightbreakSetup.destinations(TeleportGroups::setupDestinations);
 
         register(new Navigation());
 

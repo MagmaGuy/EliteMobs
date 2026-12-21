@@ -15,6 +15,7 @@ import com.magmaguy.elitemobs.parties.PartyManager;
 import com.magmaguy.elitemobs.playerdata.database.PlayerData;
 import com.magmaguy.elitemobs.playerdata.statusscreen.PlayerStatusScreenDialog;
 import com.magmaguy.elitemobs.playerdata.statusscreen.TeleportsPage;
+import com.magmaguy.magmacore.nightbreak.NightbreakSetup;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -121,6 +122,9 @@ public class DungeonCommands {
         switch (teleportMenuSource) {
             case INVENTORY -> TeleportsPage.showTeleportInventory(player);
             case DIALOGUE -> PlayerStatusScreenDialog.showTeleportsDialogAt(player, from);
+            case SETUP -> {
+                if (!NightbreakSetup.returnToDestinations(player)) NightbreakSetup.openGuide(player, false);
+            }
             case NONE -> {
             }
         }
@@ -128,6 +132,7 @@ public class DungeonCommands {
 
     public enum TeleportMenuSource {
         NONE,
+        SETUP,
         INVENTORY,
         DIALOGUE
     }
