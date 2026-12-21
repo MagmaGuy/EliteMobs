@@ -14,47 +14,35 @@ import java.util.List;
 
 public class ItemsPackage extends EMPackage {
     private final List<CustomItemsConfigFields> customItems = new ArrayList<>();
-    private boolean allFilesDownloaded = true;
+    private final boolean allFilesDownloaded;
 
     public ItemsPackage(ContentPackagesConfigFields contentPackagesConfigFields) {
         super(contentPackagesConfigFields);
-        for (String customItemFilename : contentPackagesConfigFields.getCustomItemFilenames()) {
-            if (CustomItemsConfig.getCustomItems().containsKey(customItemFilename)) {
-                customItems.add(CustomItemsConfig.getCustomItems().get(customItemFilename));
-            } else allFilesDownloaded = false;
+        List<String> filenames = contentPackagesConfigFields.getCustomItemFilenames();
+        for (String filename : filenames) {
+            CustomItemsConfigFields item = CustomItemsConfig.getCustomItems().get(filename);
+            if (item != null) customItems.add(item);
         }
-        // Sets isInstalled and isDownloaded now, so a bulk download run before the setup menu opens skips an installed package.
+        allFilesDownloaded = !customItems.isEmpty() && customItems.size() == filenames.size();
+        // Initialize before a bulk download can inspect this package.
         getContentState();
     }
 
+    private boolean isNightbreakPack() {
+        return getNightbreakSlug() != null && !getNightbreakSlug().isBlank();
+    }
 
     @Override
     protected ContentState getContentState() {
-        boolean allInstalled = true;
-        boolean someInstalled = false;
+        isDownloaded = allFilesDownloaded || (!isNightbreakPack() && !customItems.isEmpty());
+        int enabled = 0;
+        for (CustomItemsConfigFields item : customItems)
+            if (item.isEnabled()) enabled++;
 
-        if (customItems.isEmpty()) return ContentState.NOT_DOWNLOADED;
-
-        for (CustomItemsConfigFields customItem : customItems) {
-            if (!customItem.isEnabled()) allInstalled = false;
-            if (customItem.isEnabled()) someInstalled = true;
-        }
-
-        if (allInstalled) {
-            isInstalled = true;
-            isDownloaded = true;
-            return ContentState.INSTALLED;
-        }
-        if (someInstalled) {
-            isInstalled = true;
-            isDownloaded = true;
-            return ContentState.PARTIALLY_INSTALLED;
-        }
-        if (allFilesDownloaded) {
-            isDownloaded = true;
-            return ContentState.NOT_INSTALLED;
-        }
-        return ContentState.NOT_DOWNLOADED;
+        isInstalled = isDownloaded && enabled > 0;
+        ContentState state = super.getContentState();
+        if (state == ContentState.INSTALLED && enabled < customItems.size()) return ContentState.PARTIALLY_INSTALLED;
+        return state;
     }
 
     private void handleInstallation(Player player, boolean enable) {
@@ -72,11 +60,6 @@ public class ItemsPackage extends EMPackage {
         submitBulkMemberSaves(player, customItems, enable, DungeonsConfig.getItemsReloadingMessage());
     }
 
-    /**
-     * Bundled content: partial means members were disabled, not that files are
-     * missing — the tooltip must promise enabling, matching what {@link #doDownload}
-     * (the action a partial-state click runs) actually does.
-     */
     @Override
     protected ItemStack getPartiallyInstalledItemStack() {
         return generateItemStackWithIcon(
@@ -97,17 +80,13 @@ public class ItemsPackage extends EMPackage {
         handleInstallation(player, false);
     }
 
-    /**
-     * Items packages ship inside the plugin jar — there is nothing to download.
-     * The setup menu routes PARTIALLY_INSTALLED clicks (and the defensive
-     * NOT_DOWNLOADED fallback) to doDownload; for premade items the only
-     * sensible repair is to finish enabling every member. Without this, a
-     * partially installed Default EliteMobs Custom Items package pointed
-     * operators at a Discord download link for content they already have,
-     * with no path in the menu to actually re-enable it.
-     */
     @Override
     public void doDownload(Player player) {
+        // Missing files need the archive. Bundled items and disabled members can be repaired locally.
+        if (isNightbreakPack() && (!allFilesDownloaded || isOutOfDate())) {
+            super.doDownload(player);
+            return;
+        }
         handleInstallation(player, true);
     }
 

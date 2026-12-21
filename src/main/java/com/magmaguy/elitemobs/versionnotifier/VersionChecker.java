@@ -1,9 +1,5 @@
 package com.magmaguy.elitemobs.versionnotifier;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
 import com.magmaguy.magmacore.nightbreak.NightbreakChatStyle;
 
 import com.magmaguy.elitemobs.EliteMobs;
@@ -50,9 +46,6 @@ public class VersionChecker {
     private static BukkitTask scheduledCheckTask;
     private static volatile long lifecycleGeneration;
     private static volatile long contentRefreshSequence;
-    private record DlcCatalog(Map<String, Integer> versions, Set<String> slugs, Set<String> unpublishedSlugs) {}
-
-    private static volatile DlcCatalog dlcCatalog = new DlcCatalog(Map.of(), Set.of(), Set.of());
 
     private VersionChecker() {
     }
@@ -63,11 +56,9 @@ public class VersionChecker {
      * then lists it under Coming soon. False while the catalog is unavailable.
      */
     public static boolean isKnownUnreleased(String slug) {
-        if (slug == null || slug.isEmpty()) return false;
-        DlcCatalog catalog = dlcCatalog;
-        if (catalog.slugs().isEmpty()) return false;
-        return !catalog.slugs().contains(slug) || catalog.unpublishedSlugs().contains(slug);
+        return NightbreakContentManager.isKnownUnpublished(slug);
     }
+
     private static volatile long lastRefreshTimestamp = 0;
 
     private static boolean isCurrent(long generation) {
@@ -171,77 +162,6 @@ public class VersionChecker {
         connectionFailed = false;
         pluginIsUpToDate = true;
         lastRefreshTimestamp = 0;
-        dlcCatalog = new DlcCatalog(Map.of(), Set.of(), Set.of());
-    }
-
-    /**
-     * Fetches JSON data from the Nightbreak API
-     *
-     * @param urlString The URL to fetch from
-     * @return The JSON response as a string
-     * @throws IOException If the request fails
-     */
-    private static String fetchFromNightbreak(String urlString) throws IOException {
-        URL url = new URL(urlString);
-        HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-        connection.setRequestMethod("GET");
-        connection.setRequestProperty("Accept", "application/json");
-        connection.setConnectTimeout(10000);
-        connection.setReadTimeout(10000);
-
-        try {
-            int responseCode = connection.getResponseCode();
-            if (responseCode != 200)
-                throw new IOException("Nightbreak API returned status code: " + responseCode);
-            try (Scanner scanner = new Scanner(connection.getInputStream(), StandardCharsets.UTF_8)) {
-                scanner.useDelimiter("\\A");
-                return scanner.hasNext() ? scanner.next() : "";
-            }
-        } finally {
-            connection.disconnect();
-        }
-    }
-
-    private static DlcCatalog parseNightbreakDlcResponse(String json) throws IOException {
-        try {
-            JsonObject root = JsonParser.parseString(json).getAsJsonObject();
-            Map<String, Integer> versions = new HashMap<>();
-            Set<String> slugs = new HashSet<>();
-            Set<String> unpublished = new HashSet<>();
-            boolean foundCategory = false;
-            for (String category : List.of("accessible", "patreonRequired", "purchaseAvailable")) {
-                JsonElement entries = root.get(category);
-                if (entries == null) continue;
-                foundCategory = true;
-                for (JsonElement element : entries.getAsJsonArray()) {
-                    JsonObject entry = element.getAsJsonObject();
-                    String slug = catalogString(entry, "slug");
-                    if (slug == null || slug.isBlank())
-                        throw new IllegalStateException("DLC entry has no slug");
-                    slugs.add(slug);
-                    String version = catalogString(entry, "currentVersion");
-                    if (version == null || version.isEmpty()) {
-                        versions.remove(slug);
-                        unpublished.add(slug);
-                    } else {
-                        versions.put(slug, Integer.parseInt(version.startsWith("v") ? version.substring(1) : version));
-                        unpublished.remove(slug);
-                    }
-                }
-            }
-            if (!foundCategory) throw new IllegalStateException("DLC catalog has no recognized categories");
-            return new DlcCatalog(Map.copyOf(versions), Set.copyOf(slugs), Set.copyOf(unpublished));
-        } catch (JsonParseException | IllegalStateException | NumberFormatException exception) {
-            throw new IOException("Invalid Nightbreak DLC catalog", exception);
-        }
-    }
-
-    private static String catalogString(JsonObject entry, String key) {
-        JsonElement value = entry.get(key);
-        if (value == null || value.isJsonNull()) return null;
-        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString())
-            throw new IllegalStateException("DLC " + key + " must be a string");
-        return value.getAsString();
     }
 
     private static void checkContentVersion() {
@@ -256,16 +176,16 @@ public class VersionChecker {
             Bukkit.getScheduler().runTaskAsynchronously(MetadataHandler.PLUGIN, () -> {
                 try {
                     if (!isCurrentContent(generation, refresh)) return;
-                    DlcCatalog parsedCatalog = parseNightbreakDlcResponse(fetchFromNightbreak("https://nightbreak.io/api/dlc"));
+                    var published = NightbreakAccount.fetchPublicVersions();
                     publishContent(generation, refresh, () -> {
-                        dlcCatalog = parsedCatalog;
+                        NightbreakContentManager.cachePublishedVersions(published);
                         connectionFailed = false;
                         connectionRetryCount = 0;
-                        Logger.info("Parsed " + parsedCatalog.versions().size() + " content versions from Nightbreak API");
-                        processContentVersionData(parsedCatalog.versions(), true);
+                        Logger.info("Parsed " + published.size() + " content versions from Nightbreak API");
+                        processContentVersionData(published, true);
                     });
                     if (!isCurrentContent(generation, refresh)) return;
-                    prefetchAccessInfoInternal(packageSnapshot, parsedCatalog, generation, refresh);
+                    prefetchAccessInfoInternal(packageSnapshot, published.keySet(), generation, refresh);
                 } catch (IOException failure) {
                     publishContent(generation, refresh, () -> {
                         lastRefreshTimestamp = 0;
@@ -288,7 +208,7 @@ public class VersionChecker {
      *
      * @param remoteVersions Map of slug to version from Nightbreak
      */
-    private static void processContentVersionData(Map<String, Integer> remoteVersions, boolean notifyAdmins) {
+    private static void processContentVersionData(Map<String, NightbreakAccount.VersionInfo> remoteVersions, boolean notifyAdmins) {
         // Track newly found outdated packages
         List<EMPackage> newlyOutdated = new ArrayList<>();
         Set<EMPackage> checkedPackages = new HashSet<>();
@@ -315,19 +235,14 @@ public class VersionChecker {
                 continue;
             }
 
-            Integer remoteVersion = remoteVersions.get(slug);
-            if (remoteVersion == null) {
-                if (dlcCatalog.unpublishedSlugs().contains(slug)) {
-                    emPackage.setOutOfDate(false);
-                    outdatedPackages.remove(emPackage);
-                    continue;
-                }
-                Logger.warn("No version info found on Nightbreak for content: " + emPackage.getContentPackagesConfigFields().getName() + " (slug: " + slug + ")");
+            var version = remoteVersions.get(slug);
+            if (version == null) {
                 emPackage.setOutOfDate(false);
                 outdatedPackages.remove(emPackage);
                 continue;
             }
 
+            int remoteVersion = version.versionInt;
             int localVersion = emPackage.getContentPackagesConfigFields().getDungeonVersion();
             if (remoteVersion > localVersion) {
                 emPackage.setOutOfDate(true);
@@ -518,12 +433,7 @@ public class VersionChecker {
     }
 
     public static void applyCachedContentAndAccess() {
-        Map<String, Integer> cachedVersions = new HashMap<>();
-        NightbreakContentManager.getVersionCache().forEach((slug, versionInfo) -> {
-            if (slug != null && versionInfo != null && versionInfo.versionInt > 0) {
-                cachedVersions.put(slug, versionInfo.versionInt);
-            }
-        });
+        var cachedVersions = NightbreakContentManager.getVersionCache();
         if (!cachedVersions.isEmpty()) {
             processContentVersionData(cachedVersions, false);
         }
@@ -595,7 +505,7 @@ public class VersionChecker {
      * Prefetches access info for all content packages with Nightbreak slugs.
      * Called internally after version checks complete.
      */
-    private static void prefetchAccessInfoInternal(List<EMPackage> packageSnapshot, DlcCatalog catalog,
+    private static void prefetchAccessInfoInternal(List<EMPackage> packageSnapshot, Set<String> published,
                                                  long generation, long refresh) {
         if (!isCurrentContent(generation, refresh) || !NightbreakAccount.hasToken()) return;
         NightbreakAccount account = NightbreakAccount.getInstance();
@@ -620,7 +530,7 @@ public class VersionChecker {
 
             String slug = pkg.getContentPackagesConfigFields().getNightbreakSlug();
             if (slug == null || slug.isEmpty()) continue;
-            if (!catalog.slugs().contains(slug) || catalog.unpublishedSlugs().contains(slug)) continue;
+            if (!published.contains(slug)) continue;
 
             NightbreakAccount.AccessInfo info;
             if (slugCache.containsKey(slug)) {

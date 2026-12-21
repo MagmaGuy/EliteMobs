@@ -33,7 +33,7 @@ public class EventsPackage extends EMPackage {
         isDownloaded = allFilesDownloaded;
         if (!allFilesDownloaded) {
             isInstalled = false;
-            return ContentState.NOT_DOWNLOADED;
+            return super.getContentState();
         }
 
         int enabled = 0;
@@ -41,8 +41,9 @@ public class EventsPackage extends EMPackage {
             if (event.isEnabled()) enabled++;
 
         isInstalled = enabled > 0;
-        if (!isInstalled) return ContentState.NOT_INSTALLED;
-        return enabled == customEvents.size() ? ContentState.INSTALLED : ContentState.PARTIALLY_INSTALLED;
+        ContentState state = super.getContentState();
+        if (state == ContentState.INSTALLED && enabled < customEvents.size()) return ContentState.PARTIALLY_INSTALLED;
+        return state;
     }
 
     private void handleInstallation(Player player, boolean enable) {
@@ -80,16 +81,9 @@ public class EventsPackage extends EMPackage {
         handleInstallation(player, false);
     }
 
-    /**
-     * Events packages are Nightbreak downloads (the Goblins and Christmas Events
-     * packs ship none of their files in the jar). When any event file is missing,
-     * download the package. When every file is present, a click that lands here
-     * comes from a partially installed package, so finish enabling its members
-     * (see {@link ItemsPackage#doDownload} for that repair).
-     */
     @Override
     public void doDownload(Player player) {
-        if (!allFilesDownloaded) {
+        if (!allFilesDownloaded || isOutOfDate()) {
             super.doDownload(player);
             return;
         }

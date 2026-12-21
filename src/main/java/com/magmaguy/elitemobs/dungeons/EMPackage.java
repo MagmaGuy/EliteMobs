@@ -13,7 +13,6 @@ import com.magmaguy.magmacore.nightbreak.NightbreakAccount;
 import com.magmaguy.magmacore.nightbreak.NightbreakContentManager;
 import com.magmaguy.magmacore.nightbreak.NightbreakManagedContent;
 import com.magmaguy.magmacore.nightbreak.NightbreakSetupMenuHelper;
-import com.magmaguy.elitemobs.versionnotifier.VersionChecker;
 import com.magmaguy.magmacore.util.ChatColorConverter;
 import com.magmaguy.magmacore.util.ItemStackGenerator;
 import com.magmaguy.magmacore.util.Logger;
@@ -274,15 +273,6 @@ public abstract class EMPackage extends ContentPackage implements NightbreakMana
         }
     }
 
-    /**
-     * EliteMobs reads its own Nightbreak catalog (VersionChecker), not MagmaCore's version cache, so it reports that
-     * catalog's verdict here. MagmaCore then lists the package under Coming soon and Download All skips it.
-     */
-    @Override
-    public boolean isMarkedComingSoon() {
-        return VersionChecker.isKnownUnreleased(getNightbreakSlug());
-    }
-
     @Override
     public boolean isComingSoon() {
         return NightbreakContentManager.isComingSoon(this);
@@ -483,6 +473,11 @@ public abstract class EMPackage extends ContentPackage implements NightbreakMana
             return;
         }
 
+        if (NightbreakContentManager.isUnreleased(this)) {
+            doShowComingSoon(player);
+            return;
+        }
+
         // If no account token is registered, prompt user
         if (!NightbreakAccount.hasToken()) {
             Logger.sendSimpleMessage(player, DungeonsConfig.getContentDownloadSeparator());
@@ -501,11 +496,6 @@ public abstract class EMPackage extends ContentPackage implements NightbreakMana
                             InitializeConfig.getContentLinkHover(),
                             getContentPageUrl()));
             Logger.sendSimpleMessage(player, DungeonsConfig.getContentDownloadSeparator());
-            return;
-        }
-
-        if (isMarkedComingSoon()) {
-            doShowComingSoon(player);
             return;
         }
 
