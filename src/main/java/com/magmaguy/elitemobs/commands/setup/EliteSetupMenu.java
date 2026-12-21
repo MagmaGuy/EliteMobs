@@ -62,12 +62,8 @@ public class EliteSetupMenu {
         NightbreakSetupControls.prependStandardControls(builder, (JavaPlugin) MetadataHandler.PLUGIN, EliteMobs.NIGHTBREAK_PLUGIN_SPEC)
                 .open();
 
-        requestContentStatusRefresh(player);
+        VersionChecker.refreshContentAndAccess();
         requestPluginUpdateRefresh(player);
-    }
-
-    private static void requestContentStatusRefresh(Player player) {
-        VersionChecker.refreshContentAndAccess(() -> refreshIfStillViewingSetup(player));
     }
 
     private static void requestPluginUpdateRefresh(Player player) {

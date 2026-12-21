@@ -12,6 +12,7 @@ import com.magmaguy.elitemobs.config.CommandMessagesConfig;
 import com.magmaguy.elitemobs.config.InitializeConfig;
 import com.magmaguy.elitemobs.dungeons.EMPackage;
 import com.magmaguy.elitemobs.utils.DiscordLinks;
+import com.magmaguy.magmacore.menus.SetupMenu;
 import com.magmaguy.magmacore.nightbreak.NightbreakAccount;
 import com.magmaguy.magmacore.nightbreak.NightbreakContentManager;
 import com.magmaguy.magmacore.nightbreak.NightbreakPluginUpdater;
@@ -274,7 +275,10 @@ public class VersionChecker {
                             Logger.info("Using local data for content version checks as remote server is unavailable.");
                     });
                 } finally {
-                    if (onComplete != null) publishContent(generation, refresh, onComplete);
+                    publishContent(generation, refresh, () -> {
+                        SetupMenu.refreshContentFor((JavaPlugin) MetadataHandler.PLUGIN);
+                        if (onComplete != null) onComplete.run();
+                    });
                 }
             });
         });
@@ -475,6 +479,8 @@ public class VersionChecker {
                 () -> publish(generation, () -> {
                     contentRefreshSequence++;
                     invalidateRefreshCooldown();
+                    EMPackage.getEmPackages().values().forEach(pack -> pack.setCachedAccessInfo(null));
+                    SetupMenu.refreshContentFor((JavaPlugin) MetadataHandler.PLUGIN);
                     if (NightbreakAccount.hasToken()) {
                         Logger.info("Account token changed; refreshing content access info.");
                         refreshContentAndAccess();

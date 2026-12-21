@@ -324,28 +324,9 @@ public abstract class EMPackage extends ContentPackage implements NightbreakMana
     }
 
     protected ItemStack getNotDownloadedItemStack() {
-        // Determine icon based on account token and access
-        String modelId;
-        String slug = contentPackagesConfigFields.getNightbreakSlug();
-
-        if (slug == null || slug.isEmpty()) {
-            // No Nightbreak integration - show unlocked (can download manually)
-            modelId = NightbreakSetupIcons.MODEL_UNLOCKED;
-        } else if (!NightbreakAccount.hasToken()) {
-            // Has Nightbreak slug but no token - show locked unlinked
-            modelId = NightbreakSetupIcons.MODEL_LOCKED_UNLINKED;
-        } else if (cachedAccessInfo != null && cachedAccessInfo.hasAccess) {
-            // Has token and access - show unlocked (can download)
-            modelId = NightbreakSetupIcons.MODEL_UNLOCKED;
-        } else {
-            // Has token but no access - show locked unpaid
-            modelId = NightbreakSetupIcons.MODEL_LOCKED_UNPAID;
-        }
-
-        return generateItemStackWithIcon(
-                List.of(DungeonsConfig.getContentNotDownloadedLine1(), DungeonsConfig.getContentNotDownloadedLine2()),
-                Material.YELLOW_STAINED_GLASS_PANE,
-                modelId);
+        return NightbreakSetupMenuHelper.createNotDownloadedItem(contentPackagesConfigFields.getName(),
+                contentPackagesConfigFields.getSetupMenuDescription(), getNightbreakSlug(), cachedAccessInfo,
+                List.of(DungeonsConfig.getContentNotDownloadedLine1(), DungeonsConfig.getContentNotDownloadedLine2()));
     }
 
     protected ItemStack getNeedsAccessItemStack() {
@@ -614,38 +595,12 @@ public abstract class EMPackage extends ContentPackage implements NightbreakMana
     }
 
     protected ContentState getContentState() {
-        // Check for out-of-date installed content first
-        if (isInstalled && outOfDate) {
-            String slug = contentPackagesConfigFields.getNightbreakSlug();
-            if (slug != null && !slug.isEmpty() && NightbreakAccount.hasToken()) {
-                // If we have cached access info showing access, can update
-                if (cachedAccessInfo != null && cachedAccessInfo.hasAccess) {
-                    return ContentState.OUT_OF_DATE_UPDATABLE;
-                }
-                // If we have cached access info showing no access, can't update
-                if (cachedAccessInfo != null && !cachedAccessInfo.hasAccess) {
-                    return ContentState.OUT_OF_DATE_NO_ACCESS;
-                }
-                // No cached info yet - default to updatable (will check on click)
-                return ContentState.OUT_OF_DATE_UPDATABLE;
-            }
-            // No slug or no token - show as updatable (manual download)
-            return ContentState.OUT_OF_DATE_UPDATABLE;
-        }
-
+        boolean denied = NightbreakSetupMenuHelper.accessDenied(getNightbreakSlug(), cachedAccessInfo);
+        if (isInstalled && outOfDate)
+            return denied ? ContentState.OUT_OF_DATE_NO_ACCESS : ContentState.OUT_OF_DATE_UPDATABLE;
         if (isInstalled) return ContentState.INSTALLED;
         if (isDownloaded) return ContentState.NOT_INSTALLED;
-
-        // Check if this content requires Nightbreak access
-        String slug = contentPackagesConfigFields.getNightbreakSlug();
-        if (slug != null && !slug.isEmpty() && NightbreakAccount.hasToken()) {
-            // If we have cached access info showing no access, show NEEDS_ACCESS
-            if (cachedAccessInfo != null && !cachedAccessInfo.hasAccess) {
-                return ContentState.NEEDS_ACCESS;
-            }
-        }
-
-        return ContentState.NOT_DOWNLOADED;
+        return denied ? ContentState.NEEDS_ACCESS : ContentState.NOT_DOWNLOADED;
     }
 
     public boolean isOutOfDate() {
