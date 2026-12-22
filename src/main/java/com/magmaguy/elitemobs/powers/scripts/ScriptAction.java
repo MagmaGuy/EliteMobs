@@ -922,7 +922,7 @@ public class ScriptAction {
                 if (hasLivingEntity && isProjectile) {
                     entity = scriptActionData.getEliteEntity().getLivingEntity().launchProjectile(entityClass.asSubclass(Projectile.class), velocity);
                     ((Projectile) entity).setShooter(scriptActionData.getEliteEntity().getLivingEntity());
-                    if (entity instanceof Fireball fireball) {
+                    if (velocity != null && entity instanceof Fireball fireball) {
                         fireball.setDirection(velocity);
                     }
                 } else {
@@ -1047,10 +1047,11 @@ public class ScriptAction {
                 // your existing Elite‐only heal
                 eliteEntity.heal(healAmount);
             } else {
-                // fallback: clamp using your AttributeManager
-                double maxHp = AttributeManager.getAttributeBaseValue(target, "generic_max_health");
-                double newHp  = Math.min(target.getHealth() + healAmount, maxHp);
-                target.setHealth(newHp);
+                // The current maximum counts armor skill hearts and gear; the base value alone would cut players down.
+                double hp = target.getHealth();
+                double maxHp = Math.max(hp, AttributeManager.getAttributeValue(target, "generic_max_health"));
+                double newHp = Math.min(hp + healAmount, maxHp);
+                if (newHp != hp) target.setHealth(newHp);
             }
         });
     }

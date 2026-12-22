@@ -41,6 +41,8 @@ public class EliteMobDeathEvent extends Event {
         boolean wasDying = eliteEntity.isDying();
         eliteEntity.setDying(true);
         try {
+            // An interrupt or root ends with the boss, so its death powers still run.
+            eliteEntity.getPowerSuppression().close();
             new EventCaller(new EliteMobDeathEvent(eliteEntity, entityDeathEvent));
             eliteEntity.remove(RemovalReason.DEATH);
         } finally {

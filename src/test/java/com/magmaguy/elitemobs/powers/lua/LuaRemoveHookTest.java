@@ -176,6 +176,26 @@ class LuaRemoveHookTest {
         assertFalse(power.isRuntimeActive());
     }
 
+    /** The interrupt a player holds on the boss ends with it, so on_death and what it schedules still run. */
+    @Test
+    void aBossKilledWhileInterruptedStillRunsItsDeathHook() {
+        server.getPluginManager().registerEvents(new ScriptListener(), MetadataHandler.PLUGIN);
+        LuaElitePower power = startedPower("""
+                return {
+                  api_version = 1,
+                  on_death = function(context)
+                    context.scheduler:run_after(5, function(context) context.log.info("died later") end)
+                  end
+                }
+                """);
+        var interrupt = power.getOwnerEntity().getPowerSuppression()
+                .acquire(com.magmaguy.elitemobs.mobconstructor.ElitePowerPauseReason.INTERRUPT);
+        EliteMobDeathEvent.callAndRemove(power.getOwnerEntity());
+        interrupt.close();
+        server.getScheduler().performTicks(10);
+        assertEquals(1, scriptLines().size(), logLines.toString());
+    }
+
     @Test
     void shutdownBlocksFreshAndSavedSpawnsButStillRunsSynchronousCleanup() {
         LuaElitePower power = startedPower("""
