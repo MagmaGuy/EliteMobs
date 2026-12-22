@@ -331,7 +331,7 @@ public class SkillXPHandler implements Listener {
 
     /**
      * Notifies a player that their combat-level reward is capped because the mob
-     * reward level is more than five levels above their combat level.
+     * reward level is further above their combat level than farmingProtectionLevelDifference.
      */
     private void notifyCombatLevelCap(Player player, int mobLevel) {
         int combatLevel = CombatLevelCalculator.calculateCombatLevel(player.getUniqueId());
