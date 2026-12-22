@@ -135,11 +135,7 @@ final class LuaWorldTableBuilder {
             return LuaValue.valueOf(location.clone().subtract(0, 1, 0).getBlock().getType() == material);
         }));
         world.set("strike_lightning_at_location", method(world, args -> {
-            Location location = support.toLocation(args.arg1());
-            if (location != null && location.getWorld() != null) {
-                LightningSpawnBypass.bypass();
-                location.getWorld().strikeLightning(location);
-            }
+            LightningSpawnBypass.strikeDamagingLightningIgnoreProtections(support.toLocation(args.arg1()));
             return LuaValue.NIL;
         }));
         world.set("run_empowered_lightning_task_at_location", method(world, args -> {

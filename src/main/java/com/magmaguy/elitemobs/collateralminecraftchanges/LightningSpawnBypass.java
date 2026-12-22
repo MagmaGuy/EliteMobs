@@ -12,11 +12,29 @@ public class LightningSpawnBypass implements Listener {
 
     public static void strikeLightningIgnoreProtections(Location location) {
         if (location == null || location.getWorld() == null) return;
-        bypass = true;
-        location.getWorld().strikeLightningEffect(location);
-        bypass = false;
+        strike(() -> location.getWorld().strikeLightningEffect(location));
     }
 
+    public static void strikeDamagingLightningIgnoreProtections(Location location) {
+        if (location == null || location.getWorld() == null) return;
+        strike(() -> location.getWorld().strikeLightning(location));
+    }
+
+    //A strike that another plugin stops before it spawns never reaches the listener below, so the flag ends here
+    private static void strike(Runnable strike) {
+        bypass = true;
+        try {
+            strike.run();
+        } finally {
+            bypass = false;
+        }
+    }
+
+    /**
+     * Lets the next lightning through, whoever causes it. Use {@link #strikeDamagingLightningIgnoreProtections}, which
+     * covers its own strike only.
+     */
+    @Deprecated
     public static void bypass() {
         bypass = true;
     }

@@ -27,8 +27,7 @@ public class EnderDragonEmpoweredLightningSupport {
             public void run() {
                 counter++;
                 if (counter > 20 * 3) {
-                    LightningSpawnBypass.bypass();
-                    location.getWorld().strikeLightning(location);
+                    LightningSpawnBypass.strikeDamagingLightningIgnoreProtections(location);
                     Fireball fireball = (Fireball) location.getWorld().spawnEntity(location, EntityType.FIREBALL);
                     EntityTracker.registerProjectileEntity(fireball);
                     fireball.setDirection(new Vector(0, -3, 0));
