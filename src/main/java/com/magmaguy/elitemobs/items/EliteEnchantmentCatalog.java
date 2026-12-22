@@ -5,6 +5,7 @@ import com.magmaguy.elitemobs.config.translations.TranslationsConfig;
 import com.magmaguy.elitemobs.powers.lua.LuaScriptText;
 import com.magmaguy.magmacore.enchantments.*;
 import com.magmaguy.magmacore.scripting.ScriptHook;
+import com.magmaguy.magmacore.util.Logger;
 import org.bukkit.inventory.ItemStack;
 
 import java.io.IOException;
@@ -64,21 +65,72 @@ public final class EliteEnchantmentCatalog {
         var plugin = MetadataHandler.PLUGIN;
         Path directory = plugin.getDataFolder().toPath().resolve("enchantments");
         try {
-            EnchantmentCatalog.initializeDefaults(plugin, directory, SHARED);
+            initializeDefaults(plugin, directory);
             Set<String> selectedNames = new HashSet<>(SHARED);
-            var candidate = EnchantmentCatalog.load("elitemobs", directory, ALL_HOOKS, path -> {
-                String stem = path.getFileName().toString().toLowerCase(Locale.ROOT).replaceFirst("\\.ya?ml$", "");
+            List<Path> definitions = new ArrayList<>();
+            java.util.function.Predicate<Path> ownsDefinition = path -> {
+                String stem = stem(path);
                 if (HOST_SETTINGS.contains(stem)
                         || org.bukkit.enchantments.Enchantment.getByKey(org.bukkit.NamespacedKey.minecraft(stem)) != null)
                     return false;
                 selectedNames.add(stem);
+                definitions.add(path);
                 return true;
-            }, LOCALIZATION);
+            };
+            EnchantmentCatalog candidate;
+            try {
+                candidate = load(directory, ownsDefinition);
+            } catch (IOException | RuntimeException invalid) {
+                candidate = loadWithoutInvalid(directory, ownsDefinition, definitions);
+            }
             catalog = candidate;
             sharedNames = Set.copyOf(selectedNames);
         } catch (IOException failure) {
             throw new UncheckedIOException(failure);
         }
+    }
+
+    private static void initializeDefaults(org.bukkit.plugin.java.JavaPlugin plugin, Path directory) {
+        try {
+            EnchantmentCatalog.initializeDefaults(plugin, directory, SHARED);
+        } catch (IOException | RuntimeException unreadable) {
+            // The unreadable file is reported when it is loaded. The others still get their defaults.
+            for (String name : SHARED)
+                try {
+                    EnchantmentCatalog.initializeDefaults(plugin, directory, Set.of(name));
+                } catch (IOException | RuntimeException reportedOnLoad) {
+                }
+        }
+    }
+
+    private static String stem(Path path) {
+        return path.getFileName().toString().toLowerCase(Locale.ROOT).replaceFirst("\\.ya?ml$", "");
+    }
+
+    private static EnchantmentCatalog load(Path directory, java.util.function.Predicate<Path> selection) throws IOException {
+        return EnchantmentCatalog.load("elitemobs", directory, ALL_HOOKS, selection, LOCALIZATION);
+    }
+
+    /** One file that cannot be used is left out, like a disabled enchantment, instead of keeping EliteMobs from starting. */
+    private static EnchantmentCatalog loadWithoutInvalid(Path directory, java.util.function.Predicate<Path> ownsDefinition,
+                                                         List<Path> definitions) throws IOException {
+        definitions.clear();
+        // Lists the definitions without reading any.
+        load(directory, path -> {
+            ownsDefinition.test(path);
+            return false;
+        });
+        Map<String, Path> valid = new HashMap<>();
+        for (Path file : definitions) {
+            try {
+                load(directory, file::equals);
+                Path sameName = valid.putIfAbsent(stem(file), file);
+                if (sameName != null) throw new IOException(file + " defines the same enchantment as " + sameName);
+            } catch (IOException | RuntimeException failure) {
+                Logger.warn(failure.getMessage() + ". EliteMobs starts without it. Fix the file, then run /em reload.");
+            }
+        }
+        return load(directory, valid::containsValue);
     }
 
     public static void publish() {
