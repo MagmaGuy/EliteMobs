@@ -100,7 +100,8 @@ public class CustomBossDeath implements Listener {
                     }
                 }
 
-                for (String string : customBossEntity.customBossesConfigFields.getDeathMessages()) {
+                for (String line : customBossEntity.customBossesConfigFields.getDeathMessages()) {
+                    String string = line;
                     if (string.contains("$damager1Name"))
                         if (topDamager != null)
                             string = string.replace("$damager1Name", topDamager.getName());
@@ -153,6 +154,8 @@ public class CustomBossDeath implements Listener {
                         string = string.replace("$playersName", playersNameList.toString());
                     if (string.contains("$players"))
                         string = string.replace("$players", playersList.toString());
+                    // Emptied because nobody took that place. Lines the file leaves blank are still sent.
+                    if (string.isEmpty() && !line.isEmpty()) continue;
                     if (customBossEntity.customBossesConfigFields.getAnnouncementPriority() > 0)
                         sendPublicDeathLine(customBossEntity, ChatColorConverter.convert(string));
                     if (string.length() > 0)
