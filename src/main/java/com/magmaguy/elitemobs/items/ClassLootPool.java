@@ -22,14 +22,17 @@ public record ClassLootPool(Difficulty difficulty, Rank rank) {
                 CustomItem.getCustomItem(entry.getFilename()), difficulty, rank);
     }
 
-    /** Handcrafted equipment keeps its original constructor. Its weapon identity still determines affinity. */
+    /**
+     * Handcrafted equipment keeps its original constructor. Its weapon identity still determines affinity.
+     * Armor without a classLootFamily and items that are not equipment suit every class.
+     */
     public static boolean matches(EliteCustomLootEntry entry, ClassFormDefinition form) {
         var item = CustomItem.getCustomItem(entry.getFilename());
         if (item == null) return false;
         var fields = item.getCustomItemsConfigFields();
         ClassLootFamily family = fields.getClassLootFamily();
         if (family == null)
-            family = ClassLootFamily.resolve(fields.getMaterial(), fields.getWeaponType(), null);
+            family = ClassLootFamily.infer(fields.getMaterial(), fields.getWeaponType());
         return family == null || form == null || ClassLootSettingsConfig.preferences(form.id()).relevant(form, family);
     }
 
