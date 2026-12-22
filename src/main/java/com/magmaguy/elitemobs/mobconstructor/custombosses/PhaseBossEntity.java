@@ -475,7 +475,7 @@ public class PhaseBossEntity {
 
         BossPhase nextBossPhase = bossPhases.get(bossPhases.indexOf(currentPhase) + 1);
         double newHealth = Math.max((customBossEntity.getHealth() - event.getDamage()) / customBossEntity.getMaxHealth(), 0);
-        if (newHealth > nextBossPhase.healthPercentage) return;
+        if (Double.isNaN(newHealth) || newHealth > nextBossPhase.healthPercentage) return;
 
         event.setCancelled(true);
         switchPhase(nextBossPhase, RemovalReason.PHASE_BOSS_PHASE_END, nextBossPhase.healthPercentage);

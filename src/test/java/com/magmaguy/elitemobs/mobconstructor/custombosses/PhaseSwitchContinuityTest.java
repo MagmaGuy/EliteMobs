@@ -209,6 +209,16 @@ class PhaseSwitchContinuityTest {
         verify(leveled).setHealth(1000D);
     }
 
+    @Test
+    void damageThatIsNotANumberDoesNotEndThePhase() {
+        PhaseBossEntity phases = new PhaseBossEntity(boss);
+        EliteMobDamagedEvent event = mock(EliteMobDamagedEvent.class);
+        when(event.getDamage()).thenReturn(Double.NaN);
+        phases.checkPhaseBossSwitch(event);
+        verify(event, never()).setCancelled(true);
+        assertTrue(phases.isInFirstPhase());
+    }
+
     private void hit(PhaseBossEntity phases, double damage) {
         EliteMobDamagedEvent event = mock(EliteMobDamagedEvent.class);
         when(event.getDamage()).thenReturn(damage);

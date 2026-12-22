@@ -60,8 +60,9 @@ public class EliteMobDamagedEvent extends EliteDamageEvent {
                 eliteMobDamagedEvent.setCancelled(true);
                 return;
             }
-            //Listeners that changed the Bukkit event themselves keep their value
-            if (eliteMobDamagedEvent.getDamage() != damage)
+            //Listeners that changed the Bukkit event themselves keep their value. A result that isn't a number would leave
+            //the elite with such a health, and nothing could kill it
+            if (eliteMobDamagedEvent.getDamage() != damage && Double.isFinite(eliteMobDamagedEvent.getDamage()))
                 applyDamage(event, Math.max(0, eliteMobDamagedEvent.getDamage()));
 
             //happens if it dies

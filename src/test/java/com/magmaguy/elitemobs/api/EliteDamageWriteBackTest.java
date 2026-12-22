@@ -19,6 +19,8 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockbukkit.mockbukkit.MockBukkit;
 import org.mockito.MockedStatic;
 
@@ -105,6 +107,17 @@ class EliteDamageWriteBackTest {
         EntityDamageEvent fall = fall(0);
         Bukkit.getPluginManager().callEvent(fall);
         assertEquals(0, fall.getFinalDamage(), 1e-9);
+    }
+
+    /** Such a hit would leave the elite with a health that is not a number, and nothing could kill it. */
+    @ParameterizedTest
+    @ValueSource(doubles = {Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY})
+    void aResultThatIsNotAFiniteNumberChangesNothing(double broken) {
+        multiplier = broken;
+        EntityDamageEvent fall = fall(-2);
+        Bukkit.getPluginManager().callEvent(fall);
+        assertEquals(10, fall.getDamage(), 1e-9);
+        assertEquals(8, fall.getFinalDamage(), 1e-9);
     }
 
     @Test
