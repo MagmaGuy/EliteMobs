@@ -58,8 +58,9 @@ public class VorpalStrikeSkill extends SkillBonus implements CooldownSkill {
             @Override
             public void run() {
                 if (!cooldownTasks.remove(uuid, this)) return;
+                // The cooldown outlives a relog, so the player may be a new object by now.
                 Player p = org.bukkit.Bukkit.getPlayer(uuid);
-                if (p == player && player.isOnline() && isActive(player)) {
+                if (p != null && isActive(p)) {
                     p.sendMessage(DungeonsConfig.getVorpalStrikeReadyMessage());
                 }
             }
@@ -136,9 +137,7 @@ public class VorpalStrikeSkill extends SkillBonus implements CooldownSkill {
 
     @Override
     public void removeBonus(Player player) {
-        UUID uuid = player.getUniqueId();
-        activePlayers.remove(uuid);
-        endCooldown(player);
+        activePlayers.remove(player.getUniqueId());
     }
 
     @Override

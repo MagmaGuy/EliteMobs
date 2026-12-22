@@ -155,7 +155,7 @@ public abstract class MagicWeaponSkill extends SkillBonus {
     }
 
     public void startCooldown(Player player, int skillLevel) {
-        cooldownEnds.put(player.getUniqueId(), System.currentTimeMillis() + getCooldownSeconds(skillLevel) * 1000L);
+        storeCooldown(cooldownEnds, player, System.currentTimeMillis(), getCooldownSeconds(skillLevel) * 1000L);
     }
 
     public long getRemainingCooldown(Player player) {

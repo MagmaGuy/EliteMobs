@@ -46,8 +46,7 @@ public class DeadEyeSkill extends SkillBonus implements CooldownSkill {
 
     @Override
     public void startCooldown(Player player, int skillLevel) {
-        UUID uuid = player.getUniqueId();
-        cooldownEndTimes.put(uuid, GameClock.getCurrentTick() + getCooldownSeconds(skillLevel) * 20L);
+        storeCooldown(cooldownEndTimes, player, GameClock.getCurrentTick(), getCooldownSeconds(skillLevel) * 20L);
     }
 
     @Override
@@ -104,14 +103,12 @@ public class DeadEyeSkill extends SkillBonus implements CooldownSkill {
     @Override
     public void removeBonus(Player player) {
         activePlayers.remove(player.getUniqueId());
-        endCooldown(player);
     }
     @Override
     public void onActivate(Player player) { activePlayers.add(player.getUniqueId()); }
     @Override
     public void onDeactivate(Player player) {
         activePlayers.remove(player.getUniqueId());
-        endCooldown(player);
     }
     @Override
     public boolean isActive(Player player) { return activePlayers.contains(player.getUniqueId()); }

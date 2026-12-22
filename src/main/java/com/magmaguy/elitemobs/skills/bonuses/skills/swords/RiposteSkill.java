@@ -48,7 +48,7 @@ public class RiposteSkill extends SkillBonus implements CooldownSkill {
 
     @Override
     public void startCooldown(Player player, int skillLevel) {
-        cooldownEnds.put(player.getUniqueId(), GameClock.getCurrentTick() + getCooldownSeconds(skillLevel) * 20L);
+        storeCooldown(cooldownEnds, player, GameClock.getCurrentTick(), getCooldownSeconds(skillLevel) * 20L);
     }
 
     @Override
@@ -121,7 +121,6 @@ public class RiposteSkill extends SkillBonus implements CooldownSkill {
     public void removeBonus(Player player) {
         UUID uuid = player.getUniqueId();
         activePlayers.remove(uuid);
-        cooldownEnds.remove(uuid);
         readyEnds.remove(uuid);
     }
 

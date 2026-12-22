@@ -62,7 +62,7 @@ public class DeathsEmbraceSkill extends SkillBonus implements CooldownSkill {
     @Override
     public void startCooldown(Player player, int skillLevel) {
         long cooldownMs = getCooldownSeconds(skillLevel) * 1000;
-        cooldowns.put(player.getUniqueId(), System.currentTimeMillis() + cooldownMs);
+        storeCooldown(cooldowns, player, System.currentTimeMillis(), cooldownMs);
     }
 
     @Override
@@ -127,7 +127,6 @@ public class DeathsEmbraceSkill extends SkillBonus implements CooldownSkill {
 
     @Override
     public void removeBonus(Player player) {
-        endCooldown(player);
         activePlayers.remove(player.getUniqueId());
     }
 
@@ -138,7 +137,6 @@ public class DeathsEmbraceSkill extends SkillBonus implements CooldownSkill {
 
     @Override
     public void onDeactivate(Player player) {
-        endCooldown(player);
         activePlayers.remove(player.getUniqueId());
     }
 

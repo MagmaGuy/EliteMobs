@@ -60,7 +60,7 @@ public class LeviathanWrathSkill extends SkillBonus implements CooldownSkill {
     @Override
     public void startCooldown(Player player, int skillLevel) {
         long cooldownMs = getCooldownSeconds(skillLevel) * 1000L;
-        cooldownMap.put(player.getUniqueId(), System.currentTimeMillis() + cooldownMs);
+        storeCooldown(cooldownMap, player, System.currentTimeMillis(), cooldownMs);
     }
 
     @Override
@@ -131,7 +131,6 @@ public class LeviathanWrathSkill extends SkillBonus implements CooldownSkill {
     @Override
     public void removeBonus(Player player) {
         activePlayers.remove(player.getUniqueId());
-        endCooldown(player);
     }
 
     @Override
@@ -142,7 +141,6 @@ public class LeviathanWrathSkill extends SkillBonus implements CooldownSkill {
     @Override
     public void onDeactivate(Player player) {
         activePlayers.remove(player.getUniqueId());
-        endCooldown(player);
     }
 
     @Override

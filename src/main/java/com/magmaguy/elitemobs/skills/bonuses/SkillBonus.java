@@ -73,6 +73,20 @@ public abstract class SkillBonus {
     }
 
     /**
+     * Stores when a player's cooldown ends. Cooldowns outlive deactivation and logout, so toggling a skill or
+     * relogging cannot refresh one. Ended cooldowns are dropped here, which keeps players who never return from
+     * piling up.
+     *
+     * @param cooldownEnds The skill's cooldown ends, by player
+     * @param now          The current time on the skill's own clock, milliseconds or ticks
+     * @param length       How long the cooldown lasts on that clock
+     */
+    protected static void storeCooldown(Map<UUID, Long> cooldownEnds, Player player, long now, long length) {
+        cooldownEnds.values().removeIf(end -> end <= now);
+        cooldownEnds.put(player.getUniqueId(), now + length);
+    }
+
+    /**
      * Sends a skill trigger action bar message to the player.
      *
      * @param player The player to send the message to

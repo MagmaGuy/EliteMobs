@@ -72,7 +72,6 @@ public class SecondWindSkill extends SkillBonus implements CooldownSkill {
     public void onDeactivate(Player player) {
         cancelPending(player);
         activePlayers.remove(player.getUniqueId());
-        cooldownMap.remove(player.getUniqueId());
     }
 
     @Override
@@ -131,7 +130,7 @@ public class SecondWindSkill extends SkillBonus implements CooldownSkill {
     @Override
     public void startCooldown(Player player, int skillLevel) {
         long cooldownMs = getCooldownSeconds(skillLevel) * 1000L;
-        cooldownMap.put(player.getUniqueId(), System.currentTimeMillis() + cooldownMs);
+        storeCooldown(cooldownMap, player, System.currentTimeMillis(), cooldownMs);
     }
 
     @Override

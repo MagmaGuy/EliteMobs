@@ -63,7 +63,7 @@ public class ConsecrationSkill extends SkillBonus implements CooldownSkill {
     @Override
     public void startCooldown(Player player, int skillLevel) {
         long cooldownMs = getCooldownSeconds(skillLevel) * 1000L;
-        cooldowns.put(player.getUniqueId(), System.currentTimeMillis() + cooldownMs);
+        storeCooldown(cooldowns, player, System.currentTimeMillis(), cooldownMs);
     }
 
     @Override
@@ -159,7 +159,6 @@ public class ConsecrationSkill extends SkillBonus implements CooldownSkill {
     @Override
     public void removeBonus(Player player) {
         activePlayers.remove(player.getUniqueId());
-        cooldowns.remove(player.getUniqueId());
     }
 
     @Override

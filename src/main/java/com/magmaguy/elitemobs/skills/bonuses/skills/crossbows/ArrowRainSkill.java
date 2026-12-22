@@ -53,8 +53,7 @@ public class ArrowRainSkill extends SkillBonus implements CooldownSkill {
 
     @Override
     public void startCooldown(Player player, int skillLevel) {
-        UUID uuid = player.getUniqueId();
-        cooldownEndTimes.put(uuid, GameClock.getCurrentTick() + getCooldownSeconds(skillLevel) * 20L);
+        storeCooldown(cooldownEndTimes, player, GameClock.getCurrentTick(), getCooldownSeconds(skillLevel) * 20L);
     }
 
     @Override
@@ -144,7 +143,6 @@ public class ArrowRainSkill extends SkillBonus implements CooldownSkill {
     public void removeBonus(Player player) {
         activePlayers.remove(player.getUniqueId());
         stopVolley(player.getUniqueId());
-        endCooldown(player);
     }
     @Override
     public void onActivate(Player player) { activePlayers.add(player.getUniqueId()); }

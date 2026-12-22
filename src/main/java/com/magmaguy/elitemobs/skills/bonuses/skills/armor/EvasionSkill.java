@@ -49,7 +49,7 @@ public class EvasionSkill extends SkillBonus implements ProcSkill {
 
     @Override
     public void removeBonus(Player player) {
-        // No persistent bonus to remove
+        onDeactivate(player);
     }
 
     @Override

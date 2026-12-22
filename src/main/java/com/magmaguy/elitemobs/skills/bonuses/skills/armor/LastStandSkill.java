@@ -54,7 +54,6 @@ public class LastStandSkill extends SkillBonus implements CooldownSkill {
     @Override
     public void onDeactivate(Player player) {
         activePlayers.remove(player.getUniqueId());
-        cooldownMap.remove(player.getUniqueId());
     }
 
     @Override
@@ -109,7 +108,7 @@ public class LastStandSkill extends SkillBonus implements CooldownSkill {
     @Override
     public void startCooldown(Player player, int skillLevel) {
         long cooldownMs = getCooldownSeconds(skillLevel) * 1000L;
-        cooldownMap.put(player.getUniqueId(), System.currentTimeMillis() + cooldownMs);
+        storeCooldown(cooldownMap, player, System.currentTimeMillis(), cooldownMs);
     }
 
     @Override
