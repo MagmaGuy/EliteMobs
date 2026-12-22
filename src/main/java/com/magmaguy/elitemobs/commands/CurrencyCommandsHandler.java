@@ -3,6 +3,7 @@ package com.magmaguy.elitemobs.commands;
 import com.magmaguy.elitemobs.config.CommandMessagesConfig;
 import com.magmaguy.elitemobs.config.EconomySettingsConfig;
 import com.magmaguy.elitemobs.economy.EconomyHandler;
+import com.magmaguy.elitemobs.economy.VaultCompatibility;
 import com.magmaguy.magmacore.util.Logger;
 import com.magmaguy.magmacore.util.Round;
 import org.bukkit.Bukkit;
@@ -127,7 +128,12 @@ public class CurrencyCommandsHandler {
             return;
         }
         if (!ready(commandSender, player)) return;
-        EconomyHandler.subtractCurrency(player.getUniqueId(), amount);
+        if (VaultCompatibility.VAULT_ENABLED) {
+            if (!EconomyHandler.tryWithdraw(player.getUniqueId(), amount)) {
+                commandSender.sendMessage(CommandMessagesConfig.getCurrencyWithdrawalRejectedMessage().replace("$amount", EconomyHandler.formatCurrency(amount)).replace("$player", onlinePlayer));
+                return;
+            }
+        } else EconomyHandler.subtractCurrency(player.getUniqueId(), amount);
         commandSender.sendMessage(CommandMessagesConfig.getCurrencySubtractedMessage().replace("$amount", EconomyHandler.formatCurrency(amount)).replace("$player", onlinePlayer));
         commandSender.sendMessage(CommandMessagesConfig.getCurrencyNowHasMessage().replace("$amount", EconomyHandler.formatCurrency(EconomyHandler.checkCurrency(player.getUniqueId()))));
     }
@@ -139,6 +145,10 @@ public class CurrencyCommandsHandler {
             return;
         }
         if (!ready(commandSender, player)) return;
+        if (VaultCompatibility.VAULT_ENABLED) {
+            commandSender.sendMessage(CommandMessagesConfig.getCurrencySetUnavailableMessage());
+            return;
+        }
         EconomyHandler.setCurrency(player.getUniqueId(), amount);
         commandSender.sendMessage(CommandMessagesConfig.getCurrencySetMessage().replace("$player", onlinePlayer).replace("$currencyName", EconomySettingsConfig.getCurrencyName()).replace("$amount", EconomyHandler.formatCurrency(amount)));
     }

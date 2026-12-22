@@ -29,6 +29,10 @@ public class CommandMessagesConfig extends ConfigurationFile {
     @Getter
     private static String currencySetMessage;
     @Getter
+    private static String currencySetUnavailableMessage;
+    @Getter
+    private static String currencyWithdrawalRejectedMessage;
+    @Getter
     private static String currencyCheckMessage;
 
     // Dungeon commands
@@ -481,6 +485,12 @@ public class CommandMessagesConfig extends ConfigurationFile {
         currencySetMessage = ConfigurationEngine.setString(
                 List.of("Sets the message sent when a player's currency is set", "$player - the target player name", "$currencyName - the currency name", "$amount - the amount set"),
                 file, fileConfiguration, "currencySetMessage", "You set $player's $currencyName to $amount", true);
+        currencySetUnavailableMessage = ConfigurationEngine.setString(
+                List.of("Sets the message sent instead when balances are held by another economy plugin through Vault"),
+                file, fileConfiguration, "currencySetUnavailableMessage", "&8[EliteMobs] &4Balances are held by your economy plugin because useVault is on. Set them with that plugin.", true);
+        currencyWithdrawalRejectedMessage = ConfigurationEngine.setString(
+                List.of("Sets the message sent when the economy plugin used through Vault refuses a subtraction, usually because the player has too little", "$amount - the amount", "$player - the target player name"),
+                file, fileConfiguration, "currencyWithdrawalRejectedMessage", "&8[EliteMobs] &4Your economy plugin did not take $amount from $player. They may not have that much.", true);
         currencyCheckMessage = ConfigurationEngine.setString(
                 List.of("Sets the message sent when checking a player's currency", "$player - the target player name", "$amount - the balance", "$currencyName - the currency name"),
                 file, fileConfiguration, "currencyCheckMessage", "&8[EliteMobs]&f $player &2has $amount $currencyName", true);

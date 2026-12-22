@@ -129,6 +129,7 @@ dependencies {
     testImplementation platform('org.junit:junit-bom:6.1.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testImplementation 'org.mockito:mockito-core:5.23.0'
+    testImplementation('com.github.MilkBowl:VaultAPI:1.7') { exclude group: 'org.bukkit', module: 'bukkit' }
     testRuntimeOnly('LibsDisguises:LibsDisguises:10.0.26') { transitive = false }
     testRuntimeOnly('com.comphenix.protocol:ProtocolLib:4.7.0') { transitive = false }
     testImplementation 'org.mockbukkit.mockbukkit:mockbukkit-v26.2:4.116.1'
