@@ -34,7 +34,7 @@ public class AdventurersGuildCommand {
         var location = guildDestination(player);
         if (location == null) return false;
 
-        if (CombatTagConfig.isEnableCombatTag())
+        if (CombatTagConfig.isEnableTeleportTimer())
             new EventCaller(new PlayerPreTeleportEvent(player, location,
                     PlayerTeleportEvent.Purpose.LEAVE_INSTANCE));
         else
