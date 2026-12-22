@@ -579,13 +579,7 @@ public class CustomItem {
 
     public Item dropPlayerLoot(Player player, int tier, Location location, EliteEntity eliteEntity) {
         if (!permission.isEmpty() && (player == null || !player.hasPermission(permission))) return null;
-        int itemTier = limitItemLevel(player, tier);
-        ItemStack itemStack = switch (getScalability()) {
-            case LIMITED -> ScalableItemConstructor.constructLimitedItem(itemTier, this, player, eliteEntity);
-            case SCALABLE -> ScalableItemConstructor.constructScalableItem(itemTier, this, player, eliteEntity);
-            case FIXED -> generateItemStack(itemLevel, player, eliteEntity);
-        };
-        return dropConstructedLoot(itemStack, player, location);
+        return dropConstructedLoot(generateItemStack(tier, player, eliteEntity), player, location);
     }
 
     public Item dropPlayerLootExact(Player player, int level, Location location, EliteEntity eliteEntity) {

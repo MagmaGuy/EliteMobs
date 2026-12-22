@@ -7,6 +7,7 @@ import com.magmaguy.elitemobs.config.EconomySettingsConfig;
 import com.magmaguy.elitemobs.config.SpecialItemSystemsConfig;
 import com.magmaguy.elitemobs.config.menus.premade.ItemEnchantmentMenuConfig;
 import com.magmaguy.elitemobs.economy.EconomyHandler;
+import com.magmaguy.elitemobs.items.ItemDisplayNames;
 import com.magmaguy.elitemobs.instanced.dungeons.EnchantmentDungeonInstance;
 import com.magmaguy.elitemobs.items.ItemTagger;
 import com.magmaguy.elitemobs.items.ShareItem;
@@ -156,7 +157,8 @@ public class ItemEnchantmentMenu extends EliteMenu {
                                 ChatColorConverter.convert(message.replace("$playerName", upgradingPlayer.getName()).replace("$player", upgradingPlayer.getDisplayName())))));
             else {
                 TextComponent itemName = ShareItem.hoverableItemTextComponent(upgradedItem);
-                String[] text = message.replace("$itemName", "itemName").split("itemName");
+                // The limit keeps an empty second part when the message ends with the item name.
+                String[] text = message.split("\\$itemName", 2);
                 BaseComponent[] baseComponent1 = TextComponent.fromLegacyText(ChatColorConverter.convert(text[0].replace("$playerName", upgradingPlayer.getName()).replace("$player", upgradingPlayer.getDisplayName())));
                 BaseComponent[] baseComponent2 = TextComponent.fromLegacyText(ChatColorConverter.convert(text[1].replace("$playerName", upgradingPlayer.getName()).replace("$player", upgradingPlayer.getDisplayName())));
 
@@ -290,7 +292,13 @@ public class ItemEnchantmentMenu extends EliteMenu {
                 attempt = new EnchantmentAcquisition(player, input, book, inventory.getItem(luckyTicketSlot()));
                 if (!attempt.purchase(inventory, itemSlot(), enchantedBookSlot(), luckyTicketSlot(),
                         () -> menus.contains(inventory) && player.getOpenInventory().getTopInventory() == inventory)) {
-                    player.sendMessage(ItemEnchantmentMenuConfig.getPurchaseNotCompletedMessage());
+                    double balance = EconomyHandler.checkCurrency(player.getUniqueId());
+                    player.sendMessage(balance >= attempt.quote().price() ? ItemEnchantmentMenuConfig.getPurchaseNotCompletedMessage()
+                            : SpecialItemSystemsConfig.getInsufficientFundsMessage()
+                            .replace("$price", EconomyHandler.formatCurrency(attempt.quote().price()))
+                            .replace("$currencyName", EconomySettingsConfig.getCurrencyName())
+                            .replace("$itemName", ItemDisplayNames.of(attempt.original()))
+                            .replace("$currentAmount", EconomyHandler.formatCurrency(balance)));
                     return;
                 }
                 // Inputs are now exclusively owned by the attempt; close events cannot return them twice.

@@ -324,6 +324,26 @@ class FreshCustomEnchantmentTest {
         assertEquals(List.of("Before", "Custom Enchants", "Hunter I", "After"), plainLore(readded));
     }
 
+    @Test void anItemAboveOneLimitStillTakesOtherBooks() {
+        var item = ItemConstructor.constructItemWithMaterial(Material.DIAMOND_HELMET, 70, null, false);
+        // The generated helmet can already hold Hunter at its own limit.
+        item = EliteEnchantmentItems.ITEMS.previewAuthoredCustom(item, Map.of()).apply(item);
+        int limit = EnchantmentsConfig.getEnchantment(org.bukkit.enchantments.Enchantment.PROTECTION).getMaxEnchantmentLevel();
+        var meta = item.getItemMeta();
+        ItemTagger.registerEnchantments(meta, new java.util.HashMap<>(Map.of(org.bukkit.enchantments.Enchantment.PROTECTION, limit + 2)));
+        item.setItemMeta(meta);
+        var blankBook = new ItemStack(Material.ENCHANTED_BOOK);
+        var hunter = EliteEnchantmentItems.ITEMS.previewAuthoredCustom(blankBook, Map.of("elitemobs:hunter", 1)).apply(blankBook);
+        var upgraded = UpgradeSystem.upgrade(item, hunter);
+        assertEquals(limit + 2, EliteEnchantmentItems.nativeLevels(upgraded).get(org.bukkit.enchantments.Enchantment.PROTECTION));
+
+        var protection = new ItemStack(Material.ENCHANTED_BOOK);
+        var stored = (org.bukkit.inventory.meta.EnchantmentStorageMeta) protection.getItemMeta();
+        stored.addStoredEnchant(org.bukkit.enchantments.Enchantment.PROTECTION, 1, true);
+        protection.setItemMeta(stored);
+        assertThrows(EnchantmentItems.LimitExceededException.class, () -> UpgradeSystem.upgrade(upgraded, protection));
+    }
+
     @Test void omittedPlaceholderHidesOnlyPresentationAndCanBeRestored() {
         var item = ItemConstructor.constructItemWithMaterial(Material.DIAMOND_HELMET, 70, null, false);
         var levels = EnchantmentItems.inspectCustom(item.getItemMeta());

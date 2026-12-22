@@ -113,7 +113,7 @@ public final class SoulbindEnchantment {
         if (!soulbindEnabled()) return false;
         if (itemMeta == null)
             return false;
-        return !itemMeta.getPersistentDataContainer().has(SOULBIND_KEY, PersistentDataType.STRING);
+        return itemMeta.getPersistentDataContainer().has(SOULBIND_KEY, PersistentDataType.STRING);
     }
 
     public static Player getSoulboundPlayer(ItemMeta itemMeta) {

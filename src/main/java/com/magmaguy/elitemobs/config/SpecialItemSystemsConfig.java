@@ -151,16 +151,19 @@ public class SpecialItemSystemsConfig extends ConfigurationFile {
                 fileConfiguration, "challengeChance", 0.30);
 
         criticalFailureChanceDuringChallengeChance = ConfigurationEngine.setDouble(
-                List.of("Chance of an item being lost if a player loses the enchantment challenge. This is a percentage of the base failure chance."),
+                List.of("Chance of an item being lost if a player loses the enchantment challenge. 0.1 = 10%."),
                 fileConfiguration, "criticalFailureChanceDuringChallengeChance", 0.10);
 
         insufficientFundsMessage = ConfigurationEngine.setString(
                 List.of("Sets the message sent when players do not have enough elite coins to enchant an item"),
                 file, fileConfiguration, "insufficientFundsMessage", "&8[EliteMobs] &c$price $currencyName is required to enchant $itemName, but you only have $currentAmount!", true);
 
+        // The switch and the message used to share successAnnouncement. A true or false there was meant as the switch.
+        Object sharedValue = fileConfiguration.get("successAnnouncement");
+        if (sharedValue instanceof Boolean) fileConfiguration.set("successAnnouncement", null);
         announceImportantEnchantments = ConfigurationEngine.setBoolean(
                 List.of("Sets if enchantments of items with more than 10 enchantments in them will be announced"),
-                fileConfiguration, "successAnnouncement", true);
+                fileConfiguration, "announceImportantEnchantments", !Boolean.FALSE.equals(sharedValue));
 
         successAnnouncement = ConfigurationEngine.setString(
                 List.of("Sets the message announced to all players when successfully enchanting an item with more than 10 enchantments"),

@@ -60,8 +60,8 @@ public class EliteScroll {
         // when the scroll is actually soulbound to a player.
         if (player != null && SoulbindEnchantment.itemHasSoulbindEnchantment(itemMeta))
             lore.add(ChatColorConverter.convert(SoulbindConfig.loreStrings
-                    .replace("$player", player.getDisplayName())
-                    .replace("$playerName", player.getName())));
+                    .replace("$playerName", player.getName())
+                    .replace("$player", player.getDisplayName())));
         itemMeta.setLore(lore);
 
         // Apply meta changes once

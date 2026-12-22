@@ -148,7 +148,6 @@ public class UnbindMenu extends EliteMenu {
             Inventory unbinderInventory = event.getView().getTopInventory();
             RecipeLayout layout = layouts.get(unbinderInventory);
             if (layout == null) return;
-            Inventory playerInventory = event.getView().getBottomInventory();
 
             if (currentItem == null) return;
 
@@ -166,8 +165,7 @@ public class UnbindMenu extends EliteMenu {
                 if (EliteItemManager.isEliteMobsItem(currentItem))
                     if (currentItem.getItemMeta() instanceof Damageable)
                         if (unbinderInventory.getItem(layout.item()) == null) {
-                            unbinderInventory.setItem(layout.item(), currentItem);
-                            playerInventory.clear(event.getSlot());
+                            moveOneItemUp(layout.item(), event);
                             calculateOutput(unbinderInventory);
                         }
 

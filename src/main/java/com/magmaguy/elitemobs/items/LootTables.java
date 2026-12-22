@@ -13,6 +13,7 @@ import com.magmaguy.elitemobs.items.customloottable.SharedLootItem;
 import com.magmaguy.elitemobs.items.itemconstructor.ItemConstructor;
 import com.magmaguy.elitemobs.items.itemconstructor.MaterialGenerator;
 import com.magmaguy.elitemobs.items.itemconstructor.NameGenerator;
+import com.magmaguy.elitemobs.items.upgradesystem.EliteEnchantmentItems;
 import com.magmaguy.elitemobs.mobconstructor.EliteEntity;
 import com.magmaguy.elitemobs.mobconstructor.custombosses.CustomBossEntity;
 import com.magmaguy.elitemobs.mobconstructor.custombosses.InstancedBossEntity;
@@ -27,6 +28,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.EnchantmentStorageMeta;
 
 import java.util.HashMap;
 import java.util.concurrent.ThreadLocalRandom;
@@ -499,7 +501,15 @@ public class LootTables implements Listener {
     private static ItemStack generateSpecialLootItem(Player player, int level, EliteEntity eliteEntity) {
         CustomItem customItem = WeightedProbability.pickWeighedProbabilityFromCustomItems(SpecialItemSystemsConfig.getSpecialValues());
         if (customItem == null) return null;
-        return customItem.generateItemStack(level, player, eliteEntity);
+        ItemStack specialItem = customItem.generateItemStack(level, player, eliteEntity);
+        // The roll is spent rather than repeated, so everything else keeps its odds.
+        return isBlankBook(specialItem) ? null : specialItem;
+    }
+
+    /** A book whose enchantment is disabled, as Mending is by default, holds nothing and the Enchanter refuses it. */
+    private static boolean isBlankBook(ItemStack itemStack) {
+        return itemStack != null && itemStack.getItemMeta() instanceof EnchantmentStorageMeta book
+                && book.getStoredEnchants().isEmpty() && !EliteEnchantmentItems.isEliteEnchantmentBook(itemStack);
     }
 
     public static void deliverGeneratedItem(Player player, Location location, ItemStack itemStack) {

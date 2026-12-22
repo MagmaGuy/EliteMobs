@@ -35,7 +35,9 @@ public final class UpgradeSystem {
             var config = EnchantmentsConfig.getEnchantment(entry.getKey());
             if (config == null || !config.isEnabled())
                 throw new IllegalArgumentException("Native upgrade is disabled or unavailable");
-            if (entry.getValue() > config.getMaxEnchantmentLevel())
+            // An item may drop above the limit. Only an enchantment the book raises has to stay within it.
+            if (additions.containsKey(entry.getKey().getKey().toString())
+                    && entry.getValue() > config.getMaxEnchantmentLevel())
                 throw new EnchantmentItems.LimitExceededException("Native upgrade exceeds EM's configured limit");
         }
         ItemStack nativeDraft = source.clone();
