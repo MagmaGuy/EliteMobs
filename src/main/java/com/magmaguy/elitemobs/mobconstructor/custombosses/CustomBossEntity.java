@@ -685,7 +685,10 @@ public class CustomBossEntity extends EliteEntity implements PersistentObject, P
      * the mob its vanilla look; the fight, powers and health go on.
      */
     public void refreshCustomModel() {
-        if (customModel == null || !isValid()) return;
+        if (!isValid()) return;
+        // A boss that spawned during the reload has no model yet. It may wear its disguise instead, and keeps that.
+        if (customModel == null && (!customBossesConfigFields.isCustomModelExists() || customBossesConfigFields.getDisguise() != null
+                && Bukkit.getPluginManager().isPluginEnabled("LibsDisguises"))) return;
         // The old model is already gone.
         customModel = null;
         String modelName = customBossesConfigFields.getCustomModel();

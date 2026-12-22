@@ -86,6 +86,15 @@ class BossModelReloadTest {
         models.verify(() -> CustomModel.generateCustomModel(any(), any(), any(), anyBoolean()), never());
     }
 
+    /** While FreeMinecraftModels reloads it has no models to give, so such a boss starts without one. */
+    @Test
+    void aBossThatSpawnedDuringTheReloadGetsItsModelToo() {
+        when(boss.customBossesConfigFields.isCustomModelExists()).thenReturn(true);
+        boss.setCustomModel(null);
+        reload();
+        assertSame(newModel, boss.getCustomModel());
+    }
+
     private static void reload() {
         new CustomModelFMM.FmmReloadListener().onFmmReloaded(new FmmReloadedEvent());
     }
