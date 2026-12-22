@@ -289,7 +289,7 @@ final class LuaBossTableBuilder {
         boss.set("get_particles_from_self_toward_zone", method(boss, args ->
                 buildDirectionalParticles(args.arg1(), args.checkjstring(2), support.bossLocation(), false, args.optdouble(3, 0.1))));
         boss.set("get_particles_toward_self", method(boss, args ->
-                buildDirectionalParticles(args.arg1(), args.checkjstring(2), support.bossLocation(), true, args.optdouble(args.narg(), 0.1))));
+                buildDirectionalParticles(args.arg1(), args.checkjstring(2), support.bossLocation(), true, args.optdouble(3, 0.1))));
         boss.set("spawn_particles_with_vector", method(boss, args -> {
             spawnDirectionalParticles(args.arg1());
             return LuaValue.NIL;

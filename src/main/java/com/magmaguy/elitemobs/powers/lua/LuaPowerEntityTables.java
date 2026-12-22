@@ -370,18 +370,18 @@ final class LuaPowerEntityTables {
         entity.set("entity_type", LuaValue.valueOf(livingEntity.getType().name()));
         entity.set("is_player", LuaValue.valueOf(livingEntity instanceof Player));
         entity.set("is_monster", LuaValue.valueOf(livingEntity instanceof Monster));
-        EliteEntity trackedElite = EntityTracker.getEliteMobEntity(livingEntity);
+        EliteEntity trackedElite = resolveElite(livingEntity);
         entity.set("is_elite", LuaValue.valueOf(trackedElite != null));
         entity.set("is_mount", LuaValue.valueOf(trackedElite instanceof CustomBossEntity customBossEntity && customBossEntity.isMount()));
         entity.set("is_valid", LuaValue.valueOf(livingEntity.isValid()));
         addVehicleMethods(entity, livingEntity);
         entity.set("is_alive", method(entity, args -> LuaValue.valueOf(isAlive(livingEntity))));
         entity.set("is_ai_enabled", method(entity, args -> {
-            EliteEntity elite = resolveAiOwner(livingEntity);
+            EliteEntity elite = resolveElite(livingEntity);
             return LuaValue.valueOf(elite == null ? livingEntity.hasAI() : elite.isAIEnabled());
         }));
         entity.set("is_frozen", method(entity, args -> {
-            EliteEntity elite = EntityTracker.getEliteMobEntity(livingEntity);
+            EliteEntity elite = resolveElite(livingEntity);
             if (elite instanceof CustomBossEntity customBoss) {
                 return LuaValue.valueOf(customBoss.getCustomBossesConfigFields().isFrozen());
             }
@@ -488,7 +488,8 @@ final class LuaPowerEntityTables {
         }));
         entity.set("reset_custom_name", method(entity, args -> {
             EliteEntity namedElite = EntityTracker.getEliteMobEntity(livingEntity);
-            livingEntity.setCustomName(namedElite != null ? namedElite.getName() : livingEntity.getName());
+            // Any other mob's name is unknown here, and one without a name must not get one.
+            if (namedElite != null) livingEntity.setCustomName(namedElite.getName());
             return LuaValue.NIL;
         }));
         entity.set("set_custom_name_visible", method(entity, args -> {
@@ -505,7 +506,7 @@ final class LuaPowerEntityTables {
                 int duration = args.optint(2, 0);
                 if (!aware || !TimedScriptStateManager.releaseProperty(this, mob.getUniqueId(), "mob_aware"))
                     TimedScriptStateManager.applyOwned(this, mob.getUniqueId(), "mob_aware", aware, duration,
-                            () -> { EliteEntity owner = resolveAiOwner(mob); return owner == null ? mob.isAware() : owner.isAware(); },
+                            () -> { EliteEntity owner = resolveElite(mob); return owner == null ? mob.isAware() : owner.isAware(); },
                             value -> setAwarenessState(mob, value));
             }
             return LuaValue.NIL;
@@ -580,11 +581,11 @@ final class LuaPowerEntityTables {
             return LuaValue.NIL;
         }));
         entity.set("is_healing", method(entity, args -> {
-            EliteEntity entityRef = EntityTracker.getEliteMobEntity(livingEntity);
+            EliteEntity entityRef = resolveElite(livingEntity);
             return LuaValue.valueOf(entityRef != null && entityRef.isHealing());
         }));
         entity.set("set_healing", method(entity, args -> {
-            EliteEntity entityRef = EntityTracker.getEliteMobEntity(livingEntity);
+            EliteEntity entityRef = resolveElite(livingEntity);
             if (entityRef != null) {
                 boolean healing = args.checkboolean(1);
                 if (healing && !entityRef.isHealing()) {
@@ -599,7 +600,7 @@ final class LuaPowerEntityTables {
             return LuaValue.NIL;
         }));
         entity.set("navigate_to_location", method(entity, args -> {
-            EliteEntity entityRef = EntityTracker.getEliteMobEntity(livingEntity);
+            EliteEntity entityRef = resolveElite(livingEntity);
             if (entityRef instanceof CustomBossEntity customBossEntity) {
                 Location destination = support.toLocation(args.arg1());
                 if (destination != null) {
@@ -697,23 +698,23 @@ final class LuaPowerEntityTables {
         if (livingEntity == null) return;
         if (targetValue && TimedScriptStateManager.releaseProperty(this, livingEntity.getUniqueId(), "mob_ai")) return;
         TimedScriptStateManager.applyOwned(this, livingEntity.getUniqueId(), "mob_ai", targetValue, duration,
-                () -> { EliteEntity owner = resolveAiOwner(livingEntity); return owner == null ? livingEntity.hasAI() : owner.isAIEnabled(); },
+                () -> { EliteEntity owner = resolveElite(livingEntity); return owner == null ? livingEntity.hasAI() : owner.isAIEnabled(); },
                 value -> setAiState(livingEntity, value));
     }
 
     private void setAiState(LivingEntity livingEntity, boolean enabled) {
-        EliteEntity elite = resolveAiOwner(livingEntity);
+        EliteEntity elite = resolveElite(livingEntity);
         if (elite == null) livingEntity.setAI(enabled);
         else elite.setAIEnabled(enabled);
     }
 
     private void setAwarenessState(Mob mob, boolean aware) {
-        EliteEntity elite = resolveAiOwner(mob);
+        EliteEntity elite = resolveElite(mob);
         if (elite == null) mob.setAware(aware);
         else elite.setAware(aware);
     }
 
-    private EliteEntity resolveAiOwner(LivingEntity body) {
+    private EliteEntity resolveElite(LivingEntity body) {
         // Bootstrap and on_spawn run before the accepted actor enters EntityTracker.
         if (eliteEntity.getLivingEntity() == body || eliteEntity.getUnsyncedLivingEntity() == body)
             return eliteEntity;

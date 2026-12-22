@@ -831,12 +831,14 @@ final class LuaPowerSupport {
         if (center == null) {
             center = bossLocation;
         }
-        Location destination = resolveLocation(table.get("destination"));
-        if (destination == null && center != null) {
-            destination = center.clone().add(center.getDirection().normalize().multiply(getDouble(table, 0, "length")));
-        }
-        Location originEnd = resolveLocation(table.get("origin_end"));
-        Location destinationEnd = resolveLocation(table.get("destination_end"));
+        // A length replaces the destination: that far ahead of where the origin faces.
+        double length = getDouble(table, 0, "length");
+        Location destination = table.get("destination").isnil() && length > 0
+                ? center.clone().add(center.getDirection().multiply(length))
+                : resolveLocation(table.get("destination"));
+        // Without an end location that endpoint stays where it starts.
+        Location originEnd = table.get("origin_end").isnil() ? null : resolveLocation(table.get("origin_end"));
+        Location destinationEnd = table.get("destination_end").isnil() ? null : resolveLocation(table.get("destination_end"));
         double radius = getDouble(table, 0, "radius");
         double borderRadius = getDouble(table, 1, "border_radius", "borderRadius");
         double height = getDouble(table, 0, "height");
