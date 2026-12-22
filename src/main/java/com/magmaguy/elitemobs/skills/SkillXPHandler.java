@@ -42,12 +42,11 @@ public class SkillXPHandler implements Listener {
     /**
      * Awards skill XP to all players who contributed to killing an elite mob.
      * <p>
-     * XP is distributed proportionally based on damage contribution.
+     * XP is distributed proportionally based on damage contribution. Natural elite kills are counted here for
+     * {@link FarmingProtection} even where skills are off, because its cap also covers coins and gear.
      */
     @EventHandler(priority = EventPriority.NORMAL)
     public void onEliteMobDeath(EliteMobDeathEvent event) {
-        if (!SkillsConfig.isSkillSystemEnabled()) return;
-
         EliteEntity eliteEntity = event.getEliteEntity();
 
         // Skip if anti-exploit triggered or no damagers
@@ -109,11 +108,6 @@ public class SkillXPHandler implements Listener {
             if (player.hasMetadata("NPC")) continue;
             if (!PlayerData.isInMemory(player.getUniqueId())) continue;
             if (lockedOutPlayers.contains(player)) continue;
-            if (SkillsConfig.isWorldExcludedFromSkills(player)) continue;
-            if (deathLocation != null && deathLocation.getWorld() != null &&
-                    SkillsConfig.isWorldExcludedFromSkills(deathLocation.getWorld().getName())) continue;
-
-            int rewardLevel = ScaledCombatRewardResolver.getRewardLevel(eliteEntity, player);
 
             // Check farming protection for natural elites
             if (!(eliteEntity instanceof CustomBossEntity)) {
@@ -121,6 +115,13 @@ public class SkillXPHandler implements Listener {
                     continue; // Player is capped, no XP
                 }
             }
+
+            if (!SkillsConfig.isSkillSystemEnabled()) continue;
+            if (SkillsConfig.isWorldExcludedFromSkills(player)) continue;
+            if (deathLocation != null && deathLocation.getWorld() != null &&
+                    SkillsConfig.isWorldExcludedFromSkills(deathLocation.getWorld().getName())) continue;
+
+            int rewardLevel = ScaledCombatRewardResolver.getRewardLevel(eliteEntity, player);
 
             AwardResult classAward = AdvancedCombatModule.isInitialized()
                     && classXpInRange(player, rewardLevel, eliteEntity.isScaledCombat())
