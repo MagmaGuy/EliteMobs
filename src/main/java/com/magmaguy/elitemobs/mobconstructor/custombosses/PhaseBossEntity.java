@@ -482,7 +482,8 @@ public class PhaseBossEntity {
     }
 
     public static class PhaseBossEntityListener implements Listener {
-        @EventHandler(ignoreCancelled = true)
+        //Last, so the switch is decided by the damage that lands
+        @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
         public void onEliteDamaged(EliteMobDamagedEvent event) {
             if (!(event.getEliteEntity() instanceof CustomBossEntity)) return;
             if (((CustomBossEntity) event.getEliteEntity()).getPhaseBossEntity() == null) return;

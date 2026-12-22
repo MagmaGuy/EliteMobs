@@ -59,7 +59,8 @@ public class EliteMobDamagedByEliteMobEvent extends EliteDamageEvent {
     //The thing that calls the event
     public static class EliteMobDamagedByEliteMobFilter implements Listener {
 
-        @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+        //Before EliteMobDamagedEvent, which has to see the damage set here
+        @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
         public void onEntityDamageByEntityEvent(EntityDamageByEntityEvent event) {
             EliteEntity damagee = EntityTracker.getEliteMobEntity(event.getEntity());
             if (damagee == null) return;

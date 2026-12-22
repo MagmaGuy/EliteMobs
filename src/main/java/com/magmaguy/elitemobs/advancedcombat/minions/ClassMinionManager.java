@@ -303,7 +303,11 @@ public final class ClassMinionManager implements Listener, AutoCloseable {
         }
     }
 
-    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    /**
+     * Replaces the damage EliteMobDamagedByEliteMobEvent gave the servant, whose listener is registered earlier, and
+     * runs before EliteMobDamagedEvent, so boss powers and phase switches see what the servant really deals.
+     */
+    @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
     public void onMinionDamage(EntityDamageByEntityEvent event) {
         LivingEntity source = source(event.getDamager());
         if (source == null) return;

@@ -16,6 +16,9 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class EliteMobDamagedEvent extends EliteDamageEvent {
 
     private static final HandlerList handlers = new HandlerList();
@@ -50,12 +53,16 @@ public class EliteMobDamagedEvent extends EliteDamageEvent {
             EliteEntity eliteEntity = EntityTracker.getEliteMobEntity(event.getEntity());
             if (eliteEntity == null) return;
 
-            EliteMobDamagedEvent eliteMobDamagedEvent = new EliteMobDamagedEvent(eliteEntity, event, event.getDamage());
+            double damage = event.getDamage();
+            EliteMobDamagedEvent eliteMobDamagedEvent = new EliteMobDamagedEvent(eliteEntity, event, damage);
             new EventCaller(eliteMobDamagedEvent);
             if (eliteMobDamagedEvent.isCancelled()) {
                 eliteMobDamagedEvent.setCancelled(true);
                 return;
             }
+            //Listeners that changed the Bukkit event themselves keep their value
+            if (eliteMobDamagedEvent.getDamage() != damage)
+                applyDamage(event, Math.max(0, eliteMobDamagedEvent.getDamage()));
 
             //happens if it dies
             if (!eliteEntity.isValid()) return;
@@ -69,6 +76,20 @@ public class EliteMobDamagedEvent extends EliteDamageEvent {
 
             Bukkit.getServer().getPluginManager().callEvent(new GenericAntiExploitEvent(eliteEntity, event));
 
+        }
+
+        /**
+         * Vanilla reductions scale with the damage. The ones already taken off this hit stay off: player hits ignore
+         * an elite's armor, and raising the total alone would bring part of it back.
+         */
+        private static void applyDamage(EntityDamageEvent event, double damage) {
+            List<EntityDamageEvent.DamageModifier> withoutEffect = new ArrayList<>();
+            for (EntityDamageEvent.DamageModifier modifier : EntityDamageEvent.DamageModifier.values())
+                if (modifier != EntityDamageEvent.DamageModifier.BASE && event.isApplicable(modifier) && event.getDamage(modifier) == 0)
+                    withoutEffect.add(modifier);
+            event.setDamage(damage);
+            for (EntityDamageEvent.DamageModifier modifier : withoutEffect)
+                event.setDamage(modifier, 0);
         }
 
     }
