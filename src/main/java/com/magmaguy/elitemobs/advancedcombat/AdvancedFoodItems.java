@@ -2,6 +2,7 @@ package com.magmaguy.elitemobs.advancedcombat;
 
 import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.easyminecraftgoals.NMSManager;
+import com.magmaguy.magmacore.util.ItemDataReader;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Player;
@@ -51,8 +52,8 @@ final class AdvancedFoodItems {
 
     static boolean restoreItem(ItemStack stack) {
         if (stack == null || stack.getType().isAir()) return false;
-        // A stack without item meta cannot carry the adapter marker; skip the meta copy.
-        if (!stack.hasItemMeta()) return false;
+        // Runs every second for every carried stack: skip the meta copy when the stack cannot carry the marker.
+        if (!ItemDataReader.mayCarry(stack, Keys.MARKER)) return false;
         ItemMeta meta = stack.getItemMeta();
         if (meta == null) return false;
         PersistentDataContainer data = meta.getPersistentDataContainer();
