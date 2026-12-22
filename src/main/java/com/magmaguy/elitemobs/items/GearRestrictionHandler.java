@@ -39,7 +39,11 @@ public class GearRestrictionHandler {
      * @return true if the player can equip, false if restricted
      */
     public static boolean canEquip(Player player, ItemStack itemStack) {
-        RestrictionContext restrictionContext = getRestrictionContext(player, itemStack);
+        return canEquip(itemStack, getRestrictionContext(player, itemStack));
+    }
+
+    /** The same check for a caller that already has this item's context. */
+    public static boolean canEquip(ItemStack itemStack, RestrictionContext restrictionContext) {
         if (!restrictionContext.enabled()) return true;
         // Login hydration is asynchronous. Allow equipment until the complete snapshot is published
         // instead of treating the temporary absence as skill level 1 and rejecting valid gear.
@@ -68,7 +72,7 @@ public class GearRestrictionHandler {
      * skill-level changes cannot leave a stale equipment snapshot behind.
      */
     public static RestrictionContext getRestrictionContext(Player player, ItemStack itemStack) {
-        // Without the restriction the skill is unused, and resolving it copies the item's meta.
+        // Without the restriction the skill is unused, so it is not resolved.
         return getRestrictionContextForSkill(player, !AdventurersGuildConfig.isSkillBasedGearRestriction()
                 || itemStack == null || itemStack.getType().isAir()
                 ? null

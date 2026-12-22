@@ -29,6 +29,8 @@ import com.magmaguy.magmacore.shaded.luaj.vm2.lib.VarArgFunction;
 import java.util.List;
 import java.util.Locale;
 
+import static com.magmaguy.magmacore.scripting.tables.LuaTableSupport.memberName;
+
 /**
  * Builds the Lua table exposed as {@code context.world} to Lua power scripts.
  * <p>
@@ -74,51 +76,51 @@ final class LuaWorldTableBuilder {
         Location bossLocation = support.bossLocation();
         org.bukkit.World contextWorld = bossLocation != null ? bossLocation.getWorld() : null;
         LuaTable world = com.magmaguy.magmacore.scripting.tables.LuaWorldTable.build(contextWorld);
-        world.set("play_sound_at_location", method(world, args -> {
+        world.set(memberName("play_sound_at_location"), method(world, args -> {
             support.playSound(support.toLocation(args.arg1()), args.checkjstring(2), support.getFloat(args, 3, 1f), support.getFloat(args, 4, 1f));
             return LuaValue.NIL;
         }));
-        world.set("spawn_particle_at_location", method(world, args -> {
+        world.set(memberName("spawn_particle_at_location"), method(world, args -> {
             support.spawnParticle(support.toLocation(args.arg1()), args.arg(2), args.optint(3, 1));
             return LuaValue.NIL;
         }));
-        world.set("set_block_at_location", method(world, args -> {
+        world.set(memberName("set_block_at_location"), method(world, args -> {
             support.placeTemporaryBlock(support.toLocation(args.arg1()), args.checkjstring(2), 0, args.optboolean(3, false));
             return LuaValue.NIL;
         }));
-        world.set("place_temporary_block_at_location", method(world, args -> {
+        world.set(memberName("place_temporary_block_at_location"), method(world, args -> {
             support.placeTemporaryBlock(support.toLocation(args.arg1()), args.checkjstring(2), args.optint(3, 0), args.optboolean(4, false));
             return LuaValue.NIL;
         }));
-        world.set("get_block_type_at_location", method(world, args -> {
+        world.set(memberName("get_block_type_at_location"), method(world, args -> {
             Location location = support.toLocation(args.arg1());
             if (location == null) {
                 return LuaValue.NIL;
             }
             return LuaValue.valueOf(location.getBlock().getType().name());
         }));
-        world.set("get_highest_block_y_at_location", method(world, args -> {
+        world.set(memberName("get_highest_block_y_at_location"), method(world, args -> {
             Location location = support.toLocation(args.arg1());
             if (location == null || location.getWorld() == null) {
                 return LuaValue.NIL;
             }
             return LuaValue.valueOf(location.getWorld().getHighestBlockAt(location).getY());
         }));
-        world.set("get_blast_resistance_at_location", method(world, args ->
+        world.set(memberName("get_blast_resistance_at_location"), method(world, args ->
                 LuaValue.valueOf(support.getBlastResistance(support.toLocation(args.arg1())))));
-        world.set("is_air_at_location", method(world, args -> {
+        world.set(memberName("is_air_at_location"), method(world, args -> {
             Location location = support.toLocation(args.arg1());
             return LuaValue.valueOf(location != null && location.getBlock().getType().isAir());
         }));
-        world.set("is_passable_at_location", method(world, args -> {
+        world.set(memberName("is_passable_at_location"), method(world, args -> {
             Location location = support.toLocation(args.arg1());
             return LuaValue.valueOf(location != null && location.getBlock().isPassable());
         }));
-        world.set("is_passthrough_at_location", method(world, args -> {
+        world.set(memberName("is_passthrough_at_location"), method(world, args -> {
             Location location = support.toLocation(args.arg1());
             return LuaValue.valueOf(location != null && !location.getBlock().getType().isSolid());
         }));
-        world.set("is_on_floor_at_location", method(world, args -> {
+        world.set(memberName("is_on_floor_at_location"), method(world, args -> {
             Location location = support.toLocation(args.arg1());
             if (location == null) {
                 return LuaValue.FALSE;
@@ -126,7 +128,7 @@ final class LuaWorldTableBuilder {
             return LuaValue.valueOf(!location.getBlock().getType().isSolid()
                     && location.clone().subtract(0, 1, 0).getBlock().getType().isSolid());
         }));
-        world.set("is_standing_on_material", method(world, args -> {
+        world.set(memberName("is_standing_on_material"), method(world, args -> {
             Location location = support.toLocation(args.arg1());
             Material material = support.parseMaterial(args.checkjstring(2));
             if (location == null || material == null) {
@@ -134,15 +136,15 @@ final class LuaWorldTableBuilder {
             }
             return LuaValue.valueOf(location.clone().subtract(0, 1, 0).getBlock().getType() == material);
         }));
-        world.set("strike_lightning_at_location", method(world, args -> {
+        world.set(memberName("strike_lightning_at_location"), method(world, args -> {
             LightningSpawnBypass.strikeDamagingLightningIgnoreProtections(support.toLocation(args.arg1()));
             return LuaValue.NIL;
         }));
-        world.set("run_empowered_lightning_task_at_location", method(world, args -> {
+        world.set(memberName("run_empowered_lightning_task_at_location"), method(world, args -> {
             EnderDragonEmpoweredLightningSupport.lightningTask(support.toLocation(args.arg1()));
             return LuaValue.NIL;
         }));
-        world.set("set_world_time", method(world, args -> {
+        world.set(memberName("set_world_time"), method(world, args -> {
             Location location = args.narg() >= 2 ? support.toLocation(args.arg1()) : support.bossLocation();
             long time = args.narg() >= 2 ? args.checklong(2) : args.checklong(1);
             if (location != null && location.getWorld() != null) {
@@ -150,7 +152,7 @@ final class LuaWorldTableBuilder {
             }
             return LuaValue.NIL;
         }));
-        world.set("set_world_weather", method(world, args -> {
+        world.set(memberName("set_world_weather"), method(world, args -> {
             Location location = support.bossLocation();
             int weatherIndex = 1;
             if (args.narg() >= 2 && args.arg1().istable()) {
@@ -183,11 +185,11 @@ final class LuaWorldTableBuilder {
             }
             return LuaValue.NIL;
         }));
-        world.set("run_console_command", method(world, args -> {
+        world.set(memberName("run_console_command"), method(world, args -> {
             Bukkit.dispatchCommand(Bukkit.getConsoleSender(), args.checkjstring(1));
             return LuaValue.NIL;
         }));
-        world.set("spawn_boss_at_location", method(world, args -> {
+        world.set(memberName("spawn_boss_at_location"), method(world, args -> {
             CustomBossEntity customBossEntity = CustomBossEntity.createCustomBossEntity(args.checkjstring(1));
             if (customBossEntity == null) {
                 return LuaValue.NIL;
@@ -203,7 +205,7 @@ final class LuaWorldTableBuilder {
             }
             return LuaValue.NIL;
         }));
-        world.set("spawn_custom_boss_at_location", method(world, args -> {
+        world.set(memberName("spawn_custom_boss_at_location"), method(world, args -> {
             CustomBossEntity customBossEntity = CustomBossEntity.createCustomBossEntity(args.checkjstring(1));
             if (customBossEntity == null) {
                 return LuaValue.NIL;
@@ -232,7 +234,7 @@ final class LuaWorldTableBuilder {
             }
             return entityTables.createEntityTable(customBossEntity.getLivingEntity());
         }));
-        world.set("spawn_entity_at_location", method(world, args -> {
+        world.set(memberName("spawn_entity_at_location"), method(world, args -> {
             Location location = support.toLocation(args.arg(2));
             if (location == null || location.getWorld() == null) {
                 return LuaValue.NIL;
@@ -274,7 +276,7 @@ final class LuaWorldTableBuilder {
             }
             return entityTables.createEntityReferenceTable(entity);
         }));
-        world.set("spawn_display_at_location", method(world, args -> {
+        world.set(memberName("spawn_display_at_location"), method(world, args -> {
             Location location = support.toLocation(args.arg1());
             if (location == null || location.getWorld() == null) return LuaValue.NIL;
             LuaTable options = args.narg() >= 2 && args.arg(2).istable() ? args.arg(2).checktable() : new LuaTable();
@@ -294,7 +296,7 @@ final class LuaWorldTableBuilder {
             }
             return visual.table(() -> displayVisuals.remove(visual));
         }));
-        world.set("spawn_falling_block_at_location", method(world, args -> {
+        world.set(memberName("spawn_falling_block_at_location"), method(world, args -> {
             Location location = support.toLocation(args.arg1());
             Material material = support.parseMaterial(args.checkjstring(2));
             if (location == null || location.getWorld() == null || material == null) {
@@ -318,7 +320,7 @@ final class LuaWorldTableBuilder {
             }
             return entityTables.createEntityReferenceTable(fallingBlock);
         }));
-        world.set("spawn_reinforcement_at_location", method(world, args -> {
+        world.set(memberName("spawn_reinforcement_at_location"), method(world, args -> {
             Location location = support.toLocation(args.arg(2));
             if (location == null) {
                 return LuaValue.NIL;
@@ -335,11 +337,11 @@ final class LuaWorldTableBuilder {
             }
             return LuaValue.NIL;
         }));
-        world.set("spawn_fireworks_at_location", method(world, args -> {
+        world.set(memberName("spawn_fireworks_at_location"), method(world, args -> {
             Entity firework = support.spawnFirework(support.toLocation(args.arg1()), args.arg(2).checktable());
             return firework == null ? LuaValue.NIL : entityTables.createEntityReferenceTable(firework);
         }));
-        world.set("spawn_splash_potion_at_location", method(world, args -> {
+        world.set(memberName("spawn_splash_potion_at_location"), method(world, args -> {
             Location location = support.toLocation(args.arg1());
             if (location == null || !args.arg(2).istable()) {
                 return LuaValue.NIL;
@@ -347,7 +349,7 @@ final class LuaWorldTableBuilder {
             Entity thrownPotion = support.spawnSplashPotion(location, args.arg(2).checktable());
             return thrownPotion == null ? LuaValue.NIL : entityTables.createEntityReferenceTable(thrownPotion);
         }));
-        world.set("generate_fake_explosion", method(world, args -> {
+        world.set(memberName("generate_fake_explosion"), method(world, args -> {
             List<Location> blockLocations = new java.util.ArrayList<>();
             if (args.arg1().istable()) {
                 LuaTable locations = args.arg1().checktable();
@@ -368,7 +370,7 @@ final class LuaWorldTableBuilder {
             return LuaValue.NIL;
         }));
         ProjectileDamage.GoldNuggetBurst goldBurst = new ProjectileDamage.GoldNuggetBurst();
-        world.set("spawn_fake_gold_nugget_at_location", method(world, args -> {
+        world.set(memberName("spawn_fake_gold_nugget_at_location"), method(world, args -> {
             ProjectileDamage.FakeProjectile projectile = goldBurst.create(
                     support.toLocation(args.arg1()),
                     support.toVector(args.arg(2)));
@@ -380,7 +382,7 @@ final class LuaWorldTableBuilder {
             }
             return createFakeProjectileTable(projectile);
         }));
-        world.set("run_fake_gold_nugget_damage", method(world, args -> {
+        world.set(memberName("run_fake_gold_nugget_damage"), method(world, args -> {
             if (!args.arg1().istable()) {
                 return LuaValue.NIL;
             }
@@ -401,11 +403,11 @@ final class LuaWorldTableBuilder {
             support.runGoldNuggetDamage(projectiles);
             return LuaValue.NIL;
         }));
-        world.set("generate_player_loot", method(world, args -> {
+        world.set(memberName("generate_player_loot"), method(world, args -> {
             support.generatePlayerLoot(args.optint(1, 1));
             return LuaValue.NIL;
         }));
-        world.set("drop_bonus_coins", method(world, args -> {
+        world.set(memberName("drop_bonus_coins"), method(world, args -> {
             support.dropBonusCoins(args.optdouble(1, 2D));
             return LuaValue.NIL;
         }));

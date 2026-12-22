@@ -34,6 +34,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
+import static com.magmaguy.magmacore.scripting.tables.LuaTableSupport.memberName;
 
 /**
  * Builds the Lua table exposed as {@code context.boss} to Lua power scripts.
@@ -101,59 +104,59 @@ final class LuaBossTableBuilder {
 
         // ── Override properties/methods that need EliteEntity-level semantics ──
         String name = bossName();
-        boss.set("name", LuaValue.valueOf(name == null ? definition.getFileName() : name));
-        boss.set("uuid", LuaValue.valueOf(eliteEntity.getEliteUUID().toString()));
-        boss.set("health", LuaValue.valueOf(bossHealth()));
-        boss.set("maximum_health", LuaValue.valueOf(bossMaximumHealth()));
-        boss.set("current_location", support.toLocationTable(support.bossLocation()));
-        boss.set("is_alive", method(boss, args -> LuaValue.valueOf(isAlive(support.bossBody()) && eliteEntity.exists())));
-        boss.set("get_health", method(boss, args -> LuaValue.valueOf(bossHealth())));
-        boss.set("get_maximum_health", method(boss, args -> LuaValue.valueOf(bossMaximumHealth())));
-        boss.set("get_location", method(boss, args -> support.toLocationTable(support.bossLocation())));
-        boss.set("restore_health", method(boss, args -> {
+        boss.set(memberName("name"), LuaValue.valueOf(name == null ? definition.getFileName() : name));
+        boss.set(memberName("uuid"), LuaValue.valueOf(eliteEntity.getEliteUUID().toString()));
+        boss.set(memberName("health"), LuaValue.valueOf(bossHealth()));
+        boss.set(memberName("maximum_health"), LuaValue.valueOf(bossMaximumHealth()));
+        boss.set(memberName("current_location"), support.toLocationTable(support.bossLocation()));
+        boss.set(memberName("is_alive"), method(boss, args -> LuaValue.valueOf(isAlive(support.bossBody()) && eliteEntity.exists())));
+        boss.set(memberName("get_health"), method(boss, args -> LuaValue.valueOf(bossHealth())));
+        boss.set(memberName("get_maximum_health"), method(boss, args -> LuaValue.valueOf(bossMaximumHealth())));
+        boss.set(memberName("get_location"), method(boss, args -> support.toLocationTable(support.bossLocation())));
+        boss.set(memberName("restore_health"), method(boss, args -> {
             eliteEntity.heal(args.checkdouble(1));
             return LuaValue.NIL;
         }));
-        boss.set("add_tag", method(boss, args -> {
+        boss.set(memberName("add_tag"), method(boss, args -> {
             eliteEntity.addTag(args.checkjstring(1));
             entityTables.scheduleTagRemoval(support.bossBody(), args.optint(2, 0), args.checkjstring(1));
             return LuaValue.NIL;
         }));
-        boss.set("remove_tag", method(boss, args -> {
+        boss.set(memberName("remove_tag"), method(boss, args -> {
             eliteEntity.removeTag(args.checkjstring(1));
             return LuaValue.NIL;
         }));
-        boss.set("has_tag", method(boss, args -> LuaValue.valueOf(bossHasTag(args.checkjstring(1)))));
-        boss.set("get_nearby_elites", method(boss,
+        boss.set(memberName("has_tag"), method(boss, args -> LuaValue.valueOf(bossHasTag(args.checkjstring(1)))));
+        boss.set(memberName("get_nearby_elites"), method(boss,
                 args -> nearbyEliteTables(args.checkdouble(1))));
         // Renames the elite itself, so its health boss bar follows; set_custom_name only changes the nametag.
-        boss.set("set_name", method(boss, args -> LuaValue.valueOf(eliteEntity.rename(args.checkjstring(1)))));
-        boss.set("reset_custom_name", method(boss, args -> {
+        boss.set(memberName("set_name"), method(boss, args -> LuaValue.valueOf(eliteEntity.rename(args.checkjstring(1)))));
+        boss.set(memberName("reset_custom_name"), method(boss, args -> {
             if (support.bossBody() != null) {
                 support.bossBody().setCustomName(eliteEntity.getName());
             }
             return LuaValue.NIL;
         }));
         // Override sound/particle to use support.bossLocation() (works even if entity ref is stale)
-        boss.set("play_sound_at_self", method(boss, args -> {
+        boss.set(memberName("play_sound_at_self"), method(boss, args -> {
             support.playSound(support.bossLocation(), args.checkjstring(1), resolveVolume(args), resolvePitch(args));
             return LuaValue.NIL;
         }));
-        boss.set("play_sound_at_entity", method(boss, args -> {
+        boss.set(memberName("play_sound_at_entity"), method(boss, args -> {
             support.playSound(support.bossLocation(), args.checkjstring(1), resolveVolume(args), resolvePitch(args));
             return LuaValue.NIL;
         }));
-        boss.set("spawn_particle_at_self", method(boss, args -> {
+        boss.set(memberName("spawn_particle_at_self"), method(boss, args -> {
             support.spawnParticle(support.bossLocation(), args.arg(1), args.optint(2, 1));
             return LuaValue.NIL;
         }));
-        boss.set("play_model_animation", method(boss, args -> {
+        boss.set(memberName("play_model_animation"), method(boss, args -> {
             if (eliteEntity instanceof CustomBossEntity customBossEntity && customBossEntity.getCustomModel() != null) {
                 customBossEntity.getCustomModel().playAnimationByName(args.checkjstring(1));
             }
             return LuaValue.NIL;
         }));
-        boss.set("navigate_to_location", method(boss, args -> {
+        boss.set(memberName("navigate_to_location"), method(boss, args -> {
             if (eliteEntity instanceof CustomBossEntity customBossEntity) {
                 Location destination = support.toLocation(args.arg1());
                 if (destination != null) {
@@ -164,32 +167,32 @@ final class LuaBossTableBuilder {
         }));
 
         // ── Boss-only properties ──
-        boss.set("level", LuaValue.valueOf(bossLevel()));
-        boss.set("damager_count", LuaValue.valueOf(bossDamagerCount()));
-        boss.set("is_in_combat", LuaValue.valueOf(!support.isDeathPhase() && eliteEntity.isInCombat()));
-        boss.set("exists", LuaValue.valueOf(!support.isDeathPhase() && eliteEntity.exists()));
-        boss.set("get_damager_count", method(boss, args -> LuaValue.valueOf(bossDamagerCount())));
+        boss.set(memberName("level"), LuaValue.valueOf(bossLevel()));
+        boss.set(memberName("damager_count"), LuaValue.valueOf(bossDamagerCount()));
+        boss.set(memberName("is_in_combat"), LuaValue.valueOf(!support.isDeathPhase() && eliteEntity.isInCombat()));
+        boss.set(memberName("exists"), LuaValue.valueOf(!support.isDeathPhase() && eliteEntity.exists()));
+        boss.set(memberName("get_damager_count"), method(boss, args -> LuaValue.valueOf(bossDamagerCount())));
         VarArgFunction remove = method(boss, args -> {
             if (!eliteEntity.isDying() && !eliteEntity.isBeingRemoved())
                 eliteEntity.remove(RemovalReason.OTHER);
             return LuaValue.NIL;
         });
-        boss.set("despawn", remove);
-        boss.set("remove", remove);
-        boss.set("patrol_pause", method(boss,
+        boss.set(memberName("despawn"), remove);
+        boss.set(memberName("remove"), remove);
+        boss.set(memberName("patrol_pause"), method(boss,
                 args -> LuaValue.valueOf(PatrolService.pause(eliteEntity))));
-        boss.set("patrol_resume", method(boss,
+        boss.set(memberName("patrol_resume"), method(boss,
                 args -> LuaValue.valueOf(PatrolService.resume(eliteEntity))));
-        boss.set("hold", method(boss, args -> LuaValue.valueOf(
+        boss.set(memberName("hold"), method(boss, args -> LuaValue.valueOf(
                 PatrolService.hold(eliteEntity, patrolOffset(args)))));
-        boss.set("walk_to", method(boss, args -> LuaValue.valueOf(
+        boss.set(memberName("walk_to"), method(boss, args -> LuaValue.valueOf(
                 PatrolService.walkTo(eliteEntity, patrolOffset(args)))));
-        boss.set("teleport", method(boss, args -> LuaValue.valueOf(
+        boss.set(memberName("teleport"), method(boss, args -> LuaValue.valueOf(
                 PatrolService.teleport(eliteEntity, patrolOffset(args)))));
-        boss.set("get_ender_dragon_phase", method(boss, args -> support.bossBody() instanceof EnderDragon enderDragon
+        boss.set(memberName("get_ender_dragon_phase"), method(boss, args -> support.bossBody() instanceof EnderDragon enderDragon
                 ? LuaValue.valueOf(enderDragon.getPhase().name())
                 : LuaValue.NIL));
-        boss.set("set_ender_dragon_phase", method(boss, args -> {
+        boss.set(memberName("set_ender_dragon_phase"), method(boss, args -> {
             if (support.bossBody() instanceof EnderDragon enderDragon) {
                 EnderDragon.Phase phase = support.parseEnum(args.checkjstring(1), EnderDragon.Phase.class, null);
                 if (phase != null) {
@@ -198,8 +201,8 @@ final class LuaBossTableBuilder {
             }
             return LuaValue.NIL;
         }));
-        boss.set("has_mount", method(boss, args -> LuaValue.valueOf(resolveBossMountEntity() != null)));
-        boss.set("get_mount", method(boss, args -> {
+        boss.set(memberName("has_mount"), method(boss, args -> LuaValue.valueOf(resolveBossMountEntity() != null)));
+        boss.set(memberName("get_mount"), method(boss, args -> {
             Entity mountEntity = resolveBossMountEntity();
             LuaValue mountTable = mountEntity == null ? LuaValue.NIL : entityTables.createEntityReferenceTable(mountEntity);
             if (mountTable.istable()) {
@@ -207,7 +210,7 @@ final class LuaBossTableBuilder {
             }
             return mountTable;
         }));
-        boss.set("set_mount", method(boss, args -> {
+        boss.set(memberName("set_mount"), method(boss, args -> {
             Entity mountEntity = support.resolveEntityReference(args.arg1());
             return LuaValue.valueOf(entityTables.mountPassenger(mountEntity, support.bossBody()));
         }));
@@ -215,48 +218,48 @@ final class LuaBossTableBuilder {
             LivingEntity livingEntity = support.bossBody();
             return LuaValue.valueOf(livingEntity != null && livingEntity.leaveVehicle());
         });
-        boss.set("clear_mount", clearMount);
-        boss.set("dismount", clearMount);
+        boss.set(memberName("clear_mount"), clearMount);
+        boss.set(memberName("dismount"), clearMount);
 
         // ── Boss-only methods ──
-        boss.set("start_tracking_fireball_system", method(boss, args -> {
+        boss.set(memberName("start_tracking_fireball_system"), method(boss, args -> {
             if (support.bossBody() instanceof Monster monster) {
                 startTrackingFireballs(monster, args.optdouble(1, 0.5));
             }
             return LuaValue.NIL;
         }));
-        boss.set("handle_spirit_walk_damage", method(boss, args -> {
+        boss.set(memberName("handle_spirit_walk_damage"), method(boss, args -> {
             EntityDamageEvent.DamageCause cause = support.parseEnum(args.checkjstring(1), EntityDamageEvent.DamageCause.class, null);
             SpiritWalkSupport.handleBossDamaged(eliteEntity, cause);
             return LuaValue.NIL;
         }));
-        boss.set("shield_wall_is_active", method(boss, args -> {
+        boss.set(memberName("shield_wall_is_active"), method(boss, args -> {
             LuaPowerSupport.DeathState dead = support.deathState();
             return LuaValue.valueOf(dead != null ? dead.shieldWallActive() : ShieldWallSupport.isActive(eliteEntity));
         }));
-        boss.set("initialize_shield_wall", method(boss, args -> {
+        boss.set(memberName("initialize_shield_wall"), method(boss, args -> {
             ShieldWallSupport.initialize(eliteEntity, args.optint(1, 1));
             return LuaValue.NIL;
         }));
-        boss.set("shield_wall_absorb_damage", method(boss, args -> {
+        boss.set(memberName("shield_wall_absorb_damage"), method(boss, args -> {
             Player player = support.resolvePlayerReference(args.arg1());
             if (player == null) {
                 return LuaValue.FALSE;
             }
             return LuaValue.valueOf(ShieldWallSupport.preventDamage(player, eliteEntity, args.checkdouble(2)));
         }));
-        boss.set("deactivate_shield_wall", method(boss, args -> {
+        boss.set(memberName("deactivate_shield_wall"), method(boss, args -> {
             ShieldWallSupport.deactivate(eliteEntity);
             return LuaValue.NIL;
         }));
-        boss.set("start_zombie_necronomicon", method(boss, args -> {
+        boss.set(memberName("start_zombie_necronomicon"), method(boss, args -> {
             LivingEntity target = support.resolveLivingEntityReference(args.arg1());
             if (target != null) {
                 ZombieNecronomiconSupport.handleBossDamagedByPlayer(eliteEntity, target, args.checkjstring(2));
             }
             return LuaValue.NIL;
         }));
-        boss.set("send_message", method(boss, args -> {
+        boss.set(memberName("send_message"), method(boss, args -> {
             if (support.bossLocation() == null || support.bossLocation().getWorld() == null) {
                 return LuaValue.NIL;
             }
@@ -270,31 +273,31 @@ final class LuaBossTableBuilder {
             }
             return LuaValue.NIL;
         }));
-        boss.set("get_nearby_players", method(boss, args -> getNearbyPlayers(args.checkdouble(1))));
-        boss.set("get_target_player", method(boss, args -> {
+        boss.set(memberName("get_nearby_players"), method(boss, args -> getNearbyPlayers(args.checkdouble(1))));
+        boss.set(memberName("get_target_player"), method(boss, args -> {
             if (support.bossBody() instanceof Mob mob && mob.getTarget() instanceof Player player) {
                 return entityTables.createPlayerTable(player);
             }
             return LuaValue.NIL;
         }));
-        boss.set("get_nearby_players_in_zone", method(boss, args -> getPlayersInZone(args.arg1())));
-        boss.set("spawn_particles_in_zone", method(boss, args -> {
+        boss.set(memberName("get_nearby_players_in_zone"), method(boss, args -> getPlayersInZone(args.arg1())));
+        boss.set(memberName("spawn_particles_in_zone"), method(boss, args -> {
             spawnParticlesInZone(args.arg1(), false, support.toParticleSpec(args), args.optdouble(8, 1.0));
             return LuaValue.NIL;
         }));
-        boss.set("spawn_particles_in_zone_border", method(boss, args -> {
+        boss.set(memberName("spawn_particles_in_zone_border"), method(boss, args -> {
             spawnParticlesInZone(args.arg1(), true, support.toParticleSpec(args), args.optdouble(8, 1.0));
             return LuaValue.NIL;
         }));
-        boss.set("get_particles_from_self_toward_zone", method(boss, args ->
+        boss.set(memberName("get_particles_from_self_toward_zone"), method(boss, args ->
                 buildDirectionalParticles(args.arg1(), args.checkjstring(2), support.bossLocation(), false, args.optdouble(3, 0.1))));
-        boss.set("get_particles_toward_self", method(boss, args ->
+        boss.set(memberName("get_particles_toward_self"), method(boss, args ->
                 buildDirectionalParticles(args.arg1(), args.checkjstring(2), support.bossLocation(), true, args.optdouble(3, 0.1))));
-        boss.set("spawn_particles_with_vector", method(boss, args -> {
+        boss.set(memberName("spawn_particles_with_vector"), method(boss, args -> {
             spawnDirectionalParticles(args.arg1());
             return LuaValue.NIL;
         }));
-        boss.set("summon_reinforcement", method(boss, args -> {
+        boss.set(memberName("summon_reinforcement"), method(boss, args -> {
             Location location = chooseZoneLocation(args.arg(2));
             if (location == null) {
                 location = support.bossLocation();
@@ -304,7 +307,7 @@ final class LuaBossTableBuilder {
                     ? LuaValue.NIL
                     : entityTables.createEntityTable(reinforcement.getLivingEntity());
         }));
-        boss.set("summon_projectile", method(boss, args -> {
+        boss.set(memberName("summon_projectile"), method(boss, args -> {
             Location origin = support.toLocation(args.arg(2));
             Location destination = support.toLocation(args.arg(3));
             if (origin == null || destination == null || origin.getWorld() == null) {
@@ -702,6 +705,10 @@ final class LuaBossTableBuilder {
             "summon_reinforcement",
             "summon_projectile");
 
+    // The answer for each boss member name, which every boss table asks again. Filled before a script sees the table,
+    // so it holds only the names our builders set: guardBodyCalls must stay at the end of build().
+    private static final Map<LuaValue, Boolean> RUNS_IN_DEATH_PHASE = new ConcurrentHashMap<>();
+
     static boolean runsInDeathPhase(String key) {
         return key.startsWith("get_") || key.startsWith("is_") || key.startsWith("has_")
                 || DEATH_PHASE_CALLS.contains(key);
@@ -718,7 +725,7 @@ final class LuaBossTableBuilder {
             Varargs next = boss.next(key);
             key = next.arg1();
             if (key.isnil()) break;
-            if (key.isstring() && next.arg(2).isfunction() && !runsInDeathPhase(key.tojstring())) {
+            if (key.isstring() && next.arg(2).isfunction() && !RUNS_IN_DEATH_PHASE.computeIfAbsent(key, member -> runsInDeathPhase(member.tojstring()))) {
                 keys.add(key);
             }
         }

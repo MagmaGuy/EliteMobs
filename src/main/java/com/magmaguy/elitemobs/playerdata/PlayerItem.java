@@ -81,8 +81,8 @@ public class PlayerItem {
             return fillNullItem();
         }
 
-        // Resolving the skill copies the item's whole meta. This runs for all six slots several times per hit, so
-        // the item is compared first and an unchanged one keeps the skill its material gave it.
+        // Resolving the skill copies the item's whole meta on a server whose items cannot be read in place. This runs
+        // for all six slots several times per hit, so an unchanged item keeps the skill its material gave it.
         boolean sameItem = !cachedItemIsEmpty && itemStack.isSimilar(this.itemStack);
         if (!sameItem) skillSource = SkillSource.UNREAD;
         GearRestrictionHandler.RestrictionContext restrictionContext = skillSource == SkillSource.MATERIAL
@@ -125,7 +125,7 @@ public class PlayerItem {
         }
 
         // Skill-based gear restriction check
-        if (!GearRestrictionHandler.canEquip(player, itemStack)) {
+        if (!GearRestrictionHandler.canEquip(itemStack, restrictionContext)) {
             GearRestrictionHandler.sendRestrictionMessage(player, itemStack);
             GearRestrictionHandler.unequip(player, itemStack);
             return fillNullItem();

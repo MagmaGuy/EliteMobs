@@ -45,6 +45,8 @@ import com.magmaguy.magmacore.shaded.luaj.vm2.lib.VarArgFunction;
 import java.util.*;
 import java.util.function.BiPredicate;
 
+import static com.magmaguy.magmacore.scripting.tables.LuaTableSupport.memberName;
+
 final class LuaPowerSupport {
     private static final double MAX_LOCAL_QUERY_HALF_EXTENT = 128;
 
@@ -148,16 +150,16 @@ final class LuaPowerSupport {
     LuaTable toLocationTable(Location location) {
         LuaTable table = new LuaTable();
         if (location == null) return table;
-        table.set("x", LuaValue.valueOf(location.getX()));
-        table.set("y", LuaValue.valueOf(location.getY()));
-        table.set("z", LuaValue.valueOf(location.getZ()));
-        table.set("yaw", LuaValue.valueOf(location.getYaw()));
-        table.set("pitch", LuaValue.valueOf(location.getPitch()));
-        table.set("direction", toVectorTable(location.getDirection()));
+        table.set(memberName("x"), LuaValue.valueOf(location.getX()));
+        table.set(memberName("y"), LuaValue.valueOf(location.getY()));
+        table.set(memberName("z"), LuaValue.valueOf(location.getZ()));
+        table.set(memberName("yaw"), LuaValue.valueOf(location.getYaw()));
+        table.set(memberName("pitch"), LuaValue.valueOf(location.getPitch()));
+        table.set(memberName("direction"), toVectorTable(location.getDirection()));
         if (location.getWorld() != null) {
-            table.set("world", LuaValue.valueOf(location.getWorld().getName()));
+            table.set(memberName("world"), LuaValue.valueOf(location.getWorld().getName()));
         }
-        table.set("add", new VarArgFunction() {
+        table.set(memberName("add"), new VarArgFunction() {
             @Override
             public Varargs invoke(Varargs args) {
                 LuaTable target = args.arg1().istable() ? args.arg1().checktable() : table;
@@ -220,9 +222,9 @@ final class LuaPowerSupport {
         if (vector == null) {
             return table;
         }
-        table.set("x", LuaValue.valueOf(vector.getX()));
-        table.set("y", LuaValue.valueOf(vector.getY()));
-        table.set("z", LuaValue.valueOf(vector.getZ()));
+        table.set(memberName("x"), LuaValue.valueOf(vector.getX()));
+        table.set(memberName("y"), LuaValue.valueOf(vector.getY()));
+        table.set(memberName("z"), LuaValue.valueOf(vector.getZ()));
         return table;
     }
 

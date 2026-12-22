@@ -2,6 +2,7 @@ package com.magmaguy.elitemobs.skills;
 
 import com.magmaguy.freeminecraftmodels.api.magic.MagicWeaponAPI;
 import com.magmaguy.freeminecraftmodels.api.magic.MagicWeaponKind;
+import com.magmaguy.magmacore.util.ItemDataReader;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -30,26 +31,22 @@ public final class WeaponIdentityResolver {
 
     public static WeaponResolution resolve(@Nullable ItemStack itemStack) {
         if (itemStack == null || itemStack.getType().isAir()) return new WeaponResolution.NotWeapon();
-        // A stack without item meta has no FMM id to read; skip copying an empty meta.
-        ItemMeta itemMeta = itemStack.hasItemMeta() ? itemStack.getItemMeta() : null;
-        if (itemMeta != null) {
-            String storedValue = itemMeta.getPersistentDataContainer().get(FMM_ITEM_ID, PersistentDataType.STRING);
-            if (storedValue != null) {
-                NamespacedKey id = NamespacedKey.fromString("freeminecraftmodels:" + storedValue);
-                MagicWeaponKind kind = null;
-                boolean knownItem = false;
-                if (Bukkit.getPluginManager().isPluginEnabled("FreeMinecraftModels")) {
-                    try {
-                        kind = MagicWeaponAPI.weaponKind(storedValue);
-                        knownItem = com.magmaguy.freeminecraftmodels.api.ScriptedItemAPI.isValidItemId(storedValue);
-                    }
-                    catch (LinkageError incompatibleFmm) { /* The integration reports incompatible providers. */ }
+        String storedValue = ItemDataReader.readString(itemStack, FMM_ITEM_ID);
+        if (storedValue != null) {
+            NamespacedKey id = NamespacedKey.fromString("freeminecraftmodels:" + storedValue);
+            MagicWeaponKind kind = null;
+            boolean knownItem = false;
+            if (Bukkit.getPluginManager().isPluginEnabled("FreeMinecraftModels")) {
+                try {
+                    kind = MagicWeaponAPI.weaponKind(storedValue);
+                    knownItem = com.magmaguy.freeminecraftmodels.api.ScriptedItemAPI.isValidItemId(storedValue);
                 }
-                if (!knownItem || id == null) return new WeaponResolution.InvalidExplicit(storedValue, id);
-                if (kind != null) {
-                    SkillType skill = kind == MagicWeaponKind.WAND ? SkillType.WANDS : SkillType.STAVES;
-                    return new WeaponResolution.Resolved(new WeaponIdentity(id, skill));
-                }
+                catch (LinkageError incompatibleFmm) { /* The integration reports incompatible providers. */ }
+            }
+            if (!knownItem || id == null) return new WeaponResolution.InvalidExplicit(storedValue, id);
+            if (kind != null) {
+                SkillType skill = kind == MagicWeaponKind.WAND ? SkillType.WANDS : SkillType.STAVES;
+                return new WeaponResolution.Resolved(new WeaponIdentity(id, skill));
             }
         }
 
@@ -61,7 +58,7 @@ public final class WeaponIdentityResolver {
 
     /** Whether FMM owns this item's identity. Without its id, the material alone decides the skill. */
     public static boolean hasFmmItemId(@Nullable ItemStack itemStack) {
-        if (itemStack == null || !itemStack.hasItemMeta()) return false;
+        if (!ItemDataReader.mayCarry(itemStack, FMM_ITEM_ID)) return false;
         ItemMeta itemMeta = itemStack.getItemMeta();
         return itemMeta != null && itemMeta.getPersistentDataContainer().has(FMM_ITEM_ID, PersistentDataType.STRING);
     }
