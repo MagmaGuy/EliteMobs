@@ -2,6 +2,7 @@ package com.magmaguy.elitemobs.quests.menus;
 
 import com.magmaguy.elitemobs.config.DefaultConfig;
 import com.magmaguy.elitemobs.config.EconomySettingsConfig;
+import com.magmaguy.elitemobs.config.QuestsConfig;
 import com.magmaguy.elitemobs.items.ItemDisplayNames;
 import com.magmaguy.elitemobs.items.customloottable.CurrencyCustomLootEntry;
 import com.magmaguy.elitemobs.items.customloottable.EliteCustomLootEntry;
@@ -169,17 +170,26 @@ public class QuestMenu {
                 .replace("$chance", String.valueOf(entry == null ? 100 : (int) (entry.getChance() * 100))));
     }
 
+    /**
+     * Whether a quest menu may turn this quest in. The NPC is null when the menu was not opened by one, such as from /em:
+     * finished quests can then only be turned in when requireQuestTurnIn is off.
+     */
+    static boolean canTurnIn(Quest quest, NPCEntity npcEntity) {
+        if (!quest.isAccepted() || !quest.getQuestObjectives().isOver()) return false;
+        if (!QuestsConfig.isRequireQuestTurnIn()) return true;
+        return npcEntity != null &&
+                (quest instanceof DynamicQuest ||
+                        quest instanceof CustomQuest &&
+                                quest.getQuestTaker().equals(npcEntity.getNPCsConfigFields().getFilename()));
+    }
+
     private static TextComponent generateAccept(Quest quest, NPCEntity npcEntity) {
         //Before quest was accepted
         if (!quest.isAccepted())
             return initialQuestAccept(quest);
 
         //Quest is complete, turn in placeholder
-        if (npcEntity != null &&
-                quest.getQuestObjectives().isOver() &&
-                (quest instanceof DynamicQuest ||
-                        quest instanceof CustomQuest &&
-                                quest.getQuestTaker().equals(npcEntity.getNPCsConfigFields().getFilename())))
+        if (canTurnIn(quest, npcEntity))
             return questAcceptComplete(quest);
 
         //Quest has begun but is either not over or the player is not talking to the turn in npc

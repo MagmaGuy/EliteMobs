@@ -52,7 +52,7 @@ public class QuestCommand {
             Quest.stopPlayerQuest(player, questID);
             return;
         }
-        //Abandoning starts the quest's full cooldown (which can run to days), so a
+        //Abandoning loses all progress on the quest, so a
         //misclick on [Abandon] is expensive — every abandon now requires an explicit
         //confirmation click before anything happens.
         //Bedrock players (Geyser) cannot click the chat prompt below, so they confirm

@@ -11,7 +11,7 @@ import java.util.List;
 /**
  * Second half of the abandon flow: {@code /em quest leave} now only sends the
  * confirmation prompt, and the prompt's click runs this command. Exists because
- * abandoning starts the quest's full cooldown, and players were losing quests to
+ * abandoning loses all progress on the quest, and players were losing quests to
  * a single misclick on [Abandon] while trying to turn them in.
  */
 public class QuestLeaveConfirmedCommand extends AdvancedCommand {

@@ -367,8 +367,8 @@ public class QuestInventoryMenu {
                         Quest quest = questInventory.quest;
                         if (!quest.isAccepted())
                             QuestCommand.joinQuest(quest.getQuestID().toString(), player);
-                        else if (!quest.getQuestObjectives().isOver()) {
-                            // Abandoning starts the quest's full cooldown, so the first click only arms the
+                        else if (questInventory.abandonArmed || !QuestMenu.canTurnIn(quest, questInventory.npcEntity)) {
+                            // Abandoning loses the quest's progress, so the first click only arms the
                             // button and keeps the menu open. Confirming here instead of in chat works for
                             // Bedrock players, who cannot click chat messages.
                             if (!questInventory.abandonArmed) {

@@ -43,8 +43,8 @@ class QuestInventoryAbandonTest {
     private static final int ABANDON_SLOT = 26;
     private static final Map<String, Object> CONFIG = Map.of(
             "questAbandonArmedName", "&4&lClick again to abandon",
-            "questAbandonArmedLore", List.of("&cAbandoning &f$questName", "&cstarts its full cooldown!"),
-            "questAbandonConfirmationText", "&cAbandoning &f$questName &cstarts its full cooldown! [Confirm]",
+            "questAbandonArmedLore", List.of("&cAbandoning &f$questName", "&closes all its progress!"),
+            "questAbandonConfirmationText", "&cAbandoning &f$questName &closes all its progress! [Confirm]",
             "questAbandonConfirmationHover", "&cThis cannot be undone!");
 
     private final Map<String, Object> previousConfig = new HashMap<>();

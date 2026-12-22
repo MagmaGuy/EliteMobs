@@ -492,9 +492,9 @@ public class QuestsConfig extends ConfigurationFile {
 
         questAbandonConfirmationText = ConfigurationEngine.setString(
                 List.of("Sets the confirmation message shown when a player clicks to abandon a quest.",
-                        "Abandoning starts the quest's full cooldown, so it requires a second click to confirm."),
+                        "Abandoning loses the quest's progress, so it requires a second click to confirm."),
                 file, fileConfiguration, "questAbandonConfirmationText",
-                "&cAbandoning &f$questName &cstarts its full cooldown! &4&l[Click here to confirm abandoning]", true);
+                "&cAbandoning &f$questName &closes all its progress! &4&l[Click here to confirm abandoning]", true);
         questAbandonConfirmationHover = ConfigurationEngine.setString(
                 List.of("Sets the hover message of the quest abandon confirmation."),
                 file, fileConfiguration, "questAbandonConfirmationHover", "&cThis cannot be undone!", true);
@@ -505,7 +505,7 @@ public class QuestsConfig extends ConfigurationFile {
         questAbandonArmedLore = ConfigurationEngine.setList(
                 List.of("Sets the description of the quest menu's abandon button after its first click. $questName is the quest's name."),
                 file, fileConfiguration, "questAbandonArmedLore",
-                List.of("&cAbandoning &f$questName", "&cstarts its full cooldown!", "&7Click anything else or close", "&7the menu to cancel."), true);
+                List.of("&cAbandoning &f$questName", "&closes all its progress!", "&7Click anything else or close", "&7the menu to cancel."), true);
 
         noQuestDestinationFound = ConfigurationEngine.setString(
                 List.of("Sets the message that appears when the destination of the quest could not be found."),
