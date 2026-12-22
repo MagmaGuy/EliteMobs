@@ -9,8 +9,10 @@ import com.magmaguy.elitemobs.skills.SkillType;
 import com.magmaguy.elitemobs.skills.SkillXPCalculator;
 import com.magmaguy.elitemobs.skills.WeaponIdentityResolver;
 import com.magmaguy.magmacore.util.ChatColorConverter;
+import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.PlayerInventory;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -112,6 +114,27 @@ public class GearRestrictionHandler {
                 .replace("$skillType", SkillBonusMenuConfig.getSkillTypeDisplayName(skillType));
 
         player.sendMessage(ChatColorConverter.convert(message));
+    }
+
+    /**
+     * Takes refused gear out of its equipment slot and back into the inventory. Without room for it, the item drops
+     * where only this player can pick it up.
+     */
+    public static void unequip(Player player, ItemStack itemStack) {
+        ItemStack returned = itemStack.clone();
+        itemStack.setAmount(0);
+        PlayerInventory inventory = player.getInventory();
+        // Main inventory first, then the hotbar. Never the held slot, where it would be refused again.
+        for (int i = 0; i < 36 && !player.isDead(); i++) {
+            int slot = (i + 9) % 36;
+            if (slot == inventory.getHeldItemSlot()) continue;
+            ItemStack current = inventory.getItem(slot);
+            if (current != null && !current.getType().isAir()) continue;
+            inventory.setItem(slot, returned);
+            return;
+        }
+        Item dropped = player.getWorld().dropItem(player.getLocation(), returned);
+        dropped.setOwner(player.getUniqueId());
     }
 
     public record RestrictionContext(boolean enabled,

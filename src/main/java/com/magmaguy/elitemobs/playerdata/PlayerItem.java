@@ -112,9 +112,7 @@ public class PlayerItem {
         // Skill-based gear restriction check
         if (!GearRestrictionHandler.canEquip(player, itemStack)) {
             GearRestrictionHandler.sendRestrictionMessage(player, itemStack);
-            // Drop the item instead of just removing it
-            player.getWorld().dropItem(player.getLocation(), itemStack);
-            itemStack.setAmount(0);
+            GearRestrictionHandler.unequip(player, itemStack);
             return fillNullItem();
         }
 
