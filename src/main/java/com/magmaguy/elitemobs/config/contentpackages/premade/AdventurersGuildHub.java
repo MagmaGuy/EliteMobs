@@ -17,11 +17,9 @@ public class AdventurersGuildHub extends ContentPackagesConfigFields {
                 true,
                 "em_adventurers_guild,208.5,88,236.5,-80,0",
                 24,
-                "Difficulty: &cHard\n" +
-                        "$bossCount level $lowestTier Big Boss!\n" +
-                        "&6Face fierce beasts at their home turf!",
-                "&8[EM] &aYou have entered the Beast Sanctuary! Beware of what prowls here!",
-                "&8[EM] &aYou've left the Beast Sanctuary! Did you take trophies?",
+                "&6The hub for quests, shops and travel!",
+                "&8[EM] &aYou have entered the Adventurers Guild!",
+                "&8[EM] &aYou have left the Adventurers Guild!",
                 "em_adventurers_guild",
                 false);
         setSetupMenuDescription(List.of(

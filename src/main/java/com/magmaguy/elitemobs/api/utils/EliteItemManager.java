@@ -206,10 +206,10 @@ public class EliteItemManager {
     }
 
     /**
-     * Calculates the total DPS. This adds base damage to elite damage.
+     * Calculates how much DPS the elite damage adds. The base damage of the item is not included.
      *
      * @param itemStack ItemStack to scan
-     * @return EDPS value
+     * @return Bonus DPS above the item's base DPS, 0 if there is none
      */
     public static double getTotalDPS(@Nullable ItemStack itemStack) {
         if (itemStack == null) return 0;
