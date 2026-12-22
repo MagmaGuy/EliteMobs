@@ -1,6 +1,7 @@
 package com.magmaguy.elitemobs.pathfinding;
 
 import com.magmaguy.easyminecraftgoals.NMSManager;
+import com.magmaguy.easyminecraftgoals.constants.OverridableWanderPriority;
 import com.magmaguy.easyminecraftgoals.events.WanderBackToPointEndEvent;
 import com.magmaguy.easyminecraftgoals.events.WanderBackToPointStartEvent;
 import com.magmaguy.easyminecraftgoals.internal.AbstractWanderBackToPoint;
@@ -36,6 +37,20 @@ public class Navigation implements Listener {
     private static final HashMap<RegionalBossEntity, AbstractWanderBackToPoint> softLeashes = new HashMap<>();
     private static final HashMap<RegionalBossEntity, AbstractWanderBackToPoint> hardLeashes = new HashMap<>();
     private static final LeashReturnTracker activeLeashReturns = new LeashReturnTracker();
+
+    /**
+     * Whether the native leash goals can run on this boss's body. A behavior program switches the body's own goals
+     * off, and MagmaCore has no goal priority for some mob types; those bosses need the leash task instead.
+     */
+    public static boolean canUseLeashAI(RegionalBossEntity regionalBossEntity) {
+        if (regionalBossEntity.isBehaviorControlled()) return false;
+        // Ender dragons are deliberately never leashed; both goals skip them.
+        String type = regionalBossEntity.getLivingEntity().getType().name();
+        if (type.equals(EntityType.ENDER_DRAGON.name())) return true;
+        for (OverridableWanderPriority supported : OverridableWanderPriority.values())
+            if (supported.name().equals(type)) return true;
+        return false;
+    }
 
     public static void addSoftLeashAI(RegionalBossEntity regionalBossEntity) {
         if (NMSManager.getAdapter() == null) return;

@@ -362,11 +362,15 @@ public class RegionalBossEntity extends CustomBossEntity {
         leashTask = Bukkit.getScheduler().runTaskTimer(MetadataHandler.PLUGIN, () -> {
             try {
                 if (!isValid()) {
-                    cancelLeash();
+                    // A behavior boss takes its body back when its chunk loads, without spawning again.
+                    if (!hasSuspendedMindBody()) cancelLeash();
                     return;
                 }
-                if (getLivingEntity().getLocation().distanceSquared(spawnLocation) > Math.pow(leashRadius, 2))
-                    SpiritWalkSupport.spiritWalkRegionalBossAnimation(regionalBossEntity, getLivingEntity().getLocation(), getSpawnLocation());
+                Location bossLocation = getLivingEntity().getLocation();
+                Location anchor = PatrolService.leashAnchor(regionalBossEntity, bossLocation).orElse(getSpawnLocation());
+                if (!bossLocation.getWorld().equals(anchor.getWorld())) return;
+                if (bossLocation.distanceSquared(anchor) > Math.pow(leashRadius, 2))
+                    SpiritWalkSupport.spiritWalkRegionalBossAnimation(regionalBossEntity, bossLocation, anchor);
             } catch (Exception ex) {
                 ex.printStackTrace();
                 Logger.warn("Leash task errored!");
@@ -408,12 +412,12 @@ public class RegionalBossEntity extends CustomBossEntity {
         this.isRespawning = false;
         if (!ItemSettingsConfig.isRegionalBossesDropVanillaLoot())
             super.vanillaLoot = false;
-        if (NMSManager.isEnabled()) {
-            if (livingEntity != null && leashRadius > 0) {
+        if (NMSManager.isEnabled() && Navigation.canUseLeashAI(this)) {
+            if (leashRadius > 0) {
                 Navigation.addSoftLeashAI(this);
                 Navigation.addHardLeashAI(this);
             }
-        } else if (livingEntity != null)
+        } else
             checkLeash();
     }
 
@@ -438,6 +442,7 @@ public class RegionalBossEntity extends CustomBossEntity {
                     permanentlyRemove();
                     break;
                 case DEATH:
+                case KILL_COMMAND:
                 case BOSS_TIMEOUT:
                     //this is used for 1-time regional bosses, such as the ones spawned by BetterStructures
                     //Temporary regionals (reinforcement summons) can never respawn - their cooldown
@@ -469,7 +474,7 @@ public class RegionalBossEntity extends CustomBossEntity {
                     //The elite continues to exist through these - never a terminal removal.
                     break;
                 default:
-                    //WORLD_UNLOAD, SHUTDOWN, KILL_COMMAND, REINFORCEMENT_CULL, ARENA_RESET and the
+                    //WORLD_UNLOAD, SHUTDOWN, REINFORCEMENT_CULL, ARENA_RESET and the
                     //remaining terminal reasons: temporary regionals must be fully removed.
                     if (isTemporary()) permanentlyRemove();
                     break;

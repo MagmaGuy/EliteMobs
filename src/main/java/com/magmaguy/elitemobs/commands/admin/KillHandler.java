@@ -17,7 +17,9 @@ public class KillHandler {
     public static void killAggressiveMobs(CommandSender commandSender) {
         int counter = 0;
         for (EliteEntity eliteEntity : new ArrayList<>(EntityTracker.getEliteMobEntities().values())) {
-            eliteEntity.remove(RemovalReason.OTHER);
+            // World Bosses stay tracked while they wait to respawn or for their chunk to load. Those aren't alive.
+            if (eliteEntity.getLivingEntity() == null) continue;
+            eliteEntity.remove(RemovalReason.KILL_COMMAND);
             counter++;
         }
         commandSender.sendMessage(CommandMessagesConfig.getKilledElitesMessage().replace("$count", String.valueOf(counter)));
@@ -28,7 +30,7 @@ public class KillHandler {
             int counter = 0;
             for (EliteEntity eliteEntity : new ArrayList<>(EntityTracker.getEliteMobEntities().values())) {
                 if (eliteEntity.getLivingEntity() == null || !eliteEntity.getLivingEntity().getType().equals(entityType)) continue;
-                eliteEntity.remove(RemovalReason.OTHER);
+                eliteEntity.remove(RemovalReason.KILL_COMMAND);
                 counter++;
             }
             commandSender.sendMessage(CommandMessagesConfig.getKilledEliteTypeMessage().replace("$count", String.valueOf(counter)).replace("$type", entityType.toString()));
@@ -41,7 +43,7 @@ public class KillHandler {
         for (Entity entity : player.getNearbyEntities(radius, radius, radius)) {
             EliteEntity eliteEntity = EntityTracker.getEliteMobEntity(entity);
             if (eliteEntity != null) {
-                eliteEntity.remove(RemovalReason.OTHER);
+                eliteEntity.remove(RemovalReason.KILL_COMMAND);
                 counter++;
             }
         }
@@ -54,7 +56,7 @@ public class KillHandler {
             if (!entity.getType().equals(entityType)) continue;
             EliteEntity eliteEntity = EntityTracker.getEliteMobEntity(entity);
             if (eliteEntity != null) {
-                eliteEntity.remove(RemovalReason.OTHER);
+                eliteEntity.remove(RemovalReason.KILL_COMMAND);
                 counter++;
             }
         }

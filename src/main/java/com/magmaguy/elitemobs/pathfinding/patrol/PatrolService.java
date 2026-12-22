@@ -94,6 +94,12 @@ public final class PatrolService implements Listener {
         }
     }
 
+    /** The point of a patrolling owner's route it is leashed to, or empty for an owner without a patrol. */
+    public static Optional<Location> leashAnchor(Object owner, Location bodyLocation) {
+        PatrolController controller = controller(owner);
+        return controller == null ? Optional.empty() : Optional.ofNullable(controller.leashAnchor(bodyLocation));
+    }
+
     public static boolean isActivelyMoving(NPCEntity npcEntity) {
         PatrolController controller = controller(npcEntity);
         return controller != null && controller.isActivelyMoving();
