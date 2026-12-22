@@ -151,7 +151,7 @@ public record TransportNetwork(String id, String world, String transportEntity, 
             ConfigurationSection entry = section.isConfigurationSection(node.id()) ? section.getConfigurationSection(node.id()) : section.createSection(node.id());
             entry.set("location", format(node.location()));
             entry.set("name", node.name());
-            entry.set("arrivalYaw", node.destination() ? (Object) node.arrivalYaw() : null);
+            entry.set("arrivalYaw", node.destination() || node.arrivalYaw() != 0 ? (Object) node.arrivalYaw() : null);
             entry.set("permission", node.permission());
             entry.set("lockedHint", node.lockedHint());
             entry.set("placeholder", node.placeholder() ? true : null);
