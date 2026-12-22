@@ -25,6 +25,8 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.Container;
 import org.bukkit.block.data.Directional;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -69,6 +71,8 @@ public class TreasureChest implements PersistentObject {
     @Getter
     private Location location;
     private long restockTime;
+    // A looted SINGLE chest leaves its spot empty until it restocks. Whatever block is there meanwhile is not the chest.
+    private boolean looted;
     private BukkitTask restockTask;
     private PersistentObjectHandler persistentObjectHandler;
 
@@ -78,6 +82,8 @@ public class TreasureChest implements PersistentObject {
         this.worldName = ConfigurationLocation.worldName(locationString);
         this.location = blockLocation(ConfigurationLocation.serialize(locationString));
         this.restockTime = restockTime;
+        this.looted = customTreasureChestConfigFields.getDropStyle() == DropStyle.SINGLE
+                && restockTime > Instant.now().getEpochSecond();
 
         if (!customTreasureChestConfigFields.isEnabled())
             return;
@@ -235,12 +241,15 @@ public class TreasureChest implements PersistentObject {
     private void generateChest() {
         if (!canGenerateChest()) return;
         try {
+            // Break what was put there instead of overwriting it, so it drops along with its contents.
+            if (isBuiltOver(location.getBlock())) location.getBlock().breakNaturally();
             if (!location.getBlock().getType().equals(customTreasureChestConfigFields.getChestMaterial()))
                 location.getBlock().setType(customTreasureChestConfigFields.getChestMaterial());
         } catch (Exception ex) {
             Logger.warn("Custom Treasure Chest " + customTreasureChestConfigFields.getFilename() + " has an invalid location and can not be placed.");
             return;
         }
+        looted = false;
         if (location.getBlock().getBlockData() instanceof Directional chest) {
             chest.setFacing(customTreasureChestConfigFields.getFacing());
             location.getBlock().setBlockData(chest);
@@ -252,7 +261,19 @@ public class TreasureChest implements PersistentObject {
         location.getBlock().getState().update();
     }
 
+    /**
+     * Whether someone built where the looted chest was. The wait may have ended while the server was off, so a chest
+     * that was looted before is also checked: its own block has the chest material and is always empty.
+     */
+    private boolean isBuiltOver(Block block) {
+        if (block.getType().isAir()) return false;
+        if (looted) return true;
+        return restockTime > 0 && (block.getType() != customTreasureChestConfigFields.getChestMaterial()
+                || block.getState() instanceof Container container && !container.getInventory().isEmpty());
+    }
+
     public void doInteraction(Player player) {
+        if (looted) return;
 
         long now = Instant.now().getEpochSecond();
         if (customTreasureChestConfigFields.getDropStyle().equals(DropStyle.GROUP)) {
@@ -286,6 +307,7 @@ public class TreasureChest implements PersistentObject {
         }
 
         location.getBlock().setType(Material.AIR);
+        looted = true;
 
         restockTime = cooldownTime();
         customTreasureChestConfigFields.setRestockTime(location, restockTime);
@@ -415,7 +437,7 @@ public class TreasureChest implements PersistentObject {
         }
         cancelRestock();
         unregisterPersistentHandler();
-        if (location != null && location.getWorld() != null)
+        if (!looted && location != null && location.getWorld() != null)
             location.getBlock().setBlockData(Material.AIR.createBlockData());
         treasureChestHashMap.remove(location, this);
         removeItemSources();
@@ -467,7 +489,7 @@ public class TreasureChest implements PersistentObject {
         public void onPlayerInteract(PlayerInteractEvent event) {
             if (event.getClickedBlock() == null) return;
             TreasureChest treasureChest = getTreasureChest(event.getClickedBlock().getLocation());
-            if (treasureChest == null) return;
+            if (treasureChest == null || treasureChest.looted) return;
             event.setCancelled(true);
             // Guild rank requirement removed - all players can access chests
             treasureChest.doInteraction(event.getPlayer());
@@ -475,7 +497,8 @@ public class TreasureChest implements PersistentObject {
 
         @EventHandler(ignoreCancelled = true)
         public void onBreak(BlockBreakEvent event) {
-            if (getTreasureChest(event.getBlock().getLocation()) != null) event.setCancelled(true);
+            TreasureChest treasureChest = getTreasureChest(event.getBlock().getLocation());
+            if (treasureChest != null && !treasureChest.looted) event.setCancelled(true);
         }
     }
 
