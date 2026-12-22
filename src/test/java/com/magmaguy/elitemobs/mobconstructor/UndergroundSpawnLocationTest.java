@@ -11,32 +11,39 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockbukkit.mockbukkit.MockBukkit;
+import org.mockbukkit.mockbukkit.block.BlockMock;
 import org.mockbukkit.mockbukkit.world.WorldMock;
 import org.mockito.MockedStatic;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 
 /** isUndergroundSpawn never settles for the surface, whatever random height the search starts from. */
 class UndergroundSpawnLocationTest {
     private static final int SURFACE = 64;
 
     private MockedStatic<CustomSpawnConfig> configs;
-    private WorldMock world;
+    private boolean cave;
     private CustomSpawn spawn;
 
     @BeforeEach
     void open() {
         var server = MockBukkit.mock();
         MetadataHandler.PLUGIN = MockBukkit.createMockPlugin("EliteMobs");
-        world = spy(new WorldMock(Material.STONE, SURFACE));
-        doReturn(true).when(world).isChunkLoaded(anyInt(), anyInt());
-        doReturn(SURFACE).when(world).getHighestBlockYAt(any(Location.class), eq(HeightMap.MOTION_BLOCKING_NO_LEAVES));
+        cave = false;
+        // Solid ground up to the surface, with a cave two layers high under all of it when a test asks for one.
+        WorldMock world = new WorldMock(Material.STONE, SURFACE) {
+            @Override public boolean isChunkLoaded(int x, int z) { return true; }
+            @Override public int getHighestBlockYAt(Location location, HeightMap heightMap) { return SURFACE; }
+            @Override public BlockMock getBlockAt(int x, int y, int z) {
+                BlockMock block = super.getBlockAt(x, y, z);
+                if (cave && y >= 20 && y <= 21) block.setType(Material.AIR);
+                return block;
+            }
+        };
         server.addWorld(world);
         server.addPlayer("Spelunker").teleport(new Location(world, 0, SURFACE + 1, 0));
 
@@ -65,9 +72,7 @@ class UndergroundSpawnLocationTest {
 
     @Test
     void aCaveIsFoundFromAnyStartingHeight() {
-        for (int x = -128; x <= 128; x++)
-            for (int z = -128; z <= 128; z++)
-                for (int y = 20; y <= 22; y++) world.getBlockAt(x, y, z).setType(Material.AIR);
+        cave = true;
         int found = 0;
         for (int i = 0; i < 100; i++) {
             Location location = spawn.generateRandomSpawnLocation();
