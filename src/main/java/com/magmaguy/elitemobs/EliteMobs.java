@@ -189,7 +189,7 @@ public class EliteMobs extends JavaPlugin {
 
     public static void worldScanner() {
         for (World world : Bukkit.getWorlds())
-            if (ValidWorldsConfig.getInstance().getFileConfiguration().getBoolean("validWorlds." + world.getName())) {
+            if (ValidWorldsConfig.isValidWorld(world)) {
                 validWorldList.add(world);
             }
 

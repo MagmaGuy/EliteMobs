@@ -200,8 +200,7 @@ public class NaturalMobSpawnEventHandler implements Listener {
     private static boolean genericEligible(CreatureSpawnEvent event) {
         if (event.getSpawnReason().equals(DROWNED) || event.getSpawnReason().equals(BREEDING)) return false;
         if (!MobCombatSettingsConfig.isDoNaturalMobSpawning()) return false;
-        if (!ValidWorldsConfig.getInstance().getFileConfiguration().getBoolean(
-                "validWorlds." + event.getEntity().getWorld().getName())) return false;
+        if (!ValidWorldsConfig.isValidWorld(event.getEntity().getWorld())) return false;
         if (event.getSpawnReason().equals(CreatureSpawnEvent.SpawnReason.SPAWNER) &&
                 !MobCombatSettingsConfig.isDoSpawnersSpawnEliteMobs() ||
                 event.getSpawnReason() != NATURAL && DefaultConfig.isDoStrictSpawningRules()) return false;
