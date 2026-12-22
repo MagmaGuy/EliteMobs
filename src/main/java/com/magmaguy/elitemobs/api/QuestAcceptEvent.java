@@ -80,7 +80,7 @@ public class QuestAcceptEvent extends Event implements Cancellable {
                 if (customQuest.getCustomQuestsConfigFields().getQuestAcceptDialog() != null &&
                         !customQuest.getCustomQuestsConfigFields().getQuestAcceptDialog().isEmpty())
                     for (String dialog : customQuest.getCustomQuestsConfigFields().getQuestAcceptDialog())
-                        event.getPlayer().sendMessage(dialog);
+                        event.getPlayer().sendMessage(dialog.replace("$player", event.getPlayer().getName()));
 
                 if (customQuest.getCustomQuestsConfigFields().getQuestAcceptSound() != null) {
                     Bukkit.getPlayer(customQuest.getPlayerUUID()).playSound(

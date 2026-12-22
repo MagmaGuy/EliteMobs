@@ -175,7 +175,7 @@ public class ArenaInstance extends MatchInstance {
         Location startLocation = ConfigurationLocation.serialize(geometry.getStartLocation());
         Location exitLocation = ConfigurationLocation.serialize(geometry.getExitLocation());
         if (corner1 == null || corner2 == null || startLocation == null || exitLocation == null) {
-            //Logger.warn("Failed to correctly initialize arena " + customArenasConfigFields.getFilename() + " due to invalid locations for corner1/corner2/startLocation/exitLocation");
+            Logger.warn("Failed to correctly initialize arena " + customArenasConfigFields.getFilename() + " due to invalid locations for corner1/corner2/startLocation/exitLocation");
             return;
         }
         if (corner1.getWorld() == null || corner2.getWorld() == null || startLocation.getWorld() == null || exitLocation.getWorld() == null) {
@@ -472,13 +472,13 @@ public class ArenaInstance extends MatchInstance {
                 playerNames.append(player.getName()).append(" ");
             Bukkit.getServer().broadcastMessage(ArenasConfig.getVictoryBroadcast().replace("$players", playerNames.toString()).replace("$arenaName", customArenasConfigFields.getArenaName()));
             ArenaCompleteEvent.ArenaCompleteEventHandler.call(this);
-        } else
+        } else if (currentWave > 0) // A countdown that stopped for lack of players was no fight to lose.
             participants.forEach(player -> player.sendTitle(ArenasConfig.getDefeatTitle().replace("$wave", currentWave + ""), ArenasConfig.getDefeatSubtitle().replace("$wave", currentWave + ""), 20, 20 * 10, 20));
 
         long endingRun = runGeneration;
         Bukkit.getScheduler().scheduleSyncDelayedTask(MetadataHandler.PLUGIN, () -> {
             if (endingRun == runGeneration) destroyMatch();
-        }, customArenasConfigFields.getDelayBetweenWaves());
+        }, 20L * customArenasConfigFields.getDelayBetweenWaves());
     }
 
     private long runGeneration;

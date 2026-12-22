@@ -24,6 +24,28 @@ class QuestTurnInObjectiveFormatTest {
     }
 
     @Test
+    void anArenaObjectiveHasAChatLineLikeEveryOtherObjective() throws Exception {
+        var arena = org.mockito.Mockito.mock(com.magmaguy.elitemobs.quests.objectives.ArenaObjective.class);
+        org.mockito.Mockito.when(arena.getArenaFilename()).thenReturn("wood_league.yml");
+        org.mockito.Mockito.when(arena.isObjectiveCompleted()).thenReturn(true);
+        org.mockito.Mockito.when(arena.getCurrentAmount()).thenReturn(1);
+        org.mockito.Mockito.when(arena.getTargetAmount()).thenReturn(1);
+        var line = QuestsConfig.class.getDeclaredField("arenaQuestChatProgressionMessage");
+        var color = QuestsConfig.class.getDeclaredField("completedColorCode");
+        line.setAccessible(true);
+        color.setAccessible(true);
+        Object previousLine = line.get(null), previousColor = color.get(null);
+        line.set(null, "Complete $arenaName: $color$current/$target");
+        color.set(null, "");
+        try (var arenas = org.mockito.Mockito.mockStatic(com.magmaguy.elitemobs.config.customarenas.CustomArenasConfig.class)) {
+            assertEquals("Complete wood_league.yml: 1/1", QuestsConfig.getQuestChatProgressionMessage(arena));
+        } finally {
+            line.set(null, previousLine);
+            color.set(null, previousColor);
+        }
+    }
+
+    @Test
     void repairsTheLegacyPrefixInAColorConvertedTranslation() {
         assertEquals(
                 "§aHabla con $npcName",

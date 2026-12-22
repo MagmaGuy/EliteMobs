@@ -74,6 +74,24 @@ class WormholeUnavailableMessageTest {
     }
 
     @Test
+    void anEndWithoutALocationWorksAsSoonAsItIsPlaced() {
+        World world = server.addSimpleWorld("hub");
+        WormholeConfigFields fields = org.mockito.Mockito.spy(new WormholeConfigFields("unplaced.yml", true,
+                "hub,1.5,64.0,1.5,0.0,0.0", null, Wormhole.WormholeStyle.NONE));
+        org.mockito.Mockito.doNothing().when(fields).setWormholeEntryLocation(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyInt());
+        fields.setLocation2Text("Exit");
+        WormholeEntry end = new Wormhole(fields).getWormholeEntry2();
+        assertFalse(WormholeEntry.getWormholeEntries().contains(end));
+
+        PlayerMock player = server.addPlayer();
+        player.teleport(world.getSpawnLocation());
+        end.updateLocation(player);
+
+        assertTrue(WormholeEntry.getWormholeEntries().contains(end), "the manager ticks registered ends only");
+        assertSame(world, end.getLocation().getWorld());
+    }
+
+    @Test
     void uninstalledPackageDestinationIsReportedWhenThePortalIsUsed() throws ReflectiveOperationException {
         World world = server.addSimpleWorld("hub");
         // Built before the package exists, as on every boot: wormholes load before content packages.

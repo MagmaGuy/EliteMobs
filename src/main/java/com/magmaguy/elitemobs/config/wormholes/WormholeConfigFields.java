@@ -31,7 +31,7 @@ public class WormholeConfigFields extends CustomConfigFields {
     private Wormhole.WormholeStyle style = Wormhole.WormholeStyle.CUBE;
     @Getter
     @Setter
-    private int particleColor;
+    private int particleColor = 0x800080;
     @Getter
     @Setter
     private double coinCost;

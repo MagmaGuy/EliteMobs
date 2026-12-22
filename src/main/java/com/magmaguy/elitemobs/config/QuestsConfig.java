@@ -80,6 +80,8 @@ public class QuestsConfig extends ConfigurationFile {
     @Getter
     private static String classUnlockQuestChatProgressionMessage;
     @Getter
+    private static String arenaQuestChatProgressionMessage;
+    @Getter
     private static boolean useQuestScoreboards;
     @Getter
     private static String killQuestScoreboardProgressionLine;
@@ -261,6 +263,8 @@ public class QuestsConfig extends ConfigurationFile {
             newString = dialogQuestChatProgressionMessage;
         else if (objective instanceof ClassUnlockObjective)
             newString = classUnlockQuestChatProgressionMessage;
+        else if (objective instanceof ArenaObjective arenaObjective)
+            newString = arenaQuestChatProgressionMessage.replace("$arenaName", arenaDisplayName(arenaObjective));
         newString = newString.replace("$name", safeObjectiveName(objective));
         newString = newString.replace("$current", objective.getCurrentAmount() + "");
         newString = newString.replace("$target", objective.getTargetAmount() + "");
@@ -268,6 +272,13 @@ public class QuestsConfig extends ConfigurationFile {
             return newString.replace("$color", ongoingColorCode);
         else
             return newString.replace("$color", completedColorCode);
+    }
+
+    private static String arenaDisplayName(ArenaObjective arenaObjective) {
+        CustomArenasConfigFields arenaFields = CustomArenasConfig.getCustomArena(arenaObjective.getArenaFilename());
+        return arenaFields != null && arenaFields.getArenaName() != null
+                ? arenaFields.getArenaName()
+                : arenaObjective.getArenaFilename();
     }
 
     public static String getQuestScoreboardProgressionLine(Objective objective) {
@@ -282,13 +293,8 @@ public class QuestsConfig extends ConfigurationFile {
             newString = dialogQuestScoreboardProgressionLine;
         else if (objective instanceof ClassUnlockObjective)
             newString = classUnlockQuestScoreboardProgressionLine;
-        else if (objective instanceof ArenaObjective arenaObjective) {
-            CustomArenasConfigFields arenaFields = CustomArenasConfig.getCustomArena(arenaObjective.getArenaFilename());
-            String arenaDisplayName = arenaFields != null && arenaFields.getArenaName() != null
-                    ? arenaFields.getArenaName()
-                    : arenaObjective.getArenaFilename();
-            newString = arenaQuestScoreboardProgressionLine.replace("$arenaName", arenaDisplayName);
-        }
+        else if (objective instanceof ArenaObjective arenaObjective)
+            newString = arenaQuestScoreboardProgressionLine.replace("$arenaName", arenaDisplayName(arenaObjective));
         // Single-step objectives (e.g. "talk to") show a status symbol instead of a meaningless "0/1",
         // and read as a struck-through checklist item once done. Counted objectives keep their x/y.
         if (binaryObjectiveStatusEnabled && objective != null
@@ -453,6 +459,9 @@ public class QuestsConfig extends ConfigurationFile {
         classUnlockQuestScoreboardProgressionLine = ConfigurationEngine.setString(
                 List.of("Scoreboard objective for unlocking a class."), file, fileConfiguration,
                 "classUnlockQuestScoreboardProgressionMessage", "&7Unlock &f$name&7: $color$current&7/$color$target", true);
+        arenaQuestChatProgressionMessage = ConfigurationEngine.setString(
+                List.of("Sets the formatting for progression messages of arena quests."),
+                file, fileConfiguration, "arenaQuestChatProgressionMessage", "&8[EliteMobs] &7➤ Complete &f$arenaName&7: $color$current&7/$color$target", true);
         arenaQuestScoreboardProgressionLine = ConfigurationEngine.setString(
                 List.of("Sets the formatting for scoreboard progression messages of arena quests."),
                 file, fileConfiguration, "arenaQuestScoreboardProgressionMessage", "&7➤ Complete &f$arenaName", true);

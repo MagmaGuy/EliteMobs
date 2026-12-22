@@ -197,13 +197,8 @@ public class ActionEvent extends CustomEvent {
             if (!hasBlueprint(EventType.TILL_SOIL)) return;
             if (playerCooldowns.contains(event.getPlayer().getUniqueId())) return;
             //The cheap hoe and soil checks run before the world, match and WorldGuard location checks
-            if (!(event.getPlayer().getInventory().getItemInMainHand().getType().equals(Material.DIAMOND_HOE) ||
-                    event.getPlayer().getInventory().getItemInMainHand().getType().equals(Material.IRON_HOE) ||
-                    event.getPlayer().getInventory().getItemInMainHand().getType().equals(Material.GOLDEN_HOE) ||
-                    event.getPlayer().getInventory().getItemInMainHand().getType().equals(Material.STONE_HOE) ||
-                    event.getPlayer().getInventory().getItemInMainHand().getType().equals(Material.WOODEN_HOE) ||
-                    event.getPlayer().getInventory().getItemInMainHand().getType().equals(Material.NETHERITE_HOE)))
-                return;
+            //By name, as copper hoes only exist on newer servers
+            if (!event.getPlayer().getInventory().getItemInMainHand().getType().name().endsWith("_HOE")) return;
             if (!(event.getClickedBlock().getType().equals(Material.DIRT) ||
                     event.getClickedBlock().getType().equals(Material.GRASS_BLOCK))) return;
             Location location = event.getClickedBlock().getLocation().clone().add(new Vector(0.5, 1, 0.5));

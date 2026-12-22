@@ -109,13 +109,13 @@ public class WormholeEntry implements PersistentObject {
         this.wormhole = wormhole;
         this.wormholeNumber = wormholeNumber;
         this.locationString = locationString;
+        if (wormholeNumber == 1) this.armorStandText = wormhole.getWormholeConfigFields().getLocation1Text();
+        else this.armorStandText = wormhole.getWormholeConfigFields().getLocation2Text();
         if (locationString == null) {
             Logger.warn("Wormhole " + wormhole.getWormholeConfigFields().getFilename() + " is missing a wormhole location! Fix this!");
             return;
         }
         setLocationFromConfiguration();
-        if (wormholeNumber == 1) this.armorStandText = wormhole.getWormholeConfigFields().getLocation1Text();
-        else this.armorStandText = wormhole.getWormholeConfigFields().getLocation2Text();
 
         persistentObjectHandler = new PersistentObjectHandler(this);
         wormholeEntries.add(this);
@@ -247,7 +247,7 @@ public class WormholeEntry implements PersistentObject {
                     setupMsg = setupMsg
                             .replace("$filename", filename)
                             .replace("$number", String.valueOf(wormholeNumber));
-                    if (filename.equals("adventurers_guild_wormhole")) {
+                    if (filename.equals("adventurers_guild_wormhole.yml")) {
                         String agMsg = CommandMessagesConfig.getWormholeAgSpawnRecommendation();
                         if (agMsg != null) setupMsg += "\n" + agMsg;
                     }
@@ -366,6 +366,8 @@ public class WormholeEntry implements PersistentObject {
         opMessage = null;
         showDownloadHint = false;
         persistentObjectHandler = new PersistentObjectHandler(this);
+        // An end that had no location until now was not ticked yet.
+        wormholeEntries.add(this);
     }
 
     /**

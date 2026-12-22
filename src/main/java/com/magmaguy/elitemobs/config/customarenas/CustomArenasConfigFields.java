@@ -58,7 +58,7 @@ public class CustomArenasConfigFields extends CustomConfigFields {
     private int minimumPlayerCount = 1;
     @Getter
     @Setter
-    private int maximumPlayerCount;
+    private int maximumPlayerCount = 100;
     @Getter
     @Setter
     private List<String> arenaMessages = new ArrayList<>();
@@ -96,6 +96,8 @@ public class CustomArenasConfigFields extends CustomConfigFields {
         arenaRewards = new CustomLootTable(this);
         this.minimumPlayerCount = processInt("minimumPlayerCount", minimumPlayerCount, 1, false);
         this.maximumPlayerCount = processInt("maximumPlayerCount", maximumPlayerCount, 100, false);
+        // Files that never set the maximum had a 0 written into them, and only one player could join.
+        if (maximumPlayerCount < 1) maximumPlayerCount = 100;
         this.arenaMessages = translatableText(filename, "arenaMessages", processStringList("arenaMessages", arenaMessages, new ArrayList<>(), false));
         this.cylindricalArena = processBoolean("cylindricalArena", cylindricalArena, false, false);
         this.permission = processString("permission", permission, null, false);
