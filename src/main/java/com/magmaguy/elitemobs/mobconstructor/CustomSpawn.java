@@ -424,12 +424,14 @@ public class CustomSpawn {
             location = getSurfaceLocation(location, customSpawnConfigFields.isCanSpawnOnWater());
             if (location == null) return null;
         } else if (customSpawnConfigFields.isUndergroundSpawn()) {
-            int highestBlockYAt = Objects.requireNonNull(location.getWorld()).getHighestBlockYAt(location);
+            // Leaves don't count, so the ground under a tree is still the surface.
+            int highestBlockYAt = Objects.requireNonNull(location.getWorld()).getHighestBlockYAt(location, HeightMap.MOTION_BLOCKING_NO_LEAVES);
             Location undergroundLocation = null;
             //Let's hope there's caves
             if (location.getY() > highestBlockYAt ||
                     location.getY() > highestBlockYAt / 2D) {
-                for (int y = (int) location.getY(); y > -64; y--) {
+                // Never from above the terrain, where the surface itself would be the first match on the way down.
+                for (int y = Math.min((int) location.getY(), highestBlockYAt); y > -64; y--) {
                     Location tempLocation = location.clone();
                     tempLocation.setY(y);
                     if (tempLocation.getBlock().getType().equals(Material.VOID_AIR)) return null;
