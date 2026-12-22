@@ -454,6 +454,10 @@ public abstract class EMPackage extends ContentPackage implements NightbreakMana
     public abstract void doUninstall(Player player);
 
     public void doDownload(Player player) {
+        if (player == null) {
+            notifyConsoleOfMissingDownload();
+            return;
+        }
         String slug = contentPackagesConfigFields.getNightbreakSlug();
 
         // If no Nightbreak slug, use legacy download link behavior
@@ -541,7 +545,17 @@ public abstract class EMPackage extends ContentPackage implements NightbreakMana
         });
     }
 
+    // Downloads and access links go through a player's chat and account.
+    private void notifyConsoleOfMissingDownload() {
+        notify(null, contentPackagesConfigFields.getName() + " is not downloaded or is out of date. Run /em setup in game, or get it from "
+                + getContentPageUrl() + " and place it in the imports folder.");
+    }
+
     public void doShowAccessInfo(Player player) {
+        if (player == null) {
+            notifyConsoleOfMissingDownload();
+            return;
+        }
         Logger.sendSimpleMessage(player, DungeonsConfig.getContentDownloadSeparator());
         Logger.sendSimpleMessage(player, DungeonsConfig.getContentNoAccessMessage().replace("$name", contentPackagesConfigFields.getName()));
         Logger.sendSimpleMessage(player, "");

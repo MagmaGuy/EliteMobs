@@ -32,7 +32,11 @@ public class SetupToggleCommand extends AdvancedCommand {
         //Toggle means toggle: route through the same state-aware dispatcher the setup menu uses.
         //A console sender toggles with no player - packages handle the null player gracefully.
         Player player = commandData.getCommandSender() instanceof Player playerSender ? playerSender : null;
+        emPackage.refreshState();
+        boolean wasInstalled = emPackage.isInstalled();
         emPackage.setupMenuToggle(player);
+        //Nothing changed yet when a download started or access is missing. The package already said so.
+        if (emPackage.isInstalled() == wasInstalled) return;
         if (emPackage.isInstalled())
             Logger.sendMessage(commandData.getCommandSender(), CommandMessagesConfig.getSetupInstalledMessage());
         else

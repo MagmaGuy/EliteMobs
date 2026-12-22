@@ -173,6 +173,8 @@ public class CommandMessagesConfig extends ConfigurationFile {
     @Getter
     private static String skillPlayerNotFoundMessage;
     @Getter
+    private static String skillSystemDisabledMessage;
+    @Getter
     private static String skillCheckHeaderMessage;
     @Getter
     private static String skillCheckEntryFormat;
@@ -695,6 +697,9 @@ public class CommandMessagesConfig extends ConfigurationFile {
         skillPlayerNotFoundMessage = ConfigurationEngine.setString(
                 List.of("Sets the message sent when a player is not found for skill commands", "$player - the player name"),
                 file, fileConfiguration, "skillPlayerNotFoundMessage", "&cPlayer not found: $player", true);
+        skillSystemDisabledMessage = ConfigurationEngine.setString(
+                List.of("Sets the message sent when a player tries to open the skill menu while skills are turned off"),
+                file, fileConfiguration, "skillSystemDisabledMessage", "&8[EliteMobs] &cSkills are turned off on this server.", true);
         skillCheckHeaderMessage = ConfigurationEngine.setString(
                 List.of("Sets the header message for skill check", "$player - the player name"),
                 file, fileConfiguration, "skillCheckHeaderMessage", "&6=== $player's Skills ===", true);

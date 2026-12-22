@@ -58,8 +58,8 @@ permissions:
     description: Allows sending debug messages to discord via DiscordSRV for testing purposes
     default: op
   elitemobs.dismiss:
-    description: Allows admins to dismiss the initial setup message
-    default: op
+    description: Allows players to hide the tip about /em alt that shows when they open /em
+    default: true
   elitemobs.dungeon.tp:
     description: Allows players to teleport to a dungeon
     default: true

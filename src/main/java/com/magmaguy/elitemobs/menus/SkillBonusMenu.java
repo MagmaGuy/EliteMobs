@@ -2,6 +2,7 @@ package com.magmaguy.elitemobs.menus;
 
 import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.elitemobs.advancedcombat.weapons.AdvancedMagicWeaponItems;
+import com.magmaguy.elitemobs.config.CommandMessagesConfig;
 import com.magmaguy.elitemobs.config.DefaultConfig;
 import com.magmaguy.elitemobs.config.SkillsConfig;
 import com.magmaguy.elitemobs.config.menus.premade.SkillBonusMenuConfig;
@@ -44,7 +45,10 @@ public class SkillBonusMenu {
      * Opens the weapon type selection menu.
      */
     public static void openWeaponSelectMenu(Player player) {
-        if (!SkillsConfig.isSkillSystemEnabled()) return;
+        if (!SkillsConfig.isSkillSystemEnabled()) {
+            player.sendMessage(CommandMessagesConfig.getSkillSystemDisabledMessage());
+            return;
+        }
         String menuName = SkillBonusMenuConfig.getWeaponSelectMenuName();
         if (DefaultConfig.useResourcePackModels()) {
             menuName = ChatColor.WHITE + "\uDB83\uDEF1\uDB83\uDE0D\uDB83\uDEF5          " + menuName;
