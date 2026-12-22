@@ -635,6 +635,8 @@ powers:
   - files: [photon_ray.lua]
     sha256:
       - 74f0d9fd8367af4ebf06cfd6b42a8687fa7d2ead1851863efb5502c41cb0030b
+      # The previous beam scanned all nearby living entities at every half-block.
+      - c7c5226d1139b9588398fedf46e9eeeee5520d9a22c98a7d9359d1a9e76caa97
   # 10.9.14 scanned every entity in the world for its damage.
   - files: [skeleton_pillar.lua]
     sha256:
