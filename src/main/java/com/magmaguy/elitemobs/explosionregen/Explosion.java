@@ -45,6 +45,7 @@ public class Explosion {
     /** How far above a regrowing block a sealed-in mob is looked for room to stand. */
     private static final int SURFACE_SEARCH_BLOCKS = 24;
     private UUID worldUUID;
+    private boolean shuttingDown;
 
     public Explosion(List<BlockState> detonatedBlocks) {
         if (detonatedBlocks == null || detonatedBlocks.isEmpty()) return;
@@ -63,8 +64,11 @@ public class Explosion {
     }
 
     private static void regenerateAllPendingBlocks() {
-        for (Explosion explosion : List.copyOf(explosions))
+        for (Explosion explosion : List.copyOf(explosions)) {
+            explosion.shuttingDown = true;
             explosion.resetAllBlocks();
+            explosion.placeRemainingBlocks();
+        }
     }
 
     public static void generateFakeExplosion(List<Block> blockList, Entity entity, PowersConfigFields powersConfigFields, Location explosionSourceLocation) {
@@ -276,9 +280,30 @@ public class Explosion {
     }
 
     public void resetAllBlocks() {
-        while (!detonatedBlocks.isEmpty()) {
-            if (!fullBlockRestore(detonatedBlocks.getFirst())) return;
-            detonatedBlocks.removeFirst();
+        // A block that cannot return stays queued, but it must not hold back the others.
+        for (Iterator<BlockState> iterator = detonatedBlocks.iterator(); iterator.hasNext(); ) {
+            try {
+                if (fullBlockRestore(iterator.next())) iterator.remove();
+            } catch (RuntimeException failure) {
+                Logger.warn("Could not restore an exploded block: " + failure);
+            }
+        }
+        if (detonatedBlocks.isEmpty()) discard();
+    }
+
+    /**
+     * The queue is lost when the plugin stops, so what is left returns even around an occupant that has nowhere to go:
+     * it can dig itself out, but nobody could bring back a block or the contents of a container.
+     */
+    private void placeRemainingBlocks() {
+        if (detonatedBlocks.isEmpty()) return;
+        if (Bukkit.getWorld(worldUUID) != world) return;
+        for (BlockState state : detonatedBlocks) {
+            try {
+                state.update(true, false);
+            } catch (RuntimeException failure) {
+                Logger.warn("Could not restore an exploded block: " + failure);
+            }
         }
         discard();
     }
@@ -319,15 +344,15 @@ public class Explosion {
      * Where an occupant of a regrowing block goes: onto that block, or, for a mob whose way up has
      * regrown, the first room above it. Null when it has to stay, which keeps the block queued.
      */
-    private static Location occupantDestination(Entity entity, double regrownTop) {
+    private Location occupantDestination(Entity entity, double regrownTop) {
         // A head or large body may intersect from more than one block below.
         Location lifted = entity.getLocation().clone().add(0, regrownTop - entity.getBoundingBox().getMinY(), 0);
         // Regrowth raises an occupant inside the column it already stands in. The claim guard is for pulls
         // that take mobs out of protected areas, and it kept every dungeon mob in its crater.
         if (EntityMovementPath.isClearIgnoringProtection(entity, lifted)) return lifted;
         // A player walks out. A mob may be unable to: craters of other explosions regrow over the one it
-        // stands in and seal it under the floor, so it surfaces through them.
-        if (entity instanceof Player) return null;
+        // stands in and seal it under the floor, so it surfaces through them. So does a player when the plugin stops.
+        if (entity instanceof Player && !shuttingDown) return null;
         for (int blocks = 1; blocks <= SURFACE_SEARCH_BLOCKS; blocks++) {
             Location candidate = lifted.clone();
             candidate.setY(Math.floor(regrownTop) + blocks);
