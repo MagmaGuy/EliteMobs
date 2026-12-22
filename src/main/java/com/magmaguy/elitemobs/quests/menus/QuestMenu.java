@@ -9,6 +9,8 @@ import com.magmaguy.elitemobs.items.customloottable.EliteCustomLootEntry;
 import com.magmaguy.elitemobs.quests.rewards.QuestReward;
 import com.magmaguy.elitemobs.config.menus.premade.CustomQuestMenuConfig;
 import com.magmaguy.elitemobs.config.menus.premade.DynamicQuestMenuConfig;
+import com.magmaguy.elitemobs.config.npcs.NPCsConfig;
+import com.magmaguy.elitemobs.config.npcs.NPCsConfigFields;
 import com.magmaguy.elitemobs.entitytracker.EntityTracker;
 import com.magmaguy.elitemobs.mobconstructor.mobdata.aggressivemobs.EliteMobProperties;
 import com.magmaguy.elitemobs.npcs.NPCEntity;
@@ -22,12 +24,14 @@ import com.magmaguy.elitemobs.quests.objectives.KillObjective;
 import com.magmaguy.elitemobs.quests.objectives.Objective;
 import com.magmaguy.elitemobs.menus.MenuPresentation;
 import com.magmaguy.elitemobs.utils.BookMaker;
+import com.magmaguy.elitemobs.utils.ConfigurationLocation;
 import com.magmaguy.elitemobs.utils.DialogMaker;
 import com.magmaguy.magmacore.util.ChatColorConverter;
 import com.magmaguy.magmacore.util.SpigotMessage;
 import com.magmaguy.magmacore.util.VersionChecker;
 import lombok.Getter;
 import net.md_5.bungee.api.chat.TextComponent;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
@@ -172,15 +176,28 @@ public class QuestMenu {
 
     /**
      * Whether a quest menu may turn this quest in. The NPC is null when the menu was not opened by one, such as from /em:
-     * finished quests can then only be turned in when requireQuestTurnIn is off.
+     * finished quests can then only be turned in when requireQuestTurnIn is off or their NPC is gone.
      */
     static boolean canTurnIn(Quest quest, NPCEntity npcEntity) {
         if (!quest.isAccepted() || !quest.getQuestObjectives().isOver()) return false;
         if (!QuestsConfig.isRequireQuestTurnIn()) return true;
+        if (quest instanceof CustomQuest && !hasTurnInNPC(quest)) return true;
         return npcEntity != null &&
                 (quest instanceof DynamicQuest ||
                         quest instanceof CustomQuest &&
                                 quest.getQuestTaker().equals(npcEntity.getNPCsConfigFields().getFilename()));
+    }
+
+    /** Whether the NPC that takes this quest stands anywhere. It can be removed while players still have the quest. */
+    private static boolean hasTurnInNPC(Quest quest) {
+        NPCsConfigFields npc = NPCsConfig.getNpcEntities().get(quest.getQuestTaker());
+        if (npc == null || !npc.isEnabled()) return false;
+        List<String> places = new ArrayList<>();
+        if (npc.getLocations() != null) places.addAll(npc.getLocations());
+        if (npc.getSpawnLocation() != null) places.add(npc.getSpawnLocation());
+        // A dungeon's own world only exists during a run.
+        return places.stream().anyMatch(place -> !place.isBlank()
+                && (npc.isInstanced() || Bukkit.getWorld(ConfigurationLocation.worldName(place)) != null));
     }
 
     private static TextComponent generateAccept(Quest quest, NPCEntity npcEntity) {
