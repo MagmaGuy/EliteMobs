@@ -98,6 +98,7 @@ public class CustomShopMenu {
 
         //Anything after 8 is populated
         Random random = new Random();
+        if (CustomItem.getCustomItemStackShopList().isEmpty()) return;
 
         for (int i : CustomShopMenuConfig.storeSlots) {
 

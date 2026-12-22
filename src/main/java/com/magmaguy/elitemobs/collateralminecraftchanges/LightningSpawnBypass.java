@@ -14,6 +14,7 @@ public class LightningSpawnBypass implements Listener {
         if (location == null || location.getWorld() == null) return;
         bypass = true;
         location.getWorld().strikeLightningEffect(location);
+        bypass = false;
     }
 
     public static void bypass() {
@@ -25,7 +26,7 @@ public class LightningSpawnBypass implements Listener {
     public void onLightningSpawn(EntitySpawnEvent event) {
         if (!bypass) return;
         if (!event.getEntity().getType().equals(EntityType.LIGHTNING_BOLT)) return;
-        bypass = true;
+        bypass = false;
         event.setCancelled(false);
     }
 }

@@ -10,6 +10,8 @@ import com.magmaguy.elitemobs.playerdata.database.PlayerData;
 import com.magmaguy.magmacore.util.ChatColorConverter;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -32,6 +34,8 @@ import java.util.concurrent.ThreadLocalRandom;
 public class DebtCollectorManager implements Listener {
 
     private static final String DEBT_COLLECTOR_FILENAME = "debt_collector.yml";
+    /** How far above and below the player's feet a floor for the collector is looked for. */
+    private static final int FLOOR_SEARCH_BLOCKS = 5;
     private static final Map<UUID, Long> lastSpawnTime = new HashMap<>();
     private static final Map<UUID, CustomBossEntity> activeDebtCollectors = new HashMap<>();
     // Track which boss is targeting which player
@@ -105,13 +109,7 @@ public class DebtCollectorManager implements Listener {
 
         // Find spawn location near player
         Location spawnLoc = findSpawnLocation(player);
-        if (spawnLoc == null) {
-            spawnLoc = player.getLocation().add(
-                    ThreadLocalRandom.current().nextDouble(-5, 5),
-                    0,
-                    ThreadLocalRandom.current().nextDouble(-5, 5)
-            );
-        }
+        if (spawnLoc == null) spawnLoc = player.getLocation();
 
         // Create custom boss
         CustomBossEntity boss = CustomBossEntity.createCustomBossEntity(DEBT_COLLECTOR_FILENAME);
@@ -173,14 +171,14 @@ public class DebtCollectorManager implements Listener {
             double x = playerLoc.getX() + Math.cos(angle) * distance;
             double z = playerLoc.getZ() + Math.sin(angle) * distance;
 
-            Location testLoc = new Location(playerLoc.getWorld(), x, playerLoc.getY(), z);
-
-            // Find ground
-            testLoc = testLoc.getWorld().getHighestBlockAt(testLoc).getLocation().add(0, 1, 0);
-
-            // Check if valid spawn location
-            if (testLoc.getBlock().isPassable() && testLoc.clone().add(0, 1, 0).getBlock().isPassable()) {
-                return testLoc;
+            // The highest block would be the Nether roof, or the surface above a player in a cave.
+            for (int height = 0; height <= 2 * FLOOR_SEARCH_BLOCKS; height++) {
+                int offset = height % 2 == 0 ? -height / 2 : (height + 1) / 2;
+                Location testLoc = new Location(playerLoc.getWorld(), x, playerLoc.getBlockY() + offset, z);
+                Block feet = testLoc.getBlock();
+                if (feet.isPassable() && !feet.isLiquid() && feet.getRelative(BlockFace.UP).isPassable()
+                        && feet.getRelative(BlockFace.DOWN).getType().isSolid())
+                    return testLoc;
             }
         }
 

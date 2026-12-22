@@ -350,7 +350,7 @@ public class BettingMenu {
                 case MINUS_10_SLOT -> session.betAmount = Math.max(minBet, session.betAmount - smallIncrement);
                 case MINUS_50_SLOT -> session.betAmount = Math.max(minBet, session.betAmount - mediumIncrement);
                 case MINUS_100_SLOT -> session.betAmount = Math.max(minBet, session.betAmount - largeIncrement);
-                case ALL_IN_SLOT -> session.betAmount = session.maximumDisplayedBet;
+                case ALL_IN_SLOT -> session.betAmount = Math.max(minBet, session.maximumDisplayedBet);
                 case ZERO_SLOT -> session.betAmount = minBet;
                 case CANCEL_SLOT -> {
                     player.closeInventory();
