@@ -107,6 +107,20 @@ public class InstancedBossEntity extends RegionalBossEntity {
         instancedBossEntities.put(blueprintWorldName, new InstancedBossContainer(ConfigurationLocation.serialize(stringLocation, true), customBossesConfigFields));
     }
 
+    /**
+     * How many bosses are placed in a dungeon's blueprint world. Most placements are ordinary mobs, so only those whose
+     * name shows a boss or miniboss level count, unless none does.
+     */
+    public static int countPlacedBosses(String blueprintWorldName) {
+        List<InstancedBossContainer> placed = instancedBossEntities.get(blueprintWorldName);
+        int bosses = 0;
+        for (InstancedBossContainer container : placed) {
+            String name = container.getCustomBossesConfigFields().getName();
+            if (name != null && (name.contains("$bossLevel") || name.contains("$minibossLevel"))) bosses++;
+        }
+        return bosses == 0 ? placed.size() : bosses;
+    }
+
     public static List<InstancedBossEntity> initializeInstancedBosses(String blueprintWorldName, World newWorld, int playerCount, DungeonInstance dungeonInstance) {
         List<InstancedBossEntity> newDungeonList = new ArrayList<>();
         List<InstancedBossContainer> rawBosses = instancedBossEntities.get(blueprintWorldName);

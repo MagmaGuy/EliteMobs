@@ -6,6 +6,7 @@ import com.magmaguy.elitemobs.api.DungeonUninstallEvent;
 import com.magmaguy.elitemobs.config.DungeonsConfig;
 import com.magmaguy.elitemobs.config.contentpackages.ContentPackagesConfig;
 import com.magmaguy.elitemobs.config.contentpackages.ContentPackagesConfigFields;
+import com.magmaguy.elitemobs.mobconstructor.custombosses.InstancedBossEntity;
 import com.magmaguy.elitemobs.utils.EventCaller;
 import org.bukkit.entity.Player;
 
@@ -67,6 +68,11 @@ public class WorldInstancedDungeonPackage extends EMPackage implements CombatCon
 
     @Override
     public void initializeContent() {
+    }
+
+    @Override
+    public int getBossCount() {
+        return InstancedBossEntity.countPlacedBosses(contentPackagesConfigFields.getWorldName());
     }
 
     @Override

@@ -199,6 +199,11 @@ public abstract class EMPackage extends ContentPackage implements NightbreakMana
         return failed;
     }
 
+    /** The number the teleport menus show for $bossCount. */
+    public int getBossCount() {
+        return customBossEntityList.size();
+    }
+
     /**
      * Returns filenames of packages that are children of MetaPackages.
      * Useful for filtering out children during bulk operations (download, update).

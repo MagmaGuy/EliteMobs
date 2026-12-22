@@ -272,7 +272,7 @@ public class PlayerStatusScreenDialog {
         if (playerInfo != null) {
             hoverInfo = PlayerStatusMenuConfig.getOnTeleportHover() + "\n" +
                             playerInfo
-                                    .replace("$bossCount", emPackage.getCustomBossEntityList().size() + "")
+                                    .replace("$bossCount", emPackage.getBossCount() + "")
                                     .replace("$lowestTier", ((CombatContent) emPackage).getLowestLevel() + "")
                                     .replace("$highestTier", ((CombatContent) emPackage).getHighestLevel() + "");
         } else {

@@ -57,7 +57,7 @@ public class TeleportsPage {
                 String playerInfo = emPackage.getContentPackagesConfigFields().getPlayerInfo();
                 String hoverMessage = PlayerStatusMenuConfig.getOnTeleportHover() +
                         (playerInfo != null ? "\n" + playerInfo
-                                .replace("$bossCount", emPackage.getCustomBossEntityList().size() + "")
+                                .replace("$bossCount", emPackage.getBossCount() + "")
                                 .replace("$lowestTier", ((CombatContent) emPackage).getLowestLevel() + "")
                                 .replace("$highestTier", ((CombatContent) emPackage).getHighestLevel() + "") : "");
                 message.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new BaseComponent[]{LegacyChat.component(hoverMessage)}));
@@ -112,7 +112,7 @@ public class TeleportsPage {
                 int slot = slots.get(slotIndex++);
                 String chestPlayerInfo = emPackage.getContentPackagesConfigFields().getPlayerInfo();
                 String loreText = chestPlayerInfo != null ? chestPlayerInfo
-                                .replace("$bossCount", emPackage.getCustomBossEntityList().size() + "")
+                                .replace("$bossCount", emPackage.getBossCount() + "")
                                 .replace("$lowestTier", ((CombatContent) emPackage).getLowestLevel() + "")
                                 .replace("$highestTier", ((CombatContent) emPackage).getHighestLevel() + "") : "";
                 inventory.setItem(slot, ItemStackGenerator.generateItemStack(Material.PAPER, emPackage.getContentPackagesConfigFields().getName()
