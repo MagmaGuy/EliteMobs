@@ -153,7 +153,7 @@ public class PhaseBossEntity {
                 && customBossEntity instanceof RegionalBossEntity regional)
             com.magmaguy.elitemobs.mobconstructor.custombosses.transitiveblocks.TransitiveBossBlock.clearPhaseBlocks(regional);
         // Read while the outgoing phase's maximum health still applies: the next body sets its own. Store it after
-        // the removal, which for a non-persistent boss ends the instance and silently resets the phases.
+        // the removal, whose listeners can clear the boss's damage.
         double fightHealthSoFar = reset ? 0 : finishedPhasesHealth
                 + Math.max(0, currentPhase.healthPercentage - healthPercentage) * customBossEntity.getMaxHealth();
         customBossEntity.remove(removalReason);
@@ -161,22 +161,12 @@ public class PhaseBossEntity {
         if (customBossEntity.getCustomModel() != null) customBossEntity.getCustomModel().switchPhase();
         customBossEntity.setCustomBossesConfigFields(bossPhase.customBossesConfigFields);
         if (reset) {
-            if (bossPhase.customBossesConfigFields.getSong() != null)
-                customBossEntity.setBossMusic(new CustomMusic(bossPhase.customBossesConfigFields.getSong(), customBossEntity));
+            changeMusic(bossPhase.customBossesConfigFields.getSong());
             customBossEntity.setSpawnLocation(destination.clone());
         } else {
             if (authored != null) customBossEntity.setSpawnLocation(destination.clone());
-            //Handle music, soundtrack shouldn't change if the new one is the same
-            if (bossPhase.customBossesConfigFields.getSong() != null) {
-                if (currentPhase.customBossesConfigFields.getSong() == null) {
-                    customBossEntity.setBossMusic(new CustomMusic(bossPhase.customBossesConfigFields.getSong(), customBossEntity));
-                    customBossEntity.getBossMusic().start(customBossEntity);
-                }
-                if (!bossPhase.customBossesConfigFields.getSong().equals(currentPhase.customBossesConfigFields.getSong())) {
-                    if (customBossEntity.getBossMusic() != null) customBossEntity.getBossMusic().stop();
-                    customBossEntity.setBossMusic(new CustomMusic(bossPhase.customBossesConfigFields.getSong(), customBossEntity));
-                }
-            }
+            if (bossPhase.customBossesConfigFields.getSong() != null)
+                changeMusic(bossPhase.customBossesConfigFields.getSong());
         }
         customBossEntity.setRespawnOverrideLocation(destination.clone());
         customBossEntity.setPersistentLocation(destination);
@@ -200,6 +190,26 @@ public class PhaseBossEntity {
         }
         // Logical transition owns the intent even if materialization waits for a loaded chunk.
         customBossEntity.spawn(true);
+        // Nothing retries the spawn of a boss that isn't persistent, so without a body it is gone.
+        if (!customBossEntity.getIsPersistent() && !customBossEntity.isValid())
+            customBossEntity.remove(RemovalReason.OTHER);
+    }
+
+    /** The song of the current phase, or of the last phase before it that has one: it plays on until another replaces it. */
+    private String currentSong() {
+        String song = null;
+        for (BossPhase phase : bossPhases) {
+            if (phase.customBossesConfigFields.getSong() != null) song = phase.customBossesConfigFields.getSong();
+            if (phase.equals(currentPhase)) break;
+        }
+        return song;
+    }
+
+    /** Replaces the boss's music unless the new song is already the current one. The next spawn starts it. */
+    private void changeMusic(String song) {
+        if (java.util.Objects.equals(song, currentSong())) return;
+        if (customBossEntity.getBossMusic() != null) customBossEntity.getBossMusic().stop();
+        customBossEntity.setBossMusic(song == null ? null : new CustomMusic(song, customBossEntity));
     }
 
     private void releaseDestinationHold() {
@@ -433,9 +443,18 @@ public class PhaseBossEntity {
         cancelPendingTransition();
         releaseDestinationHold();
         pendingHealthFraction = null;
+        changeMusic(bossPhases.get(0).customBossesConfigFields.getSong());
+        // A phaseSpawnLocation moved the spawn point for this fight only; the next one starts where the boss belongs.
+        if (originalSpawnLocation != null) customBossEntity.setSpawnLocation(originalSpawnLocation);
+        originalSpawnLocation = null;
         currentPhase = bossPhases.get(0);
         finishedPhasesHealth = 0;
         customBossEntity.setCustomBossesConfigFields(currentPhase.customBossesConfigFields);
+    }
+
+    /** Follows the boss's own locations when its world unloads or loads again. */
+    void setOriginalSpawnWorld(World world) {
+        if (originalSpawnLocation != null) originalSpawnLocation.setWorld(world);
     }
 
     /**
@@ -481,7 +500,8 @@ public class PhaseBossEntity {
                 phases.cancelPendingTransition();
                 phases.releaseDestinationHold();
             }
-            if (event.getRemovalReason() == RemovalReason.DEATH) phases.silentReset();
+            if (event.getRemovalReason() == RemovalReason.DEATH || event.getRemovalReason() == RemovalReason.KILL_COMMAND)
+                phases.silentReset();
         }
     }
 

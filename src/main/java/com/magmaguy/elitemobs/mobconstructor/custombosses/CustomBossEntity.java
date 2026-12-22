@@ -96,6 +96,8 @@ public class CustomBossEntity extends EliteEntity implements PersistentObject, P
     private CustomModel customModel = null;
     @Getter
     private boolean normalizedCombat;
+    /** Set by an arena or a summoner rather than the boss file, so it holds through every phase. */
+    private boolean normalizedCombatForced;
     private Boolean scaledCombatOverride;
     private boolean eventCombat;
     @Getter
@@ -186,8 +188,9 @@ public class CustomBossEntity extends EliteEntity implements PersistentObject, P
                     }
 
                     // In theory, the damage should update automatically; the only thing that needs updating should be the health
+                    double healthShare = customBossEntity.getHealth() / customBossEntity.getMaxHealth();
                     customBossEntity.setMaxHealth();
-                    customBossEntity.setNormalizedHealth();
+                    customBossEntity.setNormalizedHealth(healthShare);
                     if (!customBossEntity.refreshScriptedName())
                         CustomBossMegaConsumer.setName(customBossEntity.getLivingEntity(), customBossEntity, customBossEntity.level);
                 }
@@ -236,7 +239,7 @@ public class CustomBossEntity extends EliteEntity implements PersistentObject, P
         normalizedCombat = customBossesConfigFields.isNormalizedCombat();
         if (phaseBossEntity != null)
             normalizedCombat = phaseBossEntity.getPhase1Config().isNormalizedCombat();
-        if (MobCombatSettingsConfig.isNormalizeRegionalBosses() && this instanceof RegionalBossEntity)
+        if (normalizedCombatForced || MobCombatSettingsConfig.isNormalizeRegionalBosses() && this instanceof RegionalBossEntity)
             normalizedCombat = true;
         scaledCombatOverride = customBossesConfigFields.getScaledCombatOverride();
         if (eventCombat && scaledCombatOverride == null && phaseBossEntity != null)
@@ -408,12 +411,15 @@ public class CustomBossEntity extends EliteEntity implements PersistentObject, P
         return PatrolService.materializationLocation(this).orElse(spawnLocation);
     }
 
-    private void setNormalizedHealth() {
-        if (normalizedCombat)
-            setNormalizedMaxHealth();
+    /** Applies the normalized maximum for a new level without healing the boss: it keeps the same share of its health. */
+    void setNormalizedHealth(double healthShare) {
+        if (!normalizedCombat) return;
+        setNormalizedMaxHealth();
+        if (Double.isFinite(healthShare)) setHealth(getMaxHealth() * healthShare);
     }
 
     public void setNormalizedCombat() {
+        normalizedCombatForced = true;
         normalizedCombat = true;
         if (livingEntity != null)
             setNormalizedMaxHealth();
@@ -747,7 +753,9 @@ public class CustomBossEntity extends EliteEntity implements PersistentObject, P
                         removalReason.equals(RemovalReason.REINFORCEMENT_CULL) ||
                         removalReason.equals(RemovalReason.WORLD_UNLOAD) && this instanceof InstancedBossEntity;
 
-        if (!isPersistent) bossInstanceEnd = true;
+        //A phase change only retires the body, so the timeout, tracking and event of a boss that isn't persistent go on
+        if (!isPersistent && removalReason != RemovalReason.PHASE_BOSS_PHASE_END && removalReason != RemovalReason.PHASE_BOSS_RESET)
+            bossInstanceEnd = true;
 
         if (bossInstanceEnd) {
             if (!(this instanceof RegionalBossEntity) || this instanceof InstancedBossEntity)
@@ -763,9 +771,11 @@ public class CustomBossEntity extends EliteEntity implements PersistentObject, P
             //The reset readies this object for its next spawn. Once a shutdown or /em reload starts, no boss object
             //spawns again, whatever the removal reason (dungeon teardown removes with WORLD_UNLOAD, culls with
             //REINFORCEMENT_CULL), and rebuilding the phase 1 powers would schedule their tasks on a disabled plugin.
+            //A killed boss resets once the removal event has applied the blocks of the phase it ended in.
             if (!MetadataHandler.shutdownRequested &&
                     !removalReason.equals(RemovalReason.SHUTDOWN) &&
                     !removalReason.equals(RemovalReason.DEATH) &&
+                    !removalReason.equals(RemovalReason.KILL_COMMAND) &&
                     !removalReason.equals(RemovalReason.ARENA_RESET))
                 if (phaseBossEntity != null)
                     phaseBossEntity.silentReset();
@@ -829,6 +839,8 @@ public class CustomBossEntity extends EliteEntity implements PersistentObject, P
             persistentLocation.setWorld(world);
         if (respawnOverrideLocation != null)
             respawnOverrideLocation.setWorld(world);
+        if (phaseBossEntity != null)
+            phaseBossEntity.setOriginalSpawnWorld(world);
         Location effectiveLocation = resolveSpawnLocation();
         if (effectiveLocation == null || effectiveLocation.getWorld() == null) return;
         //Deliberately mirrors WormholeEntry: leave unloaded chunks to the ChunkLoadEvent path rather than letting
@@ -846,6 +858,7 @@ public class CustomBossEntity extends EliteEntity implements PersistentObject, P
         if (spawnLocation != null) spawnLocation.setWorld(null);
         if (persistentLocation != null) persistentLocation.setWorld(null);
         if (respawnOverrideLocation != null) respawnOverrideLocation.setWorld(null);
+        if (phaseBossEntity != null) phaseBossEntity.setOriginalSpawnWorld(null);
     }
 
     /**

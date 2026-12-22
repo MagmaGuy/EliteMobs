@@ -318,6 +318,11 @@ public class EliteEntity {
         return eliteMindBinding;
     }
 
+    /** Whether a behavior program drives this body instead of its own Minecraft AI. */
+    public boolean isBehaviorControlled() {
+        return eliteMindBinding != null;
+    }
+
     void setEliteMindBinding(EliteMindBinding eliteMindBinding) {
         this.eliteMindBinding = eliteMindBinding;
         if (eliteMindBinding != null) eliteMindBinding.setAiPaused(!(mindAIEnabled && mindAware));
@@ -1448,7 +1453,8 @@ public class EliteEntity {
     }
 
     public void addReinforcement(CustomBossEntity customBossEntity) {
-        this.eliteReinforcementEntities.add(customBossEntity);
+        // A reinforcement with phases comes through here again for every new body.
+        if (!eliteReinforcementEntities.contains(customBossEntity)) this.eliteReinforcementEntities.add(customBossEntity);
         if (customBossEntity.summoningEntity == null) customBossEntity.setSummoningEntity(this);
     }
 
