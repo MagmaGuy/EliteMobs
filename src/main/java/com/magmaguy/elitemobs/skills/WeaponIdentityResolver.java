@@ -59,6 +59,13 @@ public final class WeaponIdentityResolver {
         return vanilla != null ? vanilla : new WeaponResolution.Resolved(vanillaIdentity(inferred));
     }
 
+    /** Whether FMM owns this item's identity. Without its id, the material alone decides the skill. */
+    public static boolean hasFmmItemId(@Nullable ItemStack itemStack) {
+        if (itemStack == null || !itemStack.hasItemMeta()) return false;
+        ItemMeta itemMeta = itemStack.getItemMeta();
+        return itemMeta != null && itemMeta.getPersistentDataContainer().has(FMM_ITEM_ID, PersistentDataType.STRING);
+    }
+
     private static WeaponIdentity vanillaIdentity(SkillType skill) {
         NamespacedKey vanillaId = NamespacedKey.fromString(
                 "minecraft:" + skill.name().toLowerCase(java.util.Locale.ROOT));

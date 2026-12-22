@@ -68,14 +68,19 @@ public class GearRestrictionHandler {
      * skill-level changes cannot leave a stale equipment snapshot behind.
      */
     public static RestrictionContext getRestrictionContext(Player player, ItemStack itemStack) {
-        boolean enabled = AdventurersGuildConfig.isSkillBasedGearRestriction();
-        if (!enabled)
+        // Without the restriction the skill is unused, and resolving it copies the item's meta.
+        return getRestrictionContextForSkill(player, !AdventurersGuildConfig.isSkillBasedGearRestriction()
+                || itemStack == null || itemStack.getType().isAir()
+                ? null
+                : WeaponIdentityResolver.progressionSkillIncludingArmor(itemStack));
+    }
+
+    /** The same context for an item whose skill the caller already knows. */
+    public static RestrictionContext getRestrictionContextForSkill(Player player, SkillType skillType) {
+        if (!AdventurersGuildConfig.isSkillBasedGearRestriction())
             return new RestrictionContext(false, false, null, 0);
 
         boolean playerDataLoaded = PlayerData.isDataLoaded(player.getUniqueId());
-        SkillType skillType = itemStack == null || itemStack.getType().isAir()
-                ? null
-                : WeaponIdentityResolver.progressionSkillIncludingArmor(itemStack);
         int playerSkillLevel = playerDataLoaded && skillType != null
                 ? SkillXPCalculator.levelFromTotalXP(PlayerData.getSkillXP(player.getUniqueId(), skillType))
                 : 0;

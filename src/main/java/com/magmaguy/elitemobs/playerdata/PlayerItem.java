@@ -10,6 +10,8 @@ import com.magmaguy.elitemobs.items.ItemTagger;
 import com.magmaguy.elitemobs.items.customenchantments.*;
 import com.magmaguy.elitemobs.items.potioneffects.ElitePotionEffect;
 import com.magmaguy.elitemobs.playerdata.database.PlayerData;
+import com.magmaguy.elitemobs.skills.SkillType;
+import com.magmaguy.elitemobs.skills.WeaponIdentityResolver;
 import com.magmaguy.elitemobs.utils.BossBarUtil;
 import org.bukkit.NamespacedKey;
 import org.bukkit.enchantments.Enchantment;
@@ -44,6 +46,8 @@ public class PlayerItem {
 
     private boolean displayingAsBroken = false;
     private ItemRuntimeContext itemRuntimeContext = null;
+    private SkillSource skillSource = SkillSource.UNREAD;
+    private SkillType materialSkill = null;
 
     /**
      * Stores an instance of the custom EliteMobs values of what a player is wearing. This is used to reduce the amount
@@ -77,13 +81,24 @@ public class PlayerItem {
             return fillNullItem();
         }
 
-        ItemRuntimeContext currentRuntimeContext = ItemRuntimeContext.capture(player, itemStack);
+        // Resolving the skill copies the item's whole meta. This runs for all six slots several times per hit, so
+        // the item is compared first and an unchanged one keeps the skill its material gave it.
+        boolean sameItem = !cachedItemIsEmpty && itemStack.isSimilar(this.itemStack);
+        if (!sameItem) skillSource = SkillSource.UNREAD;
+        GearRestrictionHandler.RestrictionContext restrictionContext = skillSource == SkillSource.MATERIAL
+                ? GearRestrictionHandler.getRestrictionContextForSkill(player, materialSkill)
+                : GearRestrictionHandler.getRestrictionContext(player, itemStack);
+        // Read on the first unchanged pass, so gear that wears down with every hit does not pay for it.
+        if (sameItem && skillSource == SkillSource.UNREAD && restrictionContext.enabled()) {
+            skillSource = WeaponIdentityResolver.hasFmmItemId(itemStack) ? SkillSource.FMM : SkillSource.MATERIAL;
+            materialSkill = restrictionContext.skillType();
+        }
+        ItemRuntimeContext currentRuntimeContext = ItemRuntimeContext.capture(player, restrictionContext);
 
         // The old optimization stored Bukkit's mutable ItemStack reference, so prestige and other
         // in-place metadata edits compared the item with itself and were missed. The cached stack is
         // now a clone, and runtime state that can affect the parsed result is part of the cache key.
-        if (!cachedItemIsEmpty && itemStack.isSimilar(this.itemStack) &&
-                currentRuntimeContext.equals(itemRuntimeContext))
+        if (sameItem && currentRuntimeContext.equals(itemRuntimeContext))
             return false;
 
         if (EliteItemManager.isOnLastDamage(itemStack)) {
@@ -295,16 +310,24 @@ public class PlayerItem {
         OFFHAND
     }
 
+    /** What decides the cached item's skill. FMM's answer also depends on what it has loaded, so it is asked every time. */
+    private enum SkillSource {
+        UNREAD,
+        MATERIAL,
+        FMM
+    }
+
     private record ItemRuntimeContext(GearRestrictionHandler.RestrictionContext restrictionContext,
                                       boolean soulbindEnabled,
                                       int dungeonLevelSync, long enchantmentRevision, long potionRevision) {
 
-        private static ItemRuntimeContext capture(Player player, ItemStack itemStack) {
+        private static ItemRuntimeContext capture(Player player,
+                                                  GearRestrictionHandler.RestrictionContext restrictionContext) {
             int dungeonLevelSync = PlayerData.getMatchInstance(player) instanceof DungeonInstance dungeonInstance
                     ? dungeonInstance.getLevelSync()
                     : 0;
             return new ItemRuntimeContext(
-                    GearRestrictionHandler.getRestrictionContext(player, itemStack),
+                    restrictionContext,
                     EnchantmentsConfig.getEnchantment(SoulbindEnchantment.key + ".yml").isEnabled(),
                     dungeonLevelSync, com.magmaguy.elitemobs.items.EliteEnchantmentCatalog.revision(),
                     com.magmaguy.elitemobs.config.potioneffects.PotionEffectsConfig.revision());
