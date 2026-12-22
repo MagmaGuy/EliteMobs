@@ -207,7 +207,10 @@ public class NPCEntity implements PersistentObject, PersistentMovingEntity {
         }
 
         if (removalReason.equals(RemovalReason.REMOVE_COMMAND)) {
-            if (npCsConfigFields.getLocations() != null && !npCsConfigFields.getLocations().isEmpty()) {
+            if (removedLocationString == null) {
+                // A dungeon copy or a summoned NPC. The file also describes every later one, so it stays as it is.
+                spawnLocation = null;
+            } else if (npCsConfigFields.getLocations() != null && !npCsConfigFields.getLocations().isEmpty()) {
                 npCsConfigFields.removeNPC(removedLocationString);
                 locationString = null;
                 spawnLocation = null;
@@ -329,7 +332,10 @@ public class NPCEntity implements PersistentObject, PersistentMovingEntity {
         scriptableNPC = new ScriptableNPC(this);
         for (ScriptDefinition definition : definitions) {
             try {
-                scriptInstances.add(new ScriptInstance(definition, scriptableNPC));
+                ScriptInstance scriptInstance = new ScriptInstance(definition, scriptableNPC);
+                // Without this a script whose only hook is on_game_tick never starts ticking.
+                scriptInstance.start();
+                scriptInstances.add(scriptInstance);
             } catch (Exception exception) {
                 Logger.warn("Failed to initialize NPC Lua script " + definition.getFileName() + " for NPC " + npCsConfigFields.getFilename() + ".");
                 exception.printStackTrace();
