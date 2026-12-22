@@ -100,7 +100,7 @@ public class CustomBossMegaConsumer {
         if (EliteMobs.worldGuardIsEnabled) {
             if (!WorldGuardFlagChecker.doEliteMobsSpawnFlag(spawnLocation)) {
                 Logger.warn("Attempted to spawn " + customBossesConfigFields.getFilename() + " in location " +
-                        spawnLocation + " which is protected by WorldGuard with elitemobs-spawning deny! This should not have happened.");
+                        spawnLocation + " which is protected by WorldGuard with elitemob-spawning deny! This should not have happened.");
                 return null;
             }
             if (bypassesWorldGuardSpawn || customBossEntity instanceof RegionalBossEntity)

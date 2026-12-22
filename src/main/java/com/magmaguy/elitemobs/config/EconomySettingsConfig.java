@@ -86,7 +86,7 @@ public class EconomySettingsConfig extends ConfigurationFile {
 
     private static void addMaterial(FileConfiguration fileConfiguration, Material material, double value) {
         ConfigurationEngine.setDouble(
-                List.of("Currency value of this material when sold to shops."),
+                List.of("Base worth of this material. Enchantments and potion effects add to it, and shops pay itemResaleValue percent of the total."),
                 fileConfiguration, "materialWorth." + material.name(), value);
     }
 
@@ -108,8 +108,8 @@ public class EconomySettingsConfig extends ConfigurationFile {
         double goldWoodLeatherLevel = CombatSystem.GOLD_WOOD_LEATHER_TIER_LEVEL + 10D;
 
         enableEconomy = ConfigurationEngine.setBoolean(
-                List.of("Whether the EliteMobs economy is enabled (elite coins, shops, guild ranks).",
-                        "If disabled, players will not be able to progress in the plugin!"),
+                List.of("Whether the EliteMobs shops are open and repairs cost elite coins.",
+                        "If disabled, the procedural and custom shops do not open and repairs are free. Elites still drop coins."),
                 fileConfiguration, "enableEconomy", true);
         resaleValue = ConfigurationEngine.setDouble(
                 List.of("Percentage of the original price players get when reselling items. 5 = 5%."),
@@ -139,7 +139,7 @@ public class EconomySettingsConfig extends ConfigurationFile {
                 List.of("Material used for dropped coins worth 1 currency."),
                 file, fileConfiguration, "lootShowerMaterial.1", Material.GOLD_NUGGET.name(), false);
         ConfigurationEngine.setInt(
-                List.of("Custom model data ID for dropped coins worth 1 currency. Used by the resource pack."),
+                List.of("Not used. The resource pack model for dropped coins is set in lootShowerDataV2."),
                 fileConfiguration, "lootShowerData.1", 1);
         ConfigurationEngine.setString(fileConfiguration, "lootShowerDataV2.1", "elitemobs:coins/coin1");
         lootShowerMaterial5 = ConfigurationEngine.setString(file, fileConfiguration, "lootShowerMaterial.5", Material.GOLD_INGOT.name(), false);
@@ -254,7 +254,7 @@ public class EconomySettingsConfig extends ConfigurationFile {
                         "Placeholder: $currency_name"),
                 file, fileConfiguration, "economyPaymentInsufficientCurrency", "&cYou don't have enough $currency_name to do that!", true);
         economyWalletCommand = ConfigurationEngine.setString(
-                List.of("Message shown when a player checks their balance with /em wallet.",
+                List.of("Message shown when a player checks their balance with /em money check.",
                         "Placeholders: $balance, $currency_name"),
                 file, fileConfiguration, "walletCommandMessage", "You have &2$balance $currency_name", true);
         shopBuyMessage = ConfigurationEngine.setString(

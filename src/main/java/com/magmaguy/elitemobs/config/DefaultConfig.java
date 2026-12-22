@@ -180,7 +180,7 @@ public class DefaultConfig extends ConfigurationFile {
                 List.of("Sets whether EliteMobs will prevent converting named mobs to elites.", "Especially important for compatibility with other plugins."),
                 fileConfiguration, "preventEliteMobConversionOfNamedMobs", true);
         doStrictSpawningRules = ConfigurationEngine.setBoolean(
-                List.of("Sets if EliteMobs will convert mobs with custom spawn reasons.", "Running certain boss plugins will automatically set this to true, no matter what the value in the config is."),
+                List.of("When true, only naturally spawned mobs can become elites, so EliteMobs leaves mobs from spawners, eggs, commands and other plugins alone.", "Running certain boss plugins will automatically set this to true, no matter what the value in the config is."),
                 fileConfiguration, "enableHighCompatibilityMode", false);
         if (Bukkit.getPluginManager().isPluginEnabled("MythicMobs") ||
                 Bukkit.getPluginManager().isPluginEnabled("LevelledMobs")) {
@@ -191,7 +191,7 @@ public class DefaultConfig extends ConfigurationFile {
                 List.of("Sets if the centralized /em command opens the main status page of the plugin.", "Highly recommended!"),
                 fileConfiguration, "emLeadsToStatusMenu", true);
         otherCommandsLeadToEMStatusMenu = ConfigurationEngine.setBoolean(
-                List.of("Sets if running specific commands like /em wallet will lead to the /em menu where that information is centralized."),
+                List.of("Sets if running specific commands like /em money check will lead to the /em menu where that information is centralized."),
                 fileConfiguration, "otherCommandsLeadToEMStatusMenu", true);
         setupDone = ConfigurationEngine.setBoolean(
                 List.of("Sets if the setup is complete.", "Do not set this value manually, it is meant to be modified through in-game commands."),

@@ -391,7 +391,7 @@ public class DungeonsConfig extends ConfigurationFile {
                         "This is important for balance as by default the damage is a bit too high for the dungeons as we design them"),
                 fileConfiguration, "witherDamageMultiplier", 0.5);
         poisonDamageMultiplier = ConfigurationEngine.setDouble(
-                List.of("Sets the damage multiplier for fire damage in dungeons",
+                List.of("Sets the damage multiplier for poison damage in dungeons",
                         "This is important for balance as by default the damage is a bit too high for the dungeons as we design them"),
                 fileConfiguration, "poisonDamageMultiplier", 0.5);
         keepInventoryInEliteMobsWorlds = ConfigurationEngine.setBoolean(
@@ -570,7 +570,7 @@ public class DungeonsConfig extends ConfigurationFile {
                 file, fileConfiguration, "dynamicDungeonAccessMessage1", "&6Dynamic dungeons must be accessed either through the &a/em &6menu or an NPC! NPCs for premade EliteMobs content can be found at the Adventurer's Guild Hub map.", true);
         dynamicDungeonAccessMessage2 = ConfigurationEngine.setString(
                 List.of("Sets the second access message shown when a dynamic dungeon is installed"),
-                file, fileConfiguration, "dynamicDungeonAccessMessage2", "Dynamic dungeons allow you to select the level before entering based on your guild rank!", true);
+                file, fileConfiguration, "dynamicDungeonAccessMessage2", "Dynamic dungeons allow you to select the level before entering based on your combat level!", true);
         dynamicDungeonAccessMessage3 = ConfigurationEngine.setString(
                 List.of("Sets the third access message shown when a dynamic dungeon is installed"),
                 file, fileConfiguration, "dynamicDungeonAccessMessage3", "Remember that instanced dungeons create a world when you join them and remove that world when you are done playing in them!", true);
@@ -809,12 +809,12 @@ public class DungeonsConfig extends ConfigurationFile {
                 List.of("Sets the message shown when a player gains no XP because the mob is too low level.",
                         "$mobLevel is the placeholder for the mob's level.",
                         "$skill is the placeholder for the skill name.",
-                        "$playerLevel is the placeholder for the player's combat level."),
+                        "$playerLevel is the placeholder for the player's level in that skill."),
                 file, fileConfiguration, "skillXpNoGainMessage", "&7[&eEliteMobs&7] &cNo XP gained &7- this mob (level &f$mobLevel&7) is too far below your &e$skill &7level (&f$playerLevel&7). Fight stronger mobs!", true);
         skillXpCappedMessage = ConfigurationEngine.setString(
                 List.of("Sets the message shown when XP is capped because the mob is too high level.",
                         "$mobLevel is the placeholder for the mob's level.",
-                        "$skill is the placeholder for the skill name.",
+                        "$skill is always replaced with combat.",
                         "$playerLevel is the placeholder for the player's combat level.",
                         "$xp is the placeholder for the capped level."),
                 file, fileConfiguration, "skillXpCappedMessage", "&7[&eEliteMobs&7] &6XP capped &7- this mob (level &f$mobLevel&7) is too far above your &e$skill &7level (&f$playerLevel&7). It gives XP as a level &f$xp &7mob.", true);

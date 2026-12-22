@@ -224,7 +224,7 @@ public class MobCombatSettingsConfig extends ConfigurationFile {
                 List.of("Sets if some powers will do the warning phase of the power. This is very important as warning phases usually mean the power can be dodged, and the visual lets players know where to dodge to."),
                 fileConfiguration, "doPowerBuildupVisualEffects", true);
         enableDeathMessages = ConfigurationEngine.setBoolean(
-                List.of("Sets if custom death messages will be used when players die from elites."),
+                List.of("Sets if custom death messages will be used when players die from elites, and if bosses send their death messages."),
                 fileConfiguration, "doCustomEliteMobsDeathMessages", true);
         displayDamageOnHit = ConfigurationEngine.setBoolean(
                 List.of("Sets if EliteMobs will show damage indicators for damage done to elites."),
@@ -410,7 +410,7 @@ public class MobCombatSettingsConfig extends ConfigurationFile {
                 fileConfiguration, "displayBossBarForHighMultiplier", true);
         bossBarHealthMultiplierThreshold = ConfigurationEngine.setDouble(
                 List.of("Sets the health multiplier threshold above which boss bars will be displayed when entering combat.",
-                        "Bosses with a health multiplier greater than this value show a boss bar only to their current target."),
+                        "Bosses with a health multiplier greater than this value show a boss bar to their current target and to the players fighting them."),
                 fileConfiguration, "bossBarHealthMultiplierThreshold", 1.0);
         combatDisplayTimeoutSeconds = ConfigurationEngine.setInt(
                 List.of("Sets how many seconds after the last combat action the overhead visual and numeric health displays remain visible.",

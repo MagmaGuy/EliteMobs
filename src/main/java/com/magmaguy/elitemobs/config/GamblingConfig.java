@@ -533,7 +533,8 @@ public class GamblingConfig extends ConfigurationFile {
         higherLowerMultiplier = ConfigurationEngine.setDouble(
                 List.of("Multiplier applied to the bet for each correct guess in Higher/Lower.",
                         "This stacks: 1st correct = 1.3x, 2nd = 1.69x, 3rd = 2.197x, etc.",
-                        "With ~71% average win rate per guess: 1.3x = ~7.7% house edge, 1.5x = ~6.5% player edge."),
+                        "Players choose when to stop. With perfect play, 1.3x keeps a house edge of about 2.7%,",
+                        "but 1.33x already favors the player and 1.5x pays back about 59% more than was bet."),
                 fileConfiguration, "payouts.higherLower.multiplierV2", 1.3);
         higherLowerMultiplier = requireNonNegativeFinite(
                 "payouts.higherLower.multiplierV2", higherLowerMultiplier, 1.3);

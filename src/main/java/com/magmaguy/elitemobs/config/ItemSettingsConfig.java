@@ -361,20 +361,20 @@ public class ItemSettingsConfig extends ConfigurationFile {
                 List.of("Sets if elite loot should be placed directly into players' inventories."),
                 fileConfiguration, "putLootDirectlyIntoPlayerInventory", false);
         lootLevelDifferenceLockout = ConfigurationEngine.setInt(
-                List.of("Sets maximum level difference players can have before they can no longer loot items that are too low level.",
-                        "This is calculated based on the average level of the loot the player is wearing.",
-                        "As an example, if it is set to 10 and a player has level 50 gear, they will not be able to farm level 39 bosses."),
+                List.of("Sets the maximum difference between a player's combat level and an elite's level for getting coins and arena rewards.",
+                        "Other loot is not affected.",
+                        "As an example, if it is set to 10, a player with combat level 50 gets no coins from level 39 or level 61 bosses."),
                 fileConfiguration, "lootLevelDifferenceLockout", 10);
         preventEliteItemsFromBreaking = ConfigurationEngine.setBoolean(
                 List.of("Sets if EliteMobs will prevent Elite Items from breaking when using the durability loss on death system.",
                         "Players will not be able to use items with no durability left anyway, this is simply to prevent the accidental loss of high level but low durability items."),
                 fileConfiguration, "preventEliteItemsFromBreaking", true);
         noItemDurabilityMessage = ConfigurationEngine.setString(
-                List.of("Sets the characters prefixed to vanilla enchantments in item lore."),
+                List.of("Sets the message sent when a player uses an item that has no durability left.", "$item is the placeholder for the item name."),
                 file, fileConfiguration, "noItemDurabilityMessage", "&8[EliteMobs] $item &4is broken! It won't work until repaired!", true);
         minimumProcedurallyGeneratedDiamondLootLevelPlusSeven = ConfigurationEngine.setInt(
                 List.of("Sets the minimum level, +7, of bosses that can procedurally generated drop diamond gear in EliteMobs.",
-                        "There is no procedurally generated netherite gear in EliteMobs, only custom loot."),
+                        "The only procedurally generated netherite gear in EliteMobs is the spear. Other netherite gear is custom loot."),
                 fileConfiguration, "minimumProcedurallyGeneratedDiamondLootLevelPlusSeven", 10);
         simlootMessageSuccess = ConfigurationEngine.setString(
                 List.of("Sets the message show in chat when successfully rolling for loot through the /em simloot <level> <times> command."),
@@ -413,7 +413,7 @@ public class ItemSettingsConfig extends ConfigurationFile {
         useEliteItemScrolls = ConfigurationEngine.setBoolean(List.of(
                 "Sets whether the plugin will use Elite Item Scrolls",
                 "Elite Item Scroll are recommended for servers that want to use other item plugins like ItemAdder",
-                "Elite item scrolls can be used at anvils to give non-elite items elite levels",
+                "Elite item scrolls can be used at the Scroll Applier NPC to give non-elite items elite levels",
                 "Elite item scrolls drop from elites of the same level to guarantee that the loot is balanced",
                 "Note for item balance that elite damage does not affect damage outside of EliteMobs, so in most scenarios this should not result in broken (overpowered) items"),
                 fileConfiguration, "useEliteItemScrolls", false);
@@ -424,7 +424,7 @@ public class ItemSettingsConfig extends ConfigurationFile {
                 "Sets the name of the elite item scroll item"),file,
                 fileConfiguration, "eliteItemScrollName", "&6Elite Item Scroll", true);
         eliteItemScrollLore = ConfigurationEngine.setList(List.of(
-                        "Sets the name of the elite item scroll item"),file,
+                        "Sets the lore of the elite item scroll item"),file,
                 fileConfiguration, "eliteItemScrollLore", List.of(
                         "&fUse at the Scroll Applier NPC to enchant",
                         "&fa non-elite item into a level $level",

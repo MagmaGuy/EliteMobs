@@ -1,6 +1,7 @@
 package com.magmaguy.elitemobs.playerdata.database;
 
 import com.magmaguy.elitemobs.MetadataHandler;
+import com.magmaguy.elitemobs.config.DatabaseConfig;
 import com.magmaguy.elitemobs.api.PlayerDataLoadedEvent;
 import com.magmaguy.elitemobs.dungeons.DungeonBossLockout;
 import com.magmaguy.elitemobs.instanced.MatchInstance;
@@ -1012,7 +1013,9 @@ public class PlayerData {
                 new PlayerData(player.getUniqueId());
         } catch (Exception e) {
             Logger.warn(e.getClass().getName() + ": " + e.getMessage());
-            Logger.warn("Failed to establish a connection to the SQLite database. Player data will not be saved! Is your MySQL configuration valid and is your MySQL server running?");
+            Logger.warn("Failed to establish a connection to the " + (DatabaseConfig.useMySQL
+                    ? "MySQL database. Player data will not be saved! Is your MySQL configuration valid and is your MySQL server running?"
+                    : "SQLite database. Player data will not be saved!"));
             e.printStackTrace();
         }
     }
