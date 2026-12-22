@@ -58,11 +58,12 @@ public class Navigation implements Listener {
                 regionalBossEntity.getUnsyncedLivingEntity().getType() == EntityType.ENDER_DRAGON) return;
         if (regionalBossEntity.getLivingEntity() instanceof Creature) {
             AbstractWanderBackToPoint leash = NMSManager.getAdapter().wanderBackToPoint(
-                            regionalBossEntity.getLivingEntity(),
-                            regionalBossEntity.getSpawnLocation(),
-                            regionalBossEntity.getLeashRadius() / 2D,
-                            20 * 5)
-                    .setSpeed(1.2f)
+                    regionalBossEntity.getLivingEntity(),
+                    regionalBossEntity.getSpawnLocation(),
+                    regionalBossEntity.getLeashRadius() / 2D,
+                    20 * 5);
+            if (leash == null) return;
+            leash.setSpeed(1.2f)
                     .setStopReturnDistance(1)
                     .setGoalRefreshCooldownTicks(20 * 3)
                     .setHardObjective(false)
@@ -77,12 +78,14 @@ public class Navigation implements Listener {
         if (NMSManager.getAdapter() == null) return;
         if (regionalBossEntity.getUnsyncedLivingEntity() != null &&
                 regionalBossEntity.getUnsyncedLivingEntity().getType() == EntityType.ENDER_DRAGON) return;
+        //Bodies without mob goals, such as armor stands, have no leash
         AbstractWanderBackToPoint leash = NMSManager.getAdapter().wanderBackToPoint(
-                        regionalBossEntity.getLivingEntity(),
-                        regionalBossEntity.getSpawnLocation(),
-                        regionalBossEntity.getLeashRadius(),
-                        20 * 5)
-                .setSpeed(2f)
+                regionalBossEntity.getLivingEntity(),
+                regionalBossEntity.getSpawnLocation(),
+                regionalBossEntity.getLeashRadius(),
+                20 * 5);
+        if (leash == null) return;
+        leash.setSpeed(2f)
                 .setStopReturnDistance(0)
                 .setGoalRefreshCooldownTicks(20 * 3)
                 .setHardObjective(true)

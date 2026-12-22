@@ -452,20 +452,24 @@ public class ScriptZone {
                 Collection<LivingEntity> newEntities = getEntitiesInArea(generateShapes(scriptActionData, false), TargetType.ZONE_FULL);
 
                 // Trigger enter events for entities that have just entered
+                // An event can remove the boss, which stops this listener. A stopped zone reports nobody else.
                 for (LivingEntity livingEntity : newEntities) {
+                    if (zoneListenerTask != this) return;
                     if (!entitiesInZone.contains(livingEntity)) {
                         zoneEnterEvent(eliteEntity, livingEntity);
                     }
                 }
 
                 // Trigger leave events for entities that have just left
-                for (LivingEntity livingEntity : entitiesInZone) {
+                for (LivingEntity livingEntity : new ArrayList<>(entitiesInZone)) {
+                    if (zoneListenerTask != this) return;
                     if (!newEntities.contains(livingEntity)) {
                         zoneLeaveEvent(eliteEntity, livingEntity);
                     }
                 }
 
                 // Update the set of entities currently in the zone
+                if (zoneListenerTask != this) return;
                 entitiesInZone = new HashSet<>(newEntities);
 
             } catch (Exception e) {

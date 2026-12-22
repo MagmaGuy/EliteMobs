@@ -26,6 +26,7 @@ import org.mockbukkit.mockbukkit.world.WorldMock;
 import java.util.HashMap;
 import java.util.UUID;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -66,6 +67,19 @@ class RegionalBossLeashAndKillTest {
         when(boss.getLivingEntity()).thenReturn(body);
         when(boss.isBehaviorControlled()).thenReturn(behavior);
         assertEquals(expected, Navigation.canUseLeashAI(boss));
+    }
+
+    /** MagmaCore has no leash for bodies that are not mobs. */
+    @Test
+    void aBodyWithoutALeashGoalSpawnsWithoutOne() {
+        RegionalBossEntity boss = mock(RegionalBossEntity.class);
+        when(boss.getLivingEntity()).thenReturn(mock(org.bukkit.entity.Zombie.class));
+        try (var nms = mockStatic(com.magmaguy.easyminecraftgoals.NMSManager.class)) {
+            nms.when(com.magmaguy.easyminecraftgoals.NMSManager::getAdapter)
+                    .thenReturn(mock(com.magmaguy.easyminecraftgoals.NMSAdapter.class));
+            assertDoesNotThrow(() -> Navigation.addSoftLeashAI(boss));
+            assertDoesNotThrow(() -> Navigation.addHardLeashAI(boss));
+        }
     }
 
     @Test
