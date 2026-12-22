@@ -135,6 +135,27 @@ class LootedSingleChestTest {
         verifyBroken(0);
     }
 
+    @Test void aPlayersChestBesideTheTreasureChestDoesNotCountAsBuiltOver() {
+        spot.getBlock().setType(Material.CHEST);
+        // Both halves of a double chest share one inventory.
+        var chest = mock(org.bukkit.block.Chest.class);
+        var own = mock(org.bukkit.inventory.Inventory.class);
+        when(own.isEmpty()).thenReturn(true);
+        when(chest.getBlockInventory()).thenReturn(own);
+        when(chest.getInventory()).thenReturn(mock(org.bukkit.inventory.Inventory.class));
+        doReturn(chest).when((BlockMock) spot.getBlock()).getState();
+        place(1);
+        verifyBroken(0);
+    }
+
+    @Test void aChestThatIsBackIsNotCheckedAgainWhenItsChunkReloads() {
+        place(1);
+        ((Container) spot.getBlock().getState()).getInventory().addItem(new ItemStack(Material.EMERALD));
+        TreasureChest.getTreasureChest(spot).chunkLoad();
+        server.getScheduler().performTicks(2);
+        verifyBroken(0);
+    }
+
     @Test void removingALootedChestLeavesTheBlockBuiltThere() {
         when(fields.getFilename()).thenReturn("chest.yml");
         place(0);

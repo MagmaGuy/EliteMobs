@@ -26,6 +26,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.Chest;
 import org.bukkit.block.Container;
 import org.bukkit.block.data.Directional;
 import org.bukkit.entity.Player;
@@ -34,6 +35,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -250,6 +252,8 @@ public class TreasureChest implements PersistentObject {
             return;
         }
         looted = false;
+        // The wait is over, so from here on whatever is inside belongs to the chest that stands here.
+        restockTime = 0;
         if (location.getBlock().getBlockData() instanceof Directional chest) {
             chest.setFacing(customTreasureChestConfigFields.getFacing());
             location.getBlock().setBlockData(chest);
@@ -269,7 +273,12 @@ public class TreasureChest implements PersistentObject {
         if (block.getType().isAir()) return false;
         if (looted) return true;
         return restockTime > 0 && (block.getType() != customTreasureChestConfigFields.getChestMaterial()
-                || block.getState() instanceof Container container && !container.getInventory().isEmpty());
+                || block.getState() instanceof Container container && !ownInventory(container).isEmpty());
+    }
+
+    /** Without the other half: a player's chest placed beside this one joins it into a double chest. */
+    private static Inventory ownInventory(Container container) {
+        return container instanceof Chest chest ? chest.getBlockInventory() : container.getInventory();
     }
 
     public void doInteraction(Player player) {
