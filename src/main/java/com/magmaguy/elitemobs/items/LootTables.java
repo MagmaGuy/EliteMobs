@@ -6,6 +6,7 @@ import com.magmaguy.elitemobs.combatsystem.ScaledCombatRewardResolver;
 import com.magmaguy.elitemobs.config.ItemSettingsConfig;
 import com.magmaguy.elitemobs.config.ProceduralItemGenerationSettingsConfig;
 import com.magmaguy.elitemobs.config.SpecialItemSystemsConfig;
+import com.magmaguy.elitemobs.config.powers.PowersConfig;
 import com.magmaguy.elitemobs.items.customenchantments.SoulbindEnchantment;
 import com.magmaguy.elitemobs.items.customitems.CustomItem;
 import com.magmaguy.elitemobs.items.customloottable.SharedLootTable;
@@ -80,7 +81,8 @@ public class LootTables implements Listener {
             double itemLevel = setItemTier(effectiveLootLevel);
             double eliteLevel = effectiveLootLevel;
 
-            if (eliteEntity.getPower("bonus_coins.yml") == null)
+            //The power replaces this drop, but only while it is enabled
+            if (eliteEntity.getPower("bonus_coins.yml") == null || !PowersConfig.getPower("bonus_coins.yml").isEnabled())
                 new ItemLootShower(itemLevel, eliteLevel, eliteEntity.getUnsyncedLivingEntity().getLocation(), player);
 
             if (!(eliteEntity.isRandomLoot())) continue;

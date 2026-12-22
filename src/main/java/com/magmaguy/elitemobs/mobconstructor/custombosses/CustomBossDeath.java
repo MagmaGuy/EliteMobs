@@ -228,7 +228,8 @@ public class CustomBossDeath implements Listener {
                 !customBossEntity.customBossesConfigFields.getOnDeathCommands().isEmpty())
             OnDeathCommands.parseConsoleCommand(customBossEntity.customBossesConfigFields.getOnDeathCommands(), event);
 
-        if (!customBossEntity.customBossesConfigFields.isDropsVanillaLoot()) {
+        //Ender Dragons end without an entity death, so they have no vanilla drops to remove
+        if (!customBossEntity.customBossesConfigFields.isDropsVanillaLoot() && event.getEntityDeathEvent() != null) {
             event.getEntityDeathEvent().setDroppedExp(0);
             for (ItemStack itemStack : event.getEntityDeathEvent().getDrops())
                 itemStack.setAmount(0);
