@@ -67,7 +67,7 @@ public class PackageCommand {
                 if (Files.exists(blueprint, LinkOption.NOFOLLOW_LINKS)) {
                     realOwnedDirectory(blueprintRoot, blueprint);
                     if (!WorldInstantiator.validateBlueprint(fields.getWorldName(), dungeonFolderName, fields.getEnvironment()))
-                        return;
+                        throw new IOException("World blueprint " + fields.getWorldName() + " cannot be used");
                 }
             }
 

@@ -7,6 +7,7 @@ import com.magmaguy.elitemobs.commands.DungeonCommands;
 import com.magmaguy.elitemobs.config.CommandMessagesConfig;
 import com.magmaguy.elitemobs.config.InitializeConfig;
 import com.magmaguy.elitemobs.config.WormholesConfig;
+import com.magmaguy.elitemobs.dungeons.DynamicDungeonPackage;
 import com.magmaguy.elitemobs.dungeons.EMPackage;
 import com.magmaguy.elitemobs.dungeons.WorldInstancedDungeonPackage;
 import com.magmaguy.elitemobs.economy.EconomyHandler;
@@ -191,13 +192,14 @@ public class WormholeManager {
         // Only one-ended flight portals lack a second entry, and they returned above.
         if (destinationEntry == null) return;
 
-        // An installed instanced dungeon has no fixed teleport location: start its normal entry flow
-        // (difficulty browser, party and ready check) before any payment or teleport. Uninstalled ones
+        // An installed instanced or dynamic dungeon has no fixed teleport location: start its normal entry flow
+        // (level and difficulty browser, party and ready check) before any payment or teleport. Uninstalled ones
         // fall through to the missing-portal message and download hint below.
         String destinationKey = destinationEntry.getLocationString();
         if (destinationKey != null && !destinationKey.contains(",")
-                && EMPackage.getEmPackages().get(destinationKey) instanceof WorldInstancedDungeonPackage instancedPackage
-                && instancedPackage.isInstalled()) {
+                && EMPackage.getEmPackages().get(destinationKey) instanceof EMPackage dungeon
+                && (dungeon instanceof WorldInstancedDungeonPackage || dungeon instanceof DynamicDungeonPackage)
+                && dungeon.isInstalled()) {
             addPlayerToCooldown(player, sourceEntry);
             DungeonCommands.teleport(player, destinationKey);
             return;

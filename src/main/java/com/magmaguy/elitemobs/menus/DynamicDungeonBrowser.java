@@ -24,7 +24,6 @@ import org.bukkit.inventory.ItemStack;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 public class DynamicDungeonBrowser extends EliteMenu {
@@ -41,7 +40,7 @@ public class DynamicDungeonBrowser extends EliteMenu {
     private final MenuType menuType;
     private final DungeonCommands.TeleportMenuSource teleportMenuSource;
     private final List<Integer> levelSlots = List.of(2, 4, 6, 0, 8, 1, 3, 5, 7);
-    private final List<Integer> difficultySlots = List.of(2, 4, 6, 0, 8, 1, 3, 5, 7);
+    private final List<String> difficultyNames = new ArrayList<>();
     private final List<Integer> validSlots = new ArrayList<>(List.of(18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
             31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53));
     private Integer selectedLevel = null;
@@ -169,19 +168,21 @@ public class DynamicDungeonBrowser extends EliteMenu {
     }
 
     private void showDifficultySelectionMenu(Player player, String dynamicDungeonName) {
-        Inventory inventory = Bukkit.createInventory(player, hasBackButton() ? 18 : 9,
+        difficultyNames.addAll(InstancedDungeonBrowser.difficultyNames(emPackage));
+        Inventory inventory = Bukkit.createInventory(player,
+                hasBackButton() || difficultyNames.size() > InstancedDungeonBrowser.FIRST_ROW ? 18 : 9,
                 DungeonsConfig.getDynamicDungeonDifficultySelectionMenuTitle());
 
         int difficultyCounter = 0;
-        for (Map map : emPackage.getContentPackagesConfigFields().getDifficulties()) {
+        for (String difficultyName : difficultyNames) {
             List<String> description = new ArrayList<>();
             for (String string : DungeonsConfig.getInstancedDungeonDescription())
                 description.add(string.replace("$dungeonName", emPackage.getContentPackagesConfigFields().getName()));
             description.add(DungeonsConfig.getDynamicDungeonDifficultySelectionSelectedLevel().replace("$level", String.valueOf(selectedLevel)));
 
-            inventory.setItem(difficultySlots.get(difficultyCounter), ItemStackGenerator.generateItemStack(
+            inventory.setItem(InstancedDungeonBrowser.DIFFICULTY_SLOTS.get(difficultyCounter), ItemStackGenerator.generateItemStack(
                     Material.GREEN_STAINED_GLASS_PANE,
-                    DungeonsConfig.getInstancedDungeonTitle().replace("$difficulty", map.get("name") + ""),
+                    InstancedDungeonBrowser.difficultyTitle(emPackage, difficultyName),
                     description));
 
             difficultyCounter++;
@@ -256,12 +257,9 @@ public class DynamicDungeonBrowser extends EliteMenu {
                     }
                 }
             } else if (browser.menuType == MenuType.DIFFICULTY_SELECTION) {
-                if (browser.difficultySlots.contains(event.getSlot())) {
-                    String difficultyName = (String) browser.getEmPackage()
-                            .getContentPackagesConfigFields()
-                            .getDifficulties()
-                            .get(browser.difficultySlots.indexOf(event.getSlot()))
-                            .get("name");
+                if (InstancedDungeonBrowser.DIFFICULTY_SLOTS.contains(event.getSlot())) {
+                    String difficultyName = browser.difficultyNames.get(
+                            InstancedDungeonBrowser.DIFFICULTY_SLOTS.indexOf(event.getSlot()));
 
                     DynamicDungeonInstance.setupDynamicDungeon(
                             player,

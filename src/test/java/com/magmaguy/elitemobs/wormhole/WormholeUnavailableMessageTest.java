@@ -124,6 +124,24 @@ class WormholeUnavailableMessageTest {
         assertNull(wormhole.getWormholeEntry2().getUninstalledDestinationPackage());
     }
 
+    /** Neither kind has a fixed destination: the portal opens the menu that starts a run. */
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(classes = {
+            com.magmaguy.elitemobs.dungeons.DynamicDungeonPackage.class,
+            com.magmaguy.elitemobs.dungeons.WorldInstancedDungeonPackage.class})
+    void anInstalledDungeonOpensItsMenu(Class<? extends EMPackage> type) throws ReflectiveOperationException {
+        server.addSimpleWorld("hub");
+        Wormhole wormhole = new Wormhole(new WormholeConfigFields("hub_to_dungeon.yml", true,
+                "hub,1.5,64.0,1.5,0.0,0.0", PACKAGE, Wormhole.WormholeStyle.NONE));
+        registerPackage(true, type);
+        PlayerMock player = server.addPlayer();
+        try (var dungeons = org.mockito.Mockito.mockStatic(com.magmaguy.elitemobs.commands.DungeonCommands.class)) {
+            teleport(wormhole.getWormholeEntry1(), player);
+            dungeons.verify(() -> com.magmaguy.elitemobs.commands.DungeonCommands.teleport(player, PACKAGE));
+        }
+        assertNull(player.nextMessage());
+    }
+
     @Test
     void unknownPackageIsNotReportedAsUninstalled() {
         server.addSimpleWorld("hub");
@@ -134,9 +152,13 @@ class WormholeUnavailableMessageTest {
     }
 
     private static void registerPackage(boolean installed) {
+        registerPackage(installed, EMPackage.class);
+    }
+
+    private static void registerPackage(boolean installed, Class<? extends EMPackage> type) {
         ContentPackagesConfigFields fields = mock(ContentPackagesConfigFields.class);
         when(fields.getName()).thenReturn("Test Dungeon");
-        EMPackage emPackage = mock(EMPackage.class);
+        EMPackage emPackage = mock(type);
         when(emPackage.getContentPackagesConfigFields()).thenReturn(fields);
         when(emPackage.isDownloaded()).thenReturn(installed);
         when(emPackage.isInstalled()).thenReturn(installed);

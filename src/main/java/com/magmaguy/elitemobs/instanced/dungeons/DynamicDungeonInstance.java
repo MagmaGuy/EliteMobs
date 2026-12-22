@@ -275,7 +275,9 @@ public class DynamicDungeonInstance extends DungeonInstance {
                     Object eliteEntity = com.magmaguy.elitemobs.entitytracker.EntityTracker.getEliteMobEntity(entity);
                     if (eliteEntity instanceof InstancedBossEntity) {
                         InstancedBossEntity boss = (InstancedBossEntity) eliteEntity;
-                        if (boss.getDungeonInstance() == dynamicDungeonInstance) {
+                        // A boss file with a level of its own keeps it.
+                        if (boss.getDungeonInstance() == dynamicDungeonInstance
+                                && boss.getCustomBossesConfigFields().getLevel() == -1) {
                             boss.setEntityLevel(level);
                         }
                     }

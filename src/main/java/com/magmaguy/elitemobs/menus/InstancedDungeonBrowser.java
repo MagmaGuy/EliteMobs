@@ -8,6 +8,7 @@ import com.magmaguy.elitemobs.dungeons.WorldInstancedDungeonPackage;
 import com.magmaguy.elitemobs.instanced.MatchInstance;
 import com.magmaguy.elitemobs.instanced.dungeons.DungeonInstance;
 import com.magmaguy.magmacore.util.ItemStackGenerator;
+import com.magmaguy.magmacore.util.Logger;
 import lombok.Getter;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
@@ -30,7 +31,10 @@ public class InstancedDungeonBrowser extends EliteMenu {
         inventories.clear();
     }
 
-    private final List<Integer> difficultySlots = List.of(2, 4, 6, 0, 8, 1, 3, 5, 7);
+    /** The second row, up to the back button, only fills when there are more than nine difficulties. */
+    static final List<Integer> DIFFICULTY_SLOTS = List.of(2, 4, 6, 0, 8, 1, 3, 5, 7, 9, 10, 11, 12, 13, 14, 15, 16);
+    static final int FIRST_ROW = 9;
+    private final List<String> difficultyNames = new ArrayList<>();
     private final List<Integer> validSlots = new ArrayList<>(List.of(18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
             31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53));
     @Getter
@@ -60,23 +64,24 @@ public class InstancedDungeonBrowser extends EliteMenu {
                 dungeonInstances.add(instance);
         });
         instancesList = new ArrayList<>(dungeonInstances);
+        difficultyNames.addAll(difficultyNames(emPackage));
         int slots;
-        if (dungeonInstances.isEmpty()) slots = hasBackButton() ? 18 : 9;
+        if (dungeonInstances.isEmpty()) slots = hasBackButton() || difficultyNames.size() > FIRST_ROW ? 18 : 9;
         else slots = 54;
         Inventory inventory = Bukkit.createInventory(player, slots);
         int difficultyCounter = 0;
-        for (Map map : emPackage.getContentPackagesConfigFields().getDifficulties()) {
+        for (String difficultyName : difficultyNames) {
             List<String> description = new ArrayList<>();
             for (String string : DungeonsConfig.getInstancedDungeonDescription())
                 description.add(string.replace("$dungeonName", emPackage.getContentPackagesConfigFields().getName()));
-            inventory.setItem(difficultySlots.get(difficultyCounter), ItemStackGenerator.generateItemStack(Material.GREEN_STAINED_GLASS_PANE,
-                    DungeonsConfig.getInstancedDungeonTitle().replace("$difficulty", map.get("name") + ""),
+            inventory.setItem(DIFFICULTY_SLOTS.get(difficultyCounter), ItemStackGenerator.generateItemStack(Material.GREEN_STAINED_GLASS_PANE,
+                    difficultyTitle(emPackage, difficultyName),
                     description));
 
             difficultyCounter++;
         }
 
-        for (int i = 0; i < dungeonInstances.size(); i++) {
+        for (int i = 0; i < instancesList.size() && i < validSlots.size(); i++) {
             ItemStack itemStack = null;
             if (instancesList.get(i).getState().equals(MatchInstance.InstancedRegionState.WAITING))
                 itemStack = playerItem(instancesList.get(i));
@@ -89,6 +94,22 @@ public class InstancedDungeonBrowser extends EliteMenu {
             inventory.setItem(BACK_SLOT, PlayerStatusMenuConfig.getBackItem());
         player.openInventory(inventory);
         inventories.put(inventory, this);
+    }
+
+    /** One name per button. A dungeon without difficulties has a single run, which has no name. */
+    static List<String> difficultyNames(EMPackage emPackage) {
+        List<Map<String, Object>> difficulties = emPackage.getContentPackagesConfigFields().getDifficulties();
+        if (difficulties == null || difficulties.isEmpty()) return Collections.singletonList(null);
+        if (difficulties.size() > DIFFICULTY_SLOTS.size())
+            Logger.warn("Dungeon " + emPackage.getContentPackagesConfigFields().getFilename() + " has " + difficulties.size()
+                    + " difficulties. Its menu only shows the first " + DIFFICULTY_SLOTS.size() + ".");
+        return difficulties.stream().limit(DIFFICULTY_SLOTS.size())
+                .map(difficulty -> String.valueOf(difficulty.get("name"))).toList();
+    }
+
+    static String difficultyTitle(EMPackage emPackage, String difficultyName) {
+        return difficultyName == null ? emPackage.getContentPackagesConfigFields().getName()
+                : DungeonsConfig.getInstancedDungeonTitle().replace("$difficulty", difficultyName);
     }
 
     private boolean hasBackButton() {
@@ -134,10 +155,10 @@ public class InstancedDungeonBrowser extends EliteMenu {
             event.getWhoClicked().closeInventory();
 
             //Case for creating a new instance
-            if (instancedDungeonBrowser.difficultySlots.contains(event.getSlot())) {
+            if (DIFFICULTY_SLOTS.contains(event.getSlot())) {
                 DungeonInstance.setupInstancedDungeon((Player) event.getWhoClicked(),
                         instancedDungeonBrowser.getEmPackage().getContentPackagesConfigFields().getFilename(),
-                        (String) instancedDungeonBrowser.getEmPackage().getContentPackagesConfigFields().getDifficulties().get(instancedDungeonBrowser.difficultySlots.indexOf(event.getSlot())).get("name"));
+                        instancedDungeonBrowser.difficultyNames.get(DIFFICULTY_SLOTS.indexOf(event.getSlot())));
             } else {
                 DungeonInstance dungeonInstance = instancedDungeonBrowser.instancesList.get(instancedDungeonBrowser.validSlots.indexOf(event.getSlot()));
                 // The instance can die between menu render and click; re-check.
@@ -149,7 +170,7 @@ public class InstancedDungeonBrowser extends EliteMenu {
                             dungeonInstance.addSpectator((Player) event.getWhoClicked(), false);
                     }
                     case WAITING -> dungeonInstance.requestPartyEntry((Player) event.getWhoClicked());
-                    case COMPLETED ->
+                    case COMPLETED, COMPLETED_VICTORY, COMPLETED_DEFEAT ->
                             event.getWhoClicked().sendMessage(DungeonsConfig.getMatchAlreadyEndedMessage());
                 }
             }
