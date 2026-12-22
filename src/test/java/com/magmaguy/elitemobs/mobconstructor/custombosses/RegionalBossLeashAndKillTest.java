@@ -131,4 +131,22 @@ class RegionalBossLeashAndKillTest {
         verify(waitingToRespawn, never()).remove(any());
         verify(sender).sendMessage("1");
     }
+
+    /** Its run only counts deaths, so a boss that is gone for good would leave the run without an end. */
+    @Test
+    void aDungeonBossKilledByCommandComesBackToItsRun() {
+        InstancedBossEntity boss = spy(new InstancedBossEntity(fields, new Location(world, 0, 64, 0), 10));
+        boss.spawn(true);
+        assertTrue(boss.exists(), "It waits for its chunk");
+        doReturn(mock(LivingEntity.class)).when(boss).getLivingEntity();
+        HashMap<UUID, EliteEntity> tracked = new HashMap<>();
+        tracked.put(boss.getEliteUUID(), boss);
+        try (var tracker = mockStatic(EntityTracker.class); var messages = mockStatic(CommandMessagesConfig.class)) {
+            tracker.when(EntityTracker::getEliteMobEntities).thenReturn(tracked);
+            messages.when(CommandMessagesConfig::getKilledElitesMessage).thenReturn("$count");
+            KillHandler.killAggressiveMobs(mock(CommandSender.class));
+        }
+        verify(boss).remove(any());
+        assertTrue(boss.exists(), "It returns when its chunk loads again");
+    }
 }
