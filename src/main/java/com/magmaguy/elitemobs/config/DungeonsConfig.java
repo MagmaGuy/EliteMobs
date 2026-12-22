@@ -817,7 +817,7 @@ public class DungeonsConfig extends ConfigurationFile {
                         "$skill is the placeholder for the skill name.",
                         "$playerLevel is the placeholder for the player's combat level.",
                         "$xp is the placeholder for the capped level."),
-                file, fileConfiguration, "skillXpCappedMessage", "&7[&eEliteMobs&7] &6XP capped &7- this mob (level &f$mobLevel&7) is below your &e$skill &7level (&f$playerLevel&7). XP reduced to &f$xp&7.", true);
+                file, fileConfiguration, "skillXpCappedMessage", "&7[&eEliteMobs&7] &6XP capped &7- this mob (level &f$mobLevel&7) is too far above your &e$skill &7level (&f$playerLevel&7). It gives XP as a level &f$xp &7mob.", true);
 
         // SkillBonus messages
         skillActivationFormat = ConfigurationEngine.setString(

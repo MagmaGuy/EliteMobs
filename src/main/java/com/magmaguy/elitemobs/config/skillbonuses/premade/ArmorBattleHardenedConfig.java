@@ -10,10 +10,10 @@ import java.util.List;
 public class ArmorBattleHardenedConfig extends SkillBonusConfigFields {
     public ArmorBattleHardenedConfig() {
         super("armor_battle_hardened.yml", true, "&6Battle Hardened",
-              List.of("&7Passive damage reduction", "&7from all sources."),
+              List.of("&7Passive damage reduction", "&7from elite mobs."),
               SkillType.ARMOR, SkillBonusType.PASSIVE, 1, Material.NETHERITE_CHESTPLATE);
         this.loreTemplates = List.of(
-                "&7Passive damage reduction from all sources",
+                "&7Passive damage reduction from elite mobs",
                 "&7Damage Reduction: $value%"
         );
         this.formattedBonusTemplate = "$value% Damage Reduction";

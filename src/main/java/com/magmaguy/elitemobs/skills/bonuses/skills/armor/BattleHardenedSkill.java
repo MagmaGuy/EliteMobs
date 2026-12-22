@@ -32,7 +32,7 @@ public class BattleHardenedSkill extends SkillBonus {
             SkillType.ARMOR,
             10,
             "Battle Hardened",
-            "Passive damage reduction from all sources",
+            "Passive damage reduction from elite mobs",
             SkillBonusType.PASSIVE,
             1,
             "armor_battle_hardened"

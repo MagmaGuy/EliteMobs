@@ -31,7 +31,7 @@ public class DebtCollectorConfig extends CustomBossesConfigFields {
         setPersistent(false);
 
         // Timeout is handled by DebtCollectorManager, but set a fallback
-        setTimeout(600); // 10 minutes
+        setTimeout(10); // minutes
 
         // Powers - mix of threatening abilities
         setPowers(new ArrayList<>(List.of(

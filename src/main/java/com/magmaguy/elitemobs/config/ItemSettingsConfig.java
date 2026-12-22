@@ -206,7 +206,7 @@ public class ItemSettingsConfig extends ConfigurationFile {
                         "Important: Several of the placeholders can be further customized by the configuration settings further below"),
                 file, fileConfiguration, "itemLoreStructureV2", new ArrayList<>(List.of(
                         ChatColorConverter.convert("&7&m&l---------&7<&lEquip Info&7>&m&l---------"),
-                        ChatColorConverter.convert("&7Item level: &f$itemLevel &7Prestige &6$prestigeLevel"),
+                        ChatColorConverter.convert("&7Item level: &f$itemLevel"),
                         ChatColorConverter.convert("$weaponOrArmorStats"),
                         ChatColorConverter.convert("$soulbindInfo"),
                         ChatColorConverter.convert("$itemSource"),
@@ -408,8 +408,8 @@ public class ItemSettingsConfig extends ConfigurationFile {
                         "$EDEF - shows the elite armor value (legacy, kept for compatibility; misleading under scaled/normalized combat)"),
                 file, fileConfiguration, "armorEntry", "&7Armor Level: &2$itemLevel", true);
         levelRangeTooDifferent = ConfigurationEngine.setString(
-                List.of("Sets the message sent when a played kills a boss but the gear level is too different from the boss level to get coins"),
-                file, fileConfiguration, "levelRangeTooDifferent", "&8EM] &4Your gear is level $playerLevel and the boss is level $bossLevel, level difference is too high to get coins!", true);
+                List.of("Sets the message sent when a player kills a boss but their combat level is too different from the boss level to get coins"),
+                file, fileConfiguration, "levelRangeTooDifferent", "&8[EM] &4Your combat level is $playerLevel and the boss is level $bossLevel, level difference is too high to get coins!", true);
         useEliteItemScrolls = ConfigurationEngine.setBoolean(List.of(
                 "Sets whether the plugin will use Elite Item Scrolls",
                 "Elite Item Scroll are recommended for servers that want to use other item plugins like ItemAdder",
