@@ -537,6 +537,7 @@ public class LootTables implements Listener {
     public void onDeath(EliteMobDeathEvent event) {
         if (event.getEntityDeathEvent() != null && !event.getEliteEntity().isVanillaLoot())
             event.getEntityDeathEvent().getDrops().clear();
+        if (!ItemSettingsConfig.isDoEliteMobsLoot()) return;
         if (!event.getEliteEntity().isEliteLoot()) return;
         if (event.getEliteEntity().getLevel() < 1) return;
         if (event.getEliteEntity().getDamagers().isEmpty()) return;

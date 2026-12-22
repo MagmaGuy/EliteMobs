@@ -296,6 +296,7 @@ public class CustomSpawn {
                 for (int attempt = 0; attempt < LOCATION_ATTEMPTS_PER_TICK && attempts < MAX_LOCATION_ATTEMPTS; attempt++) {
                     attempts++;
                     spawnLocation = generateRandomSpawnLocation();
+                    if (!keepTrying) return;
                     if (spawnLocation != null) {
                         stopSearch();
                         spawn();

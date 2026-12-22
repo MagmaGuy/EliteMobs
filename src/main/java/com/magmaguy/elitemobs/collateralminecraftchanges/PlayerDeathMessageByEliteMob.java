@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.collateralminecraftchanges;
 
+import com.magmaguy.elitemobs.config.MobCombatSettingsConfig;
 import com.magmaguy.elitemobs.config.mobproperties.MobPropertiesConfig;
 import com.magmaguy.elitemobs.entitytracker.EntityTracker;
 import com.magmaguy.elitemobs.mobconstructor.EliteEntity;
@@ -75,9 +76,10 @@ public class PlayerDeathMessageByEliteMob implements Listener {
         WeakReference<EliteEntity> reference = eliteHits.remove(cause);
         EliteEntity source = reference == null ? null : reference.get();
         if (source == null || cause == null || cause.isCancelled() || source.getLivingEntity() == null) return;
+        PlayerStatsTracker.registerPlayerDeath(event.getEntity());
+        if (!MobCombatSettingsConfig.isEnableDeathMessages()) return;
         String message = initializeDeathMessage(event.getEntity(), source);
         if (message != null && !message.isBlank()) event.setDeathMessage(message);
-        PlayerStatsTracker.registerPlayerDeath(event.getEntity());
 
     }
 

@@ -6,6 +6,7 @@ import com.magmaguy.elitemobs.api.PlayerDamagedByEliteMobEvent;
 import com.magmaguy.elitemobs.config.SkillsConfig;
 import com.magmaguy.elitemobs.skills.ArmorSkillHealthBonus;
 import com.magmaguy.elitemobs.skills.CombatLevelDisplay;
+import com.magmaguy.elitemobs.playerdata.database.PlayerData;
 import com.magmaguy.elitemobs.skills.SkillXPBar;
 import com.magmaguy.elitemobs.skills.SkillType;
 import com.magmaguy.elitemobs.skills.WeaponIdentityResolver;
@@ -92,6 +93,19 @@ public class SkillBonusEventHandler implements Listener {
     public void onPlayerChangedWorld(PlayerChangedWorldEvent event) {
         if (!SkillsConfig.isSkillSystemEnabled()) return;
         refreshSkillState(event.getPlayer());
+    }
+
+    /** Applies a change of skillSystemEnabled to a player who is already online. */
+    public static void applySkillSystemSetting(Player player) {
+        if (SkillsConfig.isSkillSystemEnabled()) {
+            if (!PlayerData.isDataLoaded(player.getUniqueId())) return;
+            PlayerSkillSelection.onPlayerJoin(player);
+            refreshSkillState(player);
+            return;
+        }
+        SkillBonusRegistry.removeAllBonuses(player);
+        SkillXPBar.removeAllBars(player);
+        CombatLevelDisplay.createDisplay(player); // Shows what is left to show without skills, such as a class label.
     }
 
     private static void refreshSkillState(Player player) {

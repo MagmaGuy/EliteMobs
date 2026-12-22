@@ -20,6 +20,7 @@ import com.magmaguy.elitemobs.config.powers.PowersConfig;
 import com.magmaguy.elitemobs.dungeons.DungeonBossLockoutHandler;
 import com.magmaguy.elitemobs.entitytracker.EntityTracker;
 import com.magmaguy.elitemobs.events.ActionEvent;
+import com.magmaguy.elitemobs.events.TimedEvent;
 import com.magmaguy.elitemobs.explosionregen.Explosion;
 import com.magmaguy.elitemobs.commands.LanguageCommand;
 import com.magmaguy.elitemobs.instanced.MatchInstance;
@@ -105,8 +106,13 @@ public class EventsRegistrer {
             boolean progression = !preset.equals("minimal");
             MobCombatSettingsConfig.toggleNaturalMobSpawning(natural);
             EventsConfig.setEventsEnabled(natural);
+            ActionEvent.initializeBlueprintEvents();
+            TimedEvent.initializeBlueprintEvents();
+            boolean skillsChanged = SkillsConfig.isSkillSystemEnabled() != progression;
             SkillsConfig.toggleSkillSystem(progression);
+            if (skillsChanged) Bukkit.getOnlinePlayers().forEach(SkillBonusEventHandler::applySkillSystemSetting);
             ItemSettingsConfig.toggleEliteMobsLoot(progression);
+            LootTables.initialize();
             DefaultConfig.toggleSetupDone(true);
         });
         NightbreakSetup.language("elitemobs.language", DefaultConfig::getLanguage,
@@ -155,8 +161,7 @@ public class EventsRegistrer {
 
         //Mob damage
         register(new EliteMobDamagedByEliteMobHandler());
-        if (MobCombatSettingsConfig.isEnableDeathMessages())
-            register(new PlayerDeathMessageByEliteMob());
+        register(new PlayerDeathMessageByEliteMob());
 
         //explosion regenerator
         if (DefaultConfig.isDoExplosionRegen())
@@ -241,10 +246,8 @@ public class EventsRegistrer {
             register(new VisualEffectObfuscator());
 
         //Loot
-        if (ItemSettingsConfig.isDoEliteMobsLoot()) {
-            register(new LootTables());
-            register(new PlaceEventPrevent());
-        }
+        register(new LootTables());
+        register(new PlaceEventPrevent());
 
         //player status menu
         register(new StatusInventorySafety());

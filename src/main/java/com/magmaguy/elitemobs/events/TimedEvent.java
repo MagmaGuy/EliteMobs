@@ -63,7 +63,15 @@ public class TimedEvent extends CustomEvent implements Listener {
     }
 
     public static void initializeBlueprintEvents() {
-        if (!EventsConfig.isTimedEventsEnabled()) return;
+        //The setup also calls this after changing the setting. Events that already started run to their end
+        if (eventPickerTask != null) eventPickerTask.cancel();
+        eventPickerTask = null;
+        blueprintEvents.clear();
+        if (!EventsConfig.isTimedEventsEnabled()) {
+            for (TimedEvent waiting : new ArrayList<>(timedEvents))
+                if (waiting.timerPicked && !waiting.started) waiting.end();
+            return;
+        }
         for (CustomEventsConfigFields customEventsConfigFields : CustomEventsConfig.getCustomEvents().values())
             if (customEventsConfigFields.isEnabled() && customEventsConfigFields.getEventType() == EventType.TIMED)
                 blueprintEvents.add(new TimedEvent(customEventsConfigFields));
@@ -115,13 +123,27 @@ public class TimedEvent extends CustomEvent implements Listener {
     private static void abandonWaitingPicks() {
         for (TimedEvent waiting : new ArrayList<>(timedEvents)) {
             if (waiting == null || !waiting.timerPicked || waiting.started) continue;
-            if (waiting.customSpawn != null) waiting.customSpawn.setKeepTrying(false);
-            timedEvents.remove(waiting);
-            //It never ran, so its file owes no local cooldown
-            for (TimedEvent blueprint : blueprintEvents)
-                if (blueprint.filename.equals(waiting.filename)) blueprint.nextLocalEventTrigger = 0;
+            waiting.end();
             Logger.info("Event " + waiting.filename + " found no place to start and gave way to the next pick.");
         }
+    }
+
+    @Override
+    public void end() {
+        if (started) {
+            super.end();
+            return;
+        }
+        //It only waited for a place to start, so there is no end message or command to run
+        if (customSpawn != null) customSpawn.setKeepTrying(false);
+        timedEvents.remove(this);
+        //It never ran, so its file owes no local cooldown
+        if (timerPicked) setLocalCooldown(0);
+    }
+
+    private void setLocalCooldown(double nextTrigger) {
+        for (TimedEvent blueprint : blueprintEvents)
+            if (blueprint.filename.equals(filename)) blueprint.nextLocalEventTrigger = nextTrigger;
     }
 
     public EventStartResult instantiateEvent() {
@@ -247,7 +269,7 @@ public class TimedEvent extends CustomEvent implements Listener {
     @Override
     public void startModifiers() {
         //Start cooldown for the blueprints, not the instantiated event because that one will be deleted at the end of its runtime
-        this.nextLocalEventTrigger = System.currentTimeMillis() + localCooldown * 60000;
+        setLocalCooldown(System.currentTimeMillis() + localCooldown * 60000);
     }
 
     @Override

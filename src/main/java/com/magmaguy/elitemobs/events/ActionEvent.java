@@ -55,6 +55,8 @@ public class ActionEvent extends CustomEvent {
      * events for the server to run
      */
     public static void initializeBlueprintEvents() {
+        //The setup also calls this after changing the setting
+        blueprintEvents.clear();
         if (!EventsConfig.isActionEventsEnabled()) return;
         for (CustomEventsConfigFields customEventsConfigFields : CustomEventsConfig.getCustomEvents().values()) {
             if (customEventsConfigFields.isEnabled())
