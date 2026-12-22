@@ -50,6 +50,11 @@ public class CombatSystem {
                         material.equals(Material.NETHERITE_LEGGINGS) ||
                         material.equals(Material.NETHERITE_BOOTS))
                     return CombatSystem.NETHERITE_TIER_LEVEL;
+                // Copper armor is newer than the oldest supported Minecraft version, so it is matched by name.
+                switch (material.name()) {
+                    case "COPPER_HELMET", "COPPER_CHESTPLATE", "COPPER_LEGGINGS", "COPPER_BOOTS":
+                        return GOLD_WOOD_LEATHER_TIER_LEVEL;
+                }
         }
         return 0;
     }

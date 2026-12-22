@@ -7,6 +7,7 @@ import org.bukkit.Material;
 import org.bukkit.Particle;
 import org.bukkit.entity.Item;
 import org.bukkit.event.Listener;
+import org.bukkit.event.entity.CreatureSpawnEvent;
 import org.bukkit.inventory.ItemStack;
 
 import java.util.ArrayList;
@@ -33,7 +34,8 @@ public class MajorPowerPowerStance implements Listener, AutoCloseable {
 
         if (!MobCombatSettingsConfig.isEnableVisualEffectsForNaturalMobs())
             return;
-        if (MobCombatSettingsConfig.isDisableVisualEffectsForSpawnerMobs() && !eliteEntity.isNaturalEntity())
+        if (MobCombatSettingsConfig.isDisableVisualEffectsForSpawnerMobs()
+                && eliteEntity.getSpawnReason() == CreatureSpawnEvent.SpawnReason.SPAWNER)
             return;
         //The ring drops item entities in the elite's world, so there is nothing to build before the elite exists
         if (eliteEntity.getLivingEntity() == null)

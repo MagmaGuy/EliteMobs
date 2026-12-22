@@ -22,7 +22,6 @@ import com.magmaguy.elitemobs.thirdparty.worldguard.WorldGuardFlagChecker;
 import com.magmaguy.elitemobs.utils.DebugMessage;
 import com.magmaguy.elitemobs.utils.EntityFinder;
 import com.magmaguy.elitemobs.utils.EventCaller;
-import com.magmaguy.magmacore.util.Round;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.Sound;
@@ -778,8 +777,8 @@ public final class EliteMobDamagedByPlayerEventFilter implements Listener {
                 combatMultiplier = MobCombatSettingsConfig.getDamageToEliteMultiplier();
         }
 
-        // Apply multipliers
-        damage = Round.twoDecimalPlaces(damage * damageModifier * combatMultiplier);
+        // Apply multipliers. Rounded up, or a third of an elite's health falls a hundredth short after three hits.
+        damage = Math.ceil(damage * damageModifier * combatMultiplier * 100D) / 100D;
 
         // Populate breakdown multipliers
         if (breakdown != null) {

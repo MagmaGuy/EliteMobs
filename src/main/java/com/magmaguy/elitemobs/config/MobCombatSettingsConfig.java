@@ -217,7 +217,7 @@ public class MobCombatSettingsConfig extends ConfigurationFile {
         enableVisualEffectsForNaturalMobs = ConfigurationEngine.setBoolean(
                 List.of("Sets if elites will have visual trails around them warning players about what players they have."),
                 fileConfiguration, "doNaturalEliteMobVisualEffects", true);
-        disableVisualEffectsForSpawnerMobs = ConfigurationEngine.setBoolean(
+        disableVisualEffectsForSpawnerMobs = !ConfigurationEngine.setBoolean(
                 List.of("Sets if elites spawned from spawners will do visual effects."),
                 fileConfiguration, "doSpawnerEliteMobVisualEffects", false);
         enableWarningVisualEffects = ConfigurationEngine.setBoolean(
