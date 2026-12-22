@@ -71,23 +71,28 @@ public class PhotonRayLuaConfig extends InlineLuaPowerConfig {
                   return new_vector
                 end
 
-                local function do_damage(context, location)
-                  local entities = context.entities.get_nearby_entities(60, "living")
-                  for index = 1, #entities do
-                    local entity = entities[index]
+                local function touches(point, location)
+                  return point.world == location.world
+                    and math.abs(point.x - location.x) <= 1.0
+                    and math.abs(point.y - location.y) <= 1.0
+                    and math.abs(point.z - location.z) <= 1.0
+                end
+
+                local function do_damage(entities, source, location)
+                  -- Only a player contact triggers splash damage. Keep the original range
+                  -- limit as the hit box at the end of the beam can extend beyond it.
+                  local nearby = entities.get_entities_in_box(location, 1, 1, 1, "living")
+                  for index = 1, #nearby do
+                    local entity = nearby[index]
                     local entity_location = entity:get_location()
-                    if entity.uuid ~= context.boss.uuid
-                      and entity_location.world == location.world
-                      and math.abs(entity_location.x - location.x) <= 1.0
-                      and math.abs(entity_location.y - location.y) <= 1.0
-                      and math.abs(entity_location.z - location.z) <= 1.0 then
+                    if touches(entity_location, location) and distance_squared(source, entity_location) <= 60 * 60 then
                       entity:deal_custom_damage(1)
                     end
                   end
                 end
 
-                local function do_warning_particle(context, location)
-                  context.world.spawn_particle_at_location(location, {
+                local function do_warning_particle(world, location)
+                  world.spawn_particle_at_location(location, {
                     particle = "DUST",
                     amount = 5,
                     x = 0.2,
@@ -100,8 +105,8 @@ public class PhotonRayLuaConfig extends InlineLuaPowerConfig {
                   })
                 end
 
-                local function do_damage_particles(context, location)
-                  context.world.spawn_particle_at_location(location, {
+                local function do_damage_particles(world, location)
+                  world.spawn_particle_at_location(location, {
                     particle = "DUST",
                     amount = 5,
                     x = 0.2,
@@ -112,68 +117,58 @@ public class PhotonRayLuaConfig extends InlineLuaPowerConfig {
                     green = math.random(0, 100),
                     blue = math.random(100, 255)
                   })
+                end
 
-                  local entities = context.entities.get_nearby_entities(60, "living")
-                  for index = 1, #entities do
-                    local entity = entities[index]
-                    local entity_location = entity:get_location()
-                    if entity.is_player
-                      and entity_location.world == location.world
-                      and math.abs(entity_location.x - location.x) <= 1.0
-                      and math.abs(entity_location.y - location.y) <= 1.0
-                      and math.abs(entity_location.z - location.z) <= 1.0 then
-                      do_damage(context, location)
-                    end
+                local function reflect(world, point, blocked, direction)
+                  -- A half-block step can cross several faces at once. Test each crossed
+                  -- face separately so a grazing hit keeps its motion along the wall.
+                  local x = math.floor(point.x) ~= math.floor(blocked.x)
+                  local y = math.floor(point.y) ~= math.floor(blocked.y)
+                  local z = math.floor(point.z) ~= math.floor(blocked.z)
+                  local hit_x = x and not world.is_passable_at_location(offset_location(point, direction.x, 0, 0))
+                  local hit_y = y and not world.is_passable_at_location(offset_location(point, 0, direction.y, 0))
+                  local hit_z = z and not world.is_passable_at_location(offset_location(point, 0, 0, direction.z))
+                  -- Only the diagonal block is solid. Bounce off the edge or corner.
+                  if not (hit_x or hit_y or hit_z) then
+                    hit_x, hit_y, hit_z = x, y, z
                   end
+                  return em.create_vector(
+                    hit_x and -direction.x or direction.x,
+                    hit_y and -direction.y or direction.y,
+                    hit_z and -direction.z or direction.z
+                  )
                 end
 
                 local function do_raytrace_laser(context, laser_vector, source, warning_phase)
-                  local clone_location_value = offset_location(source, 0, 1, 0)
-                  for _ = 1, 120 do
-                    local next_location = offset_location(
-                      clone_location_value,
-                      laser_vector.x,
-                      laser_vector.y,
-                      laser_vector.z
-                    )
-                    if not context.world.is_passable_at_location(next_location) then
-                      local block_center = em.create_location(
-                        math.floor(next_location.x) + 0.5,
-                        math.floor(next_location.y) + 0.5,
-                        math.floor(next_location.z) + 0.5,
-                        next_location.world,
-                        next_location.yaw,
-                        next_location.pitch
-                      )
-                      local tentative_distance = context.vectors.get_vector_between_locations(clone_location_value, block_center)
-                      local x = laser_vector.x
-                      local y = laser_vector.y
-                      local z = laser_vector.z
-                      local x_abs = math.abs(tentative_distance.x)
-                      local y_abs = math.abs(tentative_distance.y)
-                      local z_abs = math.abs(tentative_distance.z)
-                      if x_abs > y_abs and x_abs > z_abs then
-                        x = x * -1
-                      elseif y_abs > x_abs and y_abs > z_abs then
-                        y = y * -1
-                      elseif z_abs > y_abs and z_abs > x_abs then
-                        z = z * -1
-                      else
-                        context.log.warn("MagmaGuy is bad at math!")
-                      end
-                      laser_vector = em.create_vector(x, y, z)
+                  local world = context.world
+                  local point = offset_location(source, 0, 1, 0)
+                  -- Sample players once per two-tick update. A 60-block living-entity
+                  -- scan at every half-block used to exhaust the script's CPU budget.
+                  local entities, players
+                  if not warning_phase then
+                    entities = context.entities
+                    players = entities.get_nearby_entities(60, "players")
+                    for i = 1, #players do
+                      players[i] = players[i]:get_location()
                     end
-
-                    clone_location_value = offset_location(
-                      clone_location_value,
-                      laser_vector.x,
-                      laser_vector.y,
-                      laser_vector.z
-                    )
+                  end
+                  for _ = 1, 120 do
+                    local next_point = offset_location(point, laser_vector.x, laser_vector.y, laser_vector.z)
+                    if not world.is_passable_at_location(next_point) then
+                      laser_vector = reflect(world, point, next_point, laser_vector)
+                      next_point = offset_location(point, laser_vector.x, laser_vector.y, laser_vector.z)
+                      if not world.is_passable_at_location(next_point) then break end
+                    end
+                    point = next_point
                     if warning_phase then
-                      do_warning_particle(context, clone_location_value)
+                      do_warning_particle(world, point)
                     else
-                      do_damage_particles(context, clone_location_value)
+                      do_damage_particles(world, point)
+                      for i = 1, #players do
+                        if touches(players[i], point) then
+                          do_damage(entities, source, point)
+                        end
+                      end
                     end
                   end
                   return laser_vector
@@ -221,7 +216,7 @@ public class PhotonRayLuaConfig extends InlineLuaPowerConfig {
                       return
                     end
 
-                    local entities = context.entities.get_nearby_entities(60, "living")
+                    local entities = context.entities.get_nearby_entities(60, "players")
                     for index = 1, #entities do
                       local entity = entities[index]
                       if is_valid_target(entity) then
