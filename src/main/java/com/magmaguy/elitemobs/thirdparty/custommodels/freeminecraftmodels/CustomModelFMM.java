@@ -211,11 +211,11 @@ public class CustomModelFMM implements CustomModelInterface {
 
     /**
      * Listens for {@link com.magmaguy.freeminecraftmodels.api.FmmReloadedEvent}
-     * and re-attaches the FMM display to every tracked NPC. Required because
-     * FMM's reload tears down every {@code DynamicEntity}, leaving every NPC's
-     * cached {@code customModel} pointing at a destroyed display entity — the
-     * villager survives but is no longer visually wrapped, so it shows as an
-     * invisible mob to viewers.
+     * and re-attaches the FMM display to every tracked NPC and custom boss.
+     * Required because FMM's reload tears down every {@code DynamicEntity},
+     * leaving every cached {@code customModel} pointing at a destroyed display
+     * entity — the mob survives but is no longer visually wrapped, so it shows
+     * as a vanilla mob to viewers.
      * <p>
      * Registered in EventsRegistrer only when this class loads (i.e. FMM is on
      * the classpath); without FMM the class is unreferenced and no listener
@@ -231,6 +231,15 @@ public class CustomModelFMM implements CustomModelInterface {
                 } catch (Throwable t) {
                     com.magmaguy.magmacore.util.Logger.warn(
                             "Failed to refresh FMM model after reload for NPC " + npc.getUuid() + ": " + t.getMessage());
+                }
+            }
+            for (EliteEntity eliteEntity : new java.util.ArrayList<>(EntityTracker.getEliteMobEntities().values())) {
+                if (!(eliteEntity instanceof CustomBossEntity customBossEntity)) continue;
+                try {
+                    customBossEntity.refreshCustomModel();
+                } catch (Throwable t) {
+                    com.magmaguy.magmacore.util.Logger.warn("Failed to refresh FMM model after reload for boss "
+                            + customBossEntity.getCustomBossesConfigFields().getFilename() + ": " + t.getMessage());
                 }
             }
         }

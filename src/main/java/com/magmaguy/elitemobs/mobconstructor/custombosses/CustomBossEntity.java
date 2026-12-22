@@ -680,6 +680,22 @@ public class CustomBossEntity extends EliteEntity implements PersistentObject, P
         super.setLivingEntity(livingEntity, spawnReason);
     }
 
+    /**
+     * Puts the model back on this boss after FreeMinecraftModels reloaded. The reload removes every model and gives
+     * the mob its vanilla look; the fight, powers and health go on.
+     */
+    public void refreshCustomModel() {
+        if (customModel == null || !isValid()) return;
+        // The old model is already gone.
+        customModel = null;
+        String modelName = customBossesConfigFields.getCustomModel();
+        if (!CustomModel.modelExists(modelName)) return;
+        customModel = CustomModel.generateCustomModel(getLivingEntity(), modelName, getName(), isRideableModel());
+        if (customModel != null)
+            customModel.setName(getName(), isInCombat() || DefaultConfig.isAlwaysShowNametags()
+                    || customBossesConfigFields.isAlwaysShowName());
+    }
+
     void discardFailedMaterialization(LivingEntity body) {
         try {
             discardSpawnBody(body);
