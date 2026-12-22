@@ -3,6 +3,7 @@ package com.magmaguy.elitemobs.collateralminecraftchanges;
 import com.magmaguy.elitemobs.api.utils.EliteItemManager;
 import com.magmaguy.elitemobs.config.ItemSettingsConfig;
 import com.magmaguy.elitemobs.items.ItemTagger;
+import org.bukkit.Material;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -69,11 +70,20 @@ public class AlternativeDurabilityLoss implements Listener {
         }
     }
 
+    /**
+     * Whether an item takes no wear from use because elite gear only loses durability on death. Shields have no
+     * elite level, so neither the armor nor the weapon check recognizes them.
+     */
+    public static boolean wearsOnlyOnDeath(ItemStack itemStack) {
+        return ItemSettingsConfig.isEliteDurability()
+                && EliteItemManager.isEliteMobsItem(itemStack)
+                && (itemStack.getType() == Material.SHIELD
+                || EliteItemManager.isArmor(itemStack) || EliteItemManager.isWeapon(itemStack));
+    }
+
     @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
     public void onDurabilityLoss(PlayerItemDamageEvent event) {
-        if (!EliteItemManager.isEliteMobsItem(event.getItem())) return;
-        if (!EliteItemManager.isArmor(event.getItem()) && !EliteItemManager.isWeapon(event.getItem())) return;
-        event.setCancelled(true);
+        if (wearsOnlyOnDeath(event.getItem())) event.setCancelled(true);
     }
 
     @EventHandler(priority = EventPriority.LOWEST)

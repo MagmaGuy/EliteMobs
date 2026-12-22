@@ -1,5 +1,6 @@
 package com.magmaguy.elitemobs.api;
 
+import com.magmaguy.elitemobs.collateralminecraftchanges.AlternativeDurabilityLoss;
 import com.magmaguy.elitemobs.collateralminecraftchanges.PlayerDeathMessageByEliteMob;
 import com.magmaguy.elitemobs.combatsystem.ArmorDefenseCalculator;
 import com.magmaguy.elitemobs.combatsystem.CombatDamageContext;
@@ -9,6 +10,7 @@ import com.magmaguy.elitemobs.combatsystem.PotionCombatModifierCalculator;
 import com.magmaguy.elitemobs.config.MobCombatSettingsConfig;
 import com.magmaguy.elitemobs.config.SkillsConfig;
 import com.magmaguy.elitemobs.entitytracker.EntityTracker;
+import com.magmaguy.elitemobs.items.ItemDurability;
 import com.magmaguy.elitemobs.advancedcombat.AdvancedCombatRules;
 import com.magmaguy.elitemobs.advancedcombat.AdvancedCombatRuntime;
 import com.magmaguy.elitemobs.mobconstructor.EliteEntity;
@@ -531,7 +533,7 @@ public class PlayerDamagedByEliteMobEvent extends EliteDamageEvent {
                         + ") = §f" + String.format("%.3f", skillAdjustment)
                         + " §8(>1 if mob over-level, <1 if you out-skill)");
                 DebugMessage.send(player, "§7× Gear adjustment = §f" + String.format("%.3f", gearAdjustment)
-                        + " §8(2.0×(1−gearReduction); 0.5 fully matched, 2.0 naked; damageType=" + damageType + ", gearScore=" + String.format("%.2f", gearScore) + ")");
+                        + " §8(2.0×(1−gearReduction); 1.0 matched to the mob, 0.5 at best, 2.0 naked; damageType=" + damageType + ", gearScore=" + String.format("%.2f", gearScore) + ")");
                 DebugMessage.send(player, "§7= scaledDamage (after explosion attenuation if any) = §f"
                         + String.format("%.2f", scaledDamage));
                 DebugMessage.send(player, "§e── Outer multipliers ──");
@@ -753,13 +755,14 @@ public class PlayerDamagedByEliteMobEvent extends EliteDamageEvent {
                     ? player.getInventory().getItemInMainHand()
                     : player.getInventory().getItemInOffHand();
             ItemMeta itemMeta = shield.getItemMeta();
-            if (!(itemMeta instanceof Damageable damageable)) return;
+            if (!(itemMeta instanceof Damageable damageable) || itemMeta.isUnbreakable()) return;
+            if (AlternativeDurabilityLoss.wearsOnlyOnDeath(shield)) return;
 
             int unbreakingLevel = itemMeta.getEnchantLevel(Enchantment.UNBREAKING);
             if (unbreakingLevel > 0 && ThreadLocalRandom.current().nextInt(unbreakingLevel + 1) != 0) return;
 
             int newDamage = damageable.getDamage() + 5;
-            if (newDamage >= shield.getType().getMaxDurability()) {
+            if (newDamage >= ItemDurability.maximum(shield)) {
                 if (mainHand) player.getInventory().setItemInMainHand(null);
                 else player.getInventory().setItemInOffHand(null);
                 return;
