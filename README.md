@@ -42,8 +42,11 @@
 
 # 🟠 How to Setup:
 
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=0ap49TSCfvk"><img src="https://i.ytimg.com/vi/0ap49TSCfvk/maxresdefault.jpg" alt="Watch the EliteMobs setup video" width="800"></a>
+</p>
+
 <div align="center">
-  <iframe width="560" height="315" src="https://www.youtube-nocookie.com/embed/0ap49TSCfvk" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
   <div style="margin-top: 5px;">
     <a href="https://nightbreak.io/plugin/elitemobs/#setup">Quick setup instructions!</a> |
     <a href="https://wiki.nightbreak.io/EliteMobs/permissions_and_commands">Full permissions list here</a>
