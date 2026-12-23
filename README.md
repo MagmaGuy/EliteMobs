@@ -13,9 +13,9 @@
   </a>
 </p>
 
-<div align="center">
-  <iframe width="560" height="315" src="https://www.youtube.com/embed/Ev2KGfB3DDw?si=eLTrkWeibpnHy8F6" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-</div>
+<p align="center">
+  <a href="https://www.youtube.com/watch?v=4HTaN3sbqAs"><img src="https://nightbreak.io/shared/posters/4HTaN3sbqAs.webp" alt="Watch the Winter Advent video" width="800"></a>
+</p>
 
 
 # 🟠 Main Features (100% optional and configurable!)
