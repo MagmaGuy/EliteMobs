@@ -16,13 +16,18 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.IdentityHashMap;
+import java.util.function.Supplier;
 
 public class ScriptActionData {
     // Targets are reusable definitions. Waits, repeats and their snapshots belong to this invocation.
     private final Map<ScriptTargets, List<Location>> locationSnapshots = new IdentityHashMap<>();
+    private final Map<ScriptTargets, Supplier<Collection<Location>>> unlistedLocations = new IdentityHashMap<>();
     private final Map<ScriptTargets, List<?>> inheritedTargets = new IdentityHashMap<>();
 
     List<Location> locationSnapshot(ScriptTargets targets) {
+        // Removed first, because the list is made through the same targets.
+        Supplier<Collection<Location>> unlisted = unlistedLocations.remove(targets);
+        if (unlisted != null) captureLocations(targets, unlisted.get());
         List<Location> snapshot = locationSnapshots.get(targets);
         return snapshot == null ? null : snapshot.stream().map(Location::clone)
                 .collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
@@ -30,6 +35,14 @@ public class ScriptActionData {
 
     void captureLocations(ScriptTargets targets, Collection<Location> locations) {
         locationSnapshots.putIfAbsent(targets, locations.stream().map(Location::clone).toList());
+    }
+
+    /**
+     * For a zone that is already fixed: its positions are only listed when an action asks for them. Most actions want the
+     * creatures inside, and a sphere of 200 blocks has 33 million positions, which froze the server.
+     */
+    void captureLocationsOnDemand(ScriptTargets targets, Supplier<Collection<Location>> locations) {
+        if (!locationSnapshots.containsKey(targets)) unlistedLocations.putIfAbsent(targets, locations);
     }
 
     List<?> inheritedTargets(ScriptTargets targets) {

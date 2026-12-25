@@ -99,7 +99,15 @@ public class ScriptTargets {
         ScriptZone zone = getScriptZone();
         if (zone != null && zone.isValid() && data.getShapesCachedByTarget() == null)
             data.setShapesCachedByTarget(zone.generateShapes(data, true));
-        if (!animated) data.captureLocations(this, getTargetLocations(data));
+        if (animated) return;
+        if (isFixedZone(data)) data.captureLocationsOnDemand(this, () -> getTargetLocations(data));
+        else data.captureLocations(this, getTargetLocations(data));
+    }
+
+    /** Whether the zone's shapes are captured, so that its positions come out the same whenever they are listed. */
+    private boolean isFixedZone(ScriptActionData data) {
+        return targetBlueprint.isZoneTarget() && targetBlueprint.getScriptRelativeVectorBlueprint() == null
+                && resolveZoneData(data).getShapesCachedByTarget() != null;
     }
 
     //Get living entity targets. New array lists so they are not immutable.
