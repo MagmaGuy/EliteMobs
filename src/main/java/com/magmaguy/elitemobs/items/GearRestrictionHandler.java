@@ -4,17 +4,21 @@ import com.magmaguy.elitemobs.MetadataHandler;
 import com.magmaguy.elitemobs.api.utils.EliteItemManager;
 import com.magmaguy.elitemobs.config.AdventurersGuildConfig;
 import com.magmaguy.elitemobs.config.menus.premade.SkillBonusMenuConfig;
+import com.magmaguy.elitemobs.items.customenchantments.SoulbindEnchantment;
 import com.magmaguy.elitemobs.playerdata.database.PlayerData;
 import com.magmaguy.elitemobs.skills.SkillType;
 import com.magmaguy.elitemobs.skills.SkillXPCalculator;
 import com.magmaguy.elitemobs.skills.WeaponIdentityResolver;
 import com.magmaguy.magmacore.util.ChatColorConverter;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -26,9 +30,12 @@ public class GearRestrictionHandler {
 
     // Track players who have been warned recently to avoid spam
     private static final Set<UUID> recentWarnings = new HashSet<>();
+    // The inventory slots of refused gear, by player, until the next tick takes it off.
+    private static final Map<UUID, Set<Integer>> refusedSlots = new HashMap<>();
 
     public static void shutdown() {
         recentWarnings.clear();
+        refusedSlots.clear();
     }
 
     /**
@@ -123,6 +130,39 @@ public class GearRestrictionHandler {
                 .replace("$skillType", SkillBonusMenuConfig.getSkillTypeDisplayName(skillType));
 
         player.sendMessage(ChatColorConverter.convert(message));
+    }
+
+    /**
+     * Takes refused gear off in the next tick. Gear is read in the middle of throws, shots and hits, where the server
+     * may already work with its own copy of the item. A trident whose slot was emptied during its throw on Paper
+     * existed twice: once in the air and once back in the inventory.
+     */
+    public static void takeOffNextTick(Player player, int slot) {
+        if (!MetadataHandler.PLUGIN.isEnabled()) return;
+        UUID playerId = player.getUniqueId();
+        Set<Integer> slots = refusedSlots.get(playerId);
+        if (slots == null) {
+            refusedSlots.put(playerId, slots = new HashSet<>());
+            Bukkit.getScheduler().runTask(MetadataHandler.PLUGIN, () -> takeOff(playerId));
+        }
+        slots.add(slot);
+    }
+
+    private static void takeOff(UUID playerId) {
+        Set<Integer> slots = refusedSlots.remove(playerId);
+        Player player = Bukkit.getPlayer(playerId);
+        // What a player keeps through a death or a logout is read again when they are back.
+        if (slots == null || player == null || player.isDead()) return;
+        for (int slot : slots) {
+            // The item may have been thrown, dropped or stored since, so only what lies there now counts.
+            ItemStack item = player.getInventory().getItem(slot);
+            if (item == null || item.getType().isAir()) continue;
+            if (!SoulbindEnchantment.isValidSoulbindUser(item.getItemMeta(), player)) {
+                ItemStack dropped = item.clone();
+                item.setAmount(0);
+                player.getWorld().dropItem(player.getLocation(), dropped);
+            } else if (!canEquip(player, item)) unequip(player, item);
+        }
     }
 
     /**

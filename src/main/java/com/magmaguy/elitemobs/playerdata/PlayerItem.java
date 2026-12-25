@@ -116,18 +116,17 @@ public class PlayerItem {
             displayingAsBroken = false;
         }
 
-        if (currentRuntimeContext.soulbindEnabled()) {
-            if (!SoulbindEnchantment.isValidSoulbindUser(itemStack.getItemMeta(), player)) {
-                player.getWorld().dropItem(player.getLocation(), itemStack);
-                itemStack.setAmount(0);
-                return fillNullItem();
-            }
+        // Refused gear counts for nothing from here on. It leaves its slot in the next tick, never while it is read.
+        if (currentRuntimeContext.soulbindEnabled()
+                && !SoulbindEnchantment.isValidSoulbindUser(itemStack.getItemMeta(), player)) {
+            GearRestrictionHandler.takeOffNextTick(player, inventorySlot());
+            return fillNullItem();
         }
 
         // Skill-based gear restriction check
         if (!GearRestrictionHandler.canEquip(itemStack, restrictionContext)) {
             GearRestrictionHandler.sendRestrictionMessage(player, itemStack);
-            GearRestrictionHandler.unequip(player, itemStack);
+            GearRestrictionHandler.takeOffNextTick(player, inventorySlot());
             return fillNullItem();
         }
 
@@ -289,6 +288,18 @@ public class PlayerItem {
         if (item == null || item.getType().isAir() || !item.hasItemMeta() || EliteItemManager.isOnLastDamage(item)) return 0;
         return com.magmaguy.elitemobs.items.EliteEnchantmentCatalog.contribution(item,
                 com.magmaguy.elitemobs.items.EliteEnchantmentCatalog.THREAT_BONUS, actor, slot);
+    }
+
+    /** Where this gear lies in the player's inventory right now. */
+    private int inventorySlot() {
+        return switch (equipmentSlot) {
+            case MAINHAND -> player.getInventory().getHeldItemSlot();
+            case BOOTS -> 36;
+            case LEGGINGS -> 37;
+            case CHESTPLATE -> 38;
+            case HELMET -> 39;
+            case OFFHAND -> 40;
+        };
     }
 
     private com.magmaguy.magmacore.enchantments.EnchantmentDefinition.Slot sharedSlot() {

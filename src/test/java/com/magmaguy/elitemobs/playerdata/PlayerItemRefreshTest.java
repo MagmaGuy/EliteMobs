@@ -32,7 +32,6 @@ import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -159,8 +158,7 @@ class PlayerItemRefreshTest {
         assertEquals(ITEM_LEVEL, slot.getTier(sword, true), "allowed while the skill level is unknown");
         skill(true, 10);
         assertEquals(0, slot.getTier(sword, true), "level 10 cannot hold a level 40 sword");
-        assertEquals(0, sword.getAmount(), "taken from the slot");
-        assertTrue(player.getInventory().contains(Material.DIAMOND_SWORD), "and returned to the inventory");
+        assertEquals(1, sword.getAmount(), "a read never touches the item");
     }
 
     @Test
@@ -205,13 +203,13 @@ class PlayerItemRefreshTest {
     }
 
     @Test
-    void anotherPlayersSoulboundItemIsDroppedWhenSoulbindIsOn() {
+    void anotherPlayersSoulboundItemCountsForNothingWhenSoulbindIsOn() {
         soulbind.when(() -> SoulbindEnchantment.isValidSoulbindUser(any(), any())).thenReturn(false);
         PlayerItem slot = equip();
         assertEquals(ITEM_LEVEL, slot.getTier(sword, true), "soulbind is off");
         when(soulbindConfig.isEnabled()).thenReturn(true);
         assertEquals(0, slot.getTier(sword, true));
-        assertEquals(0, sword.getAmount());
+        assertEquals(1, sword.getAmount(), "a read never touches the item");
     }
 
     @Test
