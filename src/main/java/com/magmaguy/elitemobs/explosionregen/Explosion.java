@@ -136,7 +136,6 @@ public class Explosion {
         }
         blockStates.clear();
         blockStates.addAll(approved.values());
-        eliteExplosionEvent.visualExplosionEffect(powersConfigFields);
         for (BlockState blockState : blockStates) {
             BlockState live = blockState.getBlock().getState();
             if (live instanceof Chest chest) chest.getBlockInventory().clear();
@@ -146,6 +145,9 @@ public class Explosion {
         }
 
         new Explosion(blockStates);
+        // Spigot deletes the block a thrown one starts from. A chest that still stands there would spill what it holds,
+        // and hold it again once the crater regrows.
+        eliteExplosionEvent.visualExplosionEffect(powersConfigFields);
         return Generation.APPLIED;
     }
 
