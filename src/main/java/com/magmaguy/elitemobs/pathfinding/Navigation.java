@@ -15,6 +15,7 @@ import com.magmaguy.elitemobs.mobconstructor.custombosses.CustomBossEntity;
 import com.magmaguy.elitemobs.mobconstructor.custombosses.RegionalBossEntity;
 import com.magmaguy.elitemobs.utils.EntityFinder;
 import com.magmaguy.magmacore.util.AttributeManager;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Creature;
 import org.bukkit.entity.EntityType;
@@ -97,8 +98,7 @@ public class Navigation implements Listener {
     private static void replaceLeash(HashMap<RegionalBossEntity, AbstractWanderBackToPoint> leashes,
                                      RegionalBossEntity boss,
                                      AbstractWanderBackToPoint replacement) {
-        AbstractWanderBackToPoint previous = leashes.put(boss, replacement);
-        if (previous != null) previous.unregister();
+        release(leashes.put(boss, replacement));
         replacement.register();
     }
 
@@ -112,10 +112,27 @@ public class Navigation implements Listener {
     }
 
     private static void removeLeashes(RegionalBossEntity boss) {
-        AbstractWanderBackToPoint soft = softLeashes.remove(boss);
-        if (soft != null) soft.unregister();
-        AbstractWanderBackToPoint hard = hardLeashes.remove(boss);
-        if (hard != null) hard.unregister();
+        release(softLeashes.remove(boss));
+        release(hardLeashes.remove(boss));
+    }
+
+    /** The leash of a body that is gone goes with it. A body that lives on without its boss loses it a tick later. */
+    private static void release(AbstractWanderBackToPoint leash) {
+        if (leash == null || !leash.getLivingEntity().isValid()) return;
+        changeGoalsLater(() -> {
+            if (leash.getLivingEntity().isValid()) leash.unregister();
+        });
+    }
+
+    /**
+     * For everything that takes goals from a mob because of an event. Minecraft goes through the list of a mob's goals
+     * while they act, and one of them can cause the event: a boss that strikes a player in Thorns armor gets hurt, and
+     * dies or changes its phase, in the middle of its own strike. A goal that leaves the list right then stops the
+     * whole server.
+     */
+    public static void changeGoalsLater(Runnable change) {
+        if (MetadataHandler.PLUGIN.isEnabled()) Bukkit.getScheduler().runTask(MetadataHandler.PLUGIN, change);
+        else change.run(); // Plugins are switched off between two ticks, when no mob acts.
     }
 
     public static void shutdown() {

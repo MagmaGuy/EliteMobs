@@ -107,9 +107,22 @@ final class PatrolController {
     }
 
     void retire(boolean discardPersistentState) {
+        closeDriver();
+        endPatrol(discardPersistentState);
+    }
+
+    /** As {@link #retire}, for a removal that can come from the body's own strike. */
+    void retireRemoved(boolean discardPersistentState) {
+        PathfindingHandle closing = driver;
+        driver = null;
+        destinationAssigned = false;
+        if (closing != null) Navigation.changeGoalsLater(closing::close);
+        endPatrol(discardPersistentState);
+    }
+
+    private void endPatrol(boolean discardPersistentState) {
         actor.tickFacing(false);
         retired = true;
-        closeDriver();
         if (discardPersistentState) stateStore.remove(actor.canonicalIdentity());
         else checkpoint();
     }

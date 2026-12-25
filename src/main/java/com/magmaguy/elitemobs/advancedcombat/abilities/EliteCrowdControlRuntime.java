@@ -520,9 +520,10 @@ final class EliteCrowdControlRuntime implements Listener, AutoCloseable {
             return delegate.retarget(sourceState);
         }
 
+        /** The elite may be dying of its own strike, or killing the player who frightened it. */
         @Override
         public void close() {
-            delegate.close();
+            com.magmaguy.elitemobs.pathfinding.Navigation.changeGoalsLater(delegate::close);
         }
     }
 

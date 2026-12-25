@@ -271,7 +271,7 @@ public final class PatrolService implements Listener {
         boolean discardState = reason == RemovalReason.REMOVE_COMMAND
                 || reason == RemovalReason.KILL_COMMAND
                 || reason == RemovalReason.ARENA_RESET;
-        controller.retire(discardState);
+        controller.retireRemoved(discardState);
         controllers.remove(controller.actor().runtimeId(), controller);
         byOwner.remove(owner);
     }
