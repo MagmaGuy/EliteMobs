@@ -126,6 +126,12 @@ public class ItemEnchantmentMenu extends EliteMenu {
         player.openInventory(inventory);
     }
 
+    static List<Integer> inputSlots(Inventory inventory) {
+        return ItemEnchantMenuEvents.menus.contains(inventory)
+                ? List.of(itemSlot(), enchantedBookSlot(), luckyTicketSlot())
+                : List.of();
+    }
+
     private static void updateConfirmButton(Inventory inventory) {
         ItemStack newButton = confirmButton().clone();
         ItemMeta itemMeta = newButton.getItemMeta();

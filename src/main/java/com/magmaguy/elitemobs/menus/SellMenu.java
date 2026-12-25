@@ -47,7 +47,7 @@ public class SellMenu extends EliteMenu implements Listener {
             com.magmaguy.magmacore.util.Logger.warn("Unconfirmed sale stock retained for manual reconciliation before restart: " + uncertainSales);
     }
 
-    private static List<Integer> slotsFor(Inventory inventory) {
+    static List<Integer> inputSlots(Inventory inventory) {
         SaleSession session = sessions.get(inventory);
         return session == null ? List.of() : session.layout.inputs();
     }
@@ -61,7 +61,7 @@ public class SellMenu extends EliteMenu implements Listener {
 
     private static double calculateShopValue(Inventory shopInventory, Player player) {
         double itemWorth = 0;
-        for (Integer validSlot : slotsFor(shopInventory)) {
+        for (Integer validSlot : inputSlots(shopInventory)) {
             ItemStack itemStack = shopInventory.getItem(validSlot);
             if (itemStack == null) continue;
             itemWorth += (ItemWorthCalculator.determineResaleWorth(itemStack, player) * itemStack.getAmount());
@@ -183,7 +183,7 @@ public class SellMenu extends EliteMenu implements Listener {
 
             //If the shop is full, don't let the player put stuff in it
             int firstEmptySlot = -1;
-            for (int i : slotsFor(shopInventory))
+            for (int i : inputSlots(shopInventory))
                 if (shopInventory.getItem(i) == null) {
                     firstEmptySlot = i;
                     break;
@@ -215,7 +215,7 @@ public class SellMenu extends EliteMenu implements Listener {
                 double totalItemValue = 0;
                 int sold = 0;
                 try {
-                    for (Integer validSlot : slotsFor(shopInventory)) {
+                    for (Integer validSlot : inputSlots(shopInventory)) {
                         ItemStack itemStack = shopInventory.getItem(validSlot);
                         if (itemStack == null) continue;
                         ItemStack held = itemStack.clone();
@@ -272,7 +272,7 @@ public class SellMenu extends EliteMenu implements Listener {
             }
 
             //If player clicks on a border glass pane, do nothing
-            if (!slotsFor(shopInventory).contains(event.getSlot())) return;
+            if (!inputSlots(shopInventory).contains(event.getSlot())) return;
 
 
             //If player clicks on one of the items already in the shop, return to their inventory

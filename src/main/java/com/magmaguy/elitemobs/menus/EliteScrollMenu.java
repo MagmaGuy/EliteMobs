@@ -40,6 +40,12 @@ public class EliteScrollMenu extends EliteMenu {
         EliteScrollMenuEvents.menus.add(inventory);
     }
 
+    static List<Integer> inputSlots(Inventory inventory) {
+        return EliteScrollMenuEvents.menus.contains(inventory)
+                ? List.of(EliteScrollMenuConfig.getEliteScrollItemSlot(), EliteScrollMenuConfig.getNonEliteItemSlot())
+                : List.of();
+    }
+
     private static void updateMenu(InventoryClickEvent event) {
         if (event.getView().getTopInventory().getItem(EliteScrollMenuConfig.getEliteScrollItemSlot()) == null ||
                 event.getView().getTopInventory().getItem(EliteScrollMenuConfig.getNonEliteItemSlot()) == null) {

@@ -40,11 +40,16 @@ public class RepairMenu extends EliteMenu {
         }
     }
 
+    /** The cost and output slots only display; the item slot is the one input the player owns. */
+    static List<Integer> inputSlots(Inventory inventory) {
+        RecipeLayout layout = layouts.get(inventory);
+        return layout == null ? List.of() : List.of(layout.item());
+    }
+
     private static void close(Player player, Inventory inventory) {
         RecipeLayout layout = layouts.get(inventory);
         if (layout == null || !inventories.remove(inventory)) return;
-        // The cost and output slots only display; the item slot is the one input the player owns.
-        EliteMenu.cancel(player, inventory, player.getInventory(), List.of(layout.item()));
+        EliteMenu.cancel(player, inventory, player.getInventory(), inputSlots(inventory));
         inventory.clear(layout.consumable());
         inventory.clear(layout.output());
         layouts.remove(inventory);

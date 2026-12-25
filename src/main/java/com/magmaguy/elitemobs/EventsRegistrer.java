@@ -268,6 +268,7 @@ public class EventsRegistrer {
         register(new ProceduralShopMenu.ProceduralShopMenuEvents());
         register(new CustomShopMenu.CustomShopMenuEvents());
         register(new BuyOrSellMenu.BuyOrSellMenuEvents());
+        register(new EliteMenu.DeathEvents());
         register(new SellMenu());
         register(new RepairMenu.RepairMenuEvents());
         register(new UnbindMenu.UnbinderMenuEvents());
