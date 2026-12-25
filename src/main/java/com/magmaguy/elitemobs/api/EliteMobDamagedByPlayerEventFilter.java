@@ -695,6 +695,7 @@ public final class EliteMobDamagedByPlayerEventFilter implements Listener {
         // alongside swings, trips the lockout and zeroes the player's real damage.
         if (event.getCause() == EntityDamageEvent.DamageCause.ENTITY_ATTACK
                 && !bypass
+                && !PlayerAttackCooldownTracker.isSideHit(player, event.getCause())
                 && com.magmaguy.elitemobs.combatsystem.antiexploit.AutoclickerThrottle.shouldBlockHit(player)) {
             event.setDamage(0);
             event.setCancelled(true);

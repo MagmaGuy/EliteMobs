@@ -2,6 +2,7 @@ package com.magmaguy.elitemobs.combatsystem;
 
 import com.magmaguy.elitemobs.utils.GameClock;
 import org.bukkit.entity.Player;
+import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 
 import java.util.Map;
 import java.util.UUID;
@@ -66,6 +67,19 @@ public final class PlayerAttackCooldownTracker {
         long now = GameClock.getCurrentTick();
         Long previous = LAST_HIT_TICK.put(player.getUniqueId(), now);
         return previous == null ? NO_PREVIOUS_HIT : now - previous;
+    }
+
+    /**
+     * Whether a melee hit is a side hit of a swing that has already landed on its target. Paper reports the enemies
+     * beside the target of a sword as {@code ENTITY_SWEEP_ATTACK}. Spigot reports them as {@code ENTITY_ATTACK}, right
+     * after the target and in the same tick, so only the tick tells them from another click there.
+     * <p>
+     * Ask before {@link #recordHit(Player)} is called for the same hit.
+     */
+    public static boolean isSideHit(Player player, DamageCause cause) {
+        if (cause == DamageCause.ENTITY_SWEEP_ATTACK) return true;
+        Long lastHit = LAST_HIT_TICK.get(player.getUniqueId());
+        return cause == DamageCause.ENTITY_ATTACK && lastHit != null && lastHit == GameClock.getCurrentTick();
     }
 
     /** Forgets a player's last-hit tick. Safe to call for unknown UUIDs. */
