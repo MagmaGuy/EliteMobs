@@ -124,7 +124,7 @@ class MenuItemsAtDeathTest {
         assertEquals(inMenu, carried());
     }
 
-    /** EliteMobs' own worlds do this at the lowest priority, other plugins later. The drops they clear hold our items. */
+    /** EliteMobs' own worlds do this at the lowest priority, other plugins later. */
     @ParameterizedTest
     @EnumSource(Menu.class)
     void anInventoryKeptByAnotherPluginGetsThemBack(Menu menu) throws ReflectiveOperationException {
@@ -150,19 +150,52 @@ class MenuItemsAtDeathTest {
         assertEquals(0, carried());
     }
 
-    /** ResurrectionChest and grave plugins take the drops at a high priority. */
+    /** ResurrectionChest and most grave plugins take the drops at a high priority. Ours join later and fall beside them. */
     @ParameterizedTest
     @EnumSource(Menu.class)
-    void aGraveGetsThem(Menu menu) throws ReflectiveOperationException {
+    void theyFallBesideAGrave(Menu menu) throws ReflectiveOperationException {
         put(menu);
         List<ItemStack> grave = new ArrayList<>();
         listen(EventPriority.HIGHEST, event -> {
             grave.addAll(event.getDrops());
             event.getDrops().clear();
         });
-        assertEquals(0, die(false).size());
-        assertEquals(inMenu, grave.size());
+        assertEquals(inMenu, die(false).size());
+        assertEquals(0, grave.size());
         assertEquals(0, carried());
+    }
+
+    /** AngelChest can do this: it stores what drops, clears it, and keeps the inventory. */
+    @ParameterizedTest
+    @EnumSource(Menu.class)
+    void aGraveThatKeepsTheInventoryDoublesNothing(Menu menu) throws ReflectiveOperationException {
+        put(menu);
+        List<ItemStack> grave = new ArrayList<>();
+        listen(EventPriority.HIGHEST, event -> {
+            grave.addAll(event.getDrops());
+            event.getDrops().clear();
+            event.setKeepInventory(true);
+        });
+        assertEquals(0, die(false).size());
+        assertEquals(inMenu, grave.size() + carried());
+    }
+
+    /** The menu returns the items while it closes, so nothing is left for the end of the event. */
+    @ParameterizedTest
+    @EnumSource(Menu.class)
+    void aMenuClosedByAnotherPluginLosesNothing(Menu menu) throws ReflectiveOperationException {
+        for (boolean prevented : new boolean[]{false, true}) {
+            player.getInventory().clear();
+            put(menu);
+            Listener other = listen(EventPriority.HIGHEST, event -> {
+                if (prevented) ((Cancellable) (Event) event).setCancelled(true);
+                else event.setKeepInventory(true);
+                event.getEntity().closeInventory();
+            });
+            assertEquals(0, die(false).size(), prevented ? "prevented" : "kept");
+            assertEquals(inMenu, carried(), prevented ? "prevented" : "kept");
+            org.bukkit.event.HandlerList.unregisterAll(other);
+        }
     }
 
     /** Only Paper lets a plugin do this. The menu stays open there, with everything in it. */

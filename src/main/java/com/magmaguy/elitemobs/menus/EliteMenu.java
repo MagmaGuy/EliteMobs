@@ -1,8 +1,6 @@
 package com.magmaguy.elitemobs.menus;
 
 import org.bukkit.entity.HumanEntity;
-import org.bukkit.event.Cancellable;
-import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -14,10 +12,8 @@ import org.bukkit.inventory.ItemStack;
 import java.util.HashMap;
 import java.util.Collection;
 import java.util.HashSet;
-import java.util.Map;
 import java.util.Set;
 import java.util.List;
-import java.util.UUID;
 import java.util.stream.Stream;
 
 public class EliteMenu {
@@ -95,44 +91,22 @@ public class EliteMenu {
      * then empties the inventory, so items that a closing menu returns in between are gone.
      */
     public static class DeathEvents implements Listener {
-        private final Map<UUID, Map<Integer, ItemStack>> dropped = new HashMap<>();
-
-        /** First, so grave and death chest plugins find these items among the drops. */
-        @EventHandler(priority = EventPriority.LOWEST)
+        /**
+         * Last, once it is settled that the inventory is lost. A grave plugin may store the drops and then keep the
+         * inventory, so items that joined the drops any earlier could end up in both. The price is that they lie on the
+         * ground beside a grave. On Paper another plugin can prevent the death.
+         */
+        @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
         public void onDeath(PlayerDeathEvent event) {
-            dropped.put(event.getEntity().getUniqueId(), dropInputs(event));
-        }
-
-        /** Last, because another plugin may have changed its mind about the inventory, or on Paper prevented the death. */
-        @EventHandler(priority = EventPriority.MONITOR)
-        public void onDeathSettled(PlayerDeathEvent event) {
-            Map<Integer, ItemStack> items = dropped.remove(event.getEntity().getUniqueId());
-            boolean prevented = (Event) event instanceof Cancellable death && death.isCancelled();
-            if (!event.getKeepInventory() && !prevented) {
-                dropInputs(event);
-                return;
-            }
-            if (items == null) return;
-            Inventory menu = event.getEntity().getOpenInventory().getTopInventory();
-            items.forEach((slot, item) -> {
-                event.getDrops().remove(item);
-                menu.setItem(slot, item);
-            });
-        }
-
-        /** An inventory that is kept needs none of this: the closing menu returns the items to it. */
-        private static Map<Integer, ItemStack> dropInputs(PlayerDeathEvent event) {
-            Map<Integer, ItemStack> items = new HashMap<>();
-            if (event.getKeepInventory()) return items;
+            // The closing menu returns them to an inventory that is kept.
+            if (event.getKeepInventory()) return;
             Inventory menu = event.getEntity().getOpenInventory().getTopInventory();
             for (int slot : inputSlots(menu)) {
                 ItemStack item = menu.getItem(slot);
                 if (item == null || item.getType().isAir()) continue;
-                items.put(slot, item.clone());
+                event.getDrops().add(item.clone());
                 menu.clear(slot);
             }
-            event.getDrops().addAll(items.values());
-            return items;
         }
     }
 
