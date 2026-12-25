@@ -30,6 +30,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.inventory.BlockInventoryHolder;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.util.BoundingBox;
 
@@ -137,9 +138,7 @@ public class Explosion {
         blockStates.clear();
         blockStates.addAll(approved.values());
         for (BlockState blockState : blockStates) {
-            BlockState live = blockState.getBlock().getState();
-            if (live instanceof Chest chest) chest.getBlockInventory().clear();
-            else if (live instanceof Container container) container.getInventory().clear();
+            empty(blockState.getBlock().getState());
             blockState.getBlock().setType(Material.AIR);
             blockState.getBlock().getState().update(true);
         }
@@ -149,6 +148,19 @@ public class Explosion {
         // and hold it again once the crater regrows.
         eliteExplosionEvent.visualExplosionEffect(powersConfigFields);
         return Generation.APPLIED;
+    }
+
+    /**
+     * Takes out what a block holds, because it regrows with all of it. Pots, shelves, lecterns and the like are no
+     * containers for Bukkit, and Paper 26.4 drops what is in them when they are removed.
+     */
+    private static void empty(BlockState live) {
+        if (live instanceof Chest chest) chest.getBlockInventory().clear();
+        else if (live instanceof BlockInventoryHolder holder) holder.getInventory().clear();
+        else if (live instanceof Campfire campfire) {
+            for (int slot = 0; slot < campfire.getSize(); slot++) campfire.setItem(slot, null);
+            campfire.update(true, false);
+        }
     }
 
     /**
