@@ -21,6 +21,7 @@ import com.magmaguy.magmacore.util.AttributeManager;
 import com.magmaguy.magmacore.util.ChatColorConverter;
 import com.magmaguy.magmacore.util.Logger;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.Location;
 import org.bukkit.Particle;
 import org.bukkit.Sound;
@@ -451,22 +452,29 @@ public final class ClassMinionManager implements Listener, AutoCloseable {
         if (isMinion(event.getEntity())) event.setCancelled(true);
     }
 
+    /**
+     * Never ask the chunk for its entities here, only for its place. Under load Spigot can send this event when the chunk
+     * is already gone. Asking then loads it again while the server still walks through its chunks, and the server stops.
+     */
     @EventHandler(priority = EventPriority.LOWEST)
     public void onChunkUnload(ChunkUnloadEvent event) {
         if (!minionsByEntity.isEmpty()) {
-            for (Entity entity : event.getChunk().getEntities()) {
-                MinionInstance minion = minionsByEntity.get(entity.getUniqueId());
-                if (minion != null) removeMinion(minion, RemovalReason.OTHER);
+            for (MinionInstance minion : new ArrayList<>(minionsByEntity.values())) {
+                LivingEntity body = minion.body();
+                if (body != null && isIn(event.getChunk(), body.getLocation())) removeMinion(minion, RemovalReason.OTHER);
             }
         }
         if (corpses.isEmpty()) return;
         List<UUID> markerIds = corpses.values().stream()
-                .filter(marker -> marker.location().getWorld().equals(event.getWorld()))
-                .filter(marker -> marker.location().getBlockX() >> 4 == event.getChunk().getX())
-                .filter(marker -> marker.location().getBlockZ() >> 4 == event.getChunk().getZ())
+                .filter(marker -> isIn(event.getChunk(), marker.location()))
                 .map(CorpseMarker::id)
                 .toList();
         for (UUID markerId : markerIds) removeCorpse(markerId);
+    }
+
+    private static boolean isIn(Chunk chunk, Location location) {
+        return chunk.getWorld().equals(location.getWorld())
+                && location.getBlockX() >> 4 == chunk.getX() && location.getBlockZ() >> 4 == chunk.getZ();
     }
 
     @EventHandler(priority = EventPriority.LOWEST)
